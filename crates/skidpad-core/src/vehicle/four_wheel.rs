@@ -1139,19 +1139,31 @@ impl FourWheelVehicle {
                 (0.0, 0.0)
             };
             let out = if w.in_contact && w.load > 0.0 {
+                // A measured tire on the side it wasn't measured on is its
+                // mirror image (ADR-0041): lateral slip and camber go in
+                // reflected, side force and the moments about x and z come
+                // out reflected.
+                let mirror = if tire.mirrored_on(self.geometry[i].side) {
+                    -1.0
+                } else {
+                    1.0
+                };
                 let mut o = tire.eval_at(
                     shape,
                     &at,
                     &TireInput {
                         fz: w.load,
                         slip_ratio: w.transient.slip_ratio,
-                        slip_angle: w.transient.slip_angle,
-                        camber: w.camber,
+                        slip_angle: mirror * w.transient.slip_angle,
+                        camber: mirror * w.camber,
                         vx: wx,
                         grip: surface.grip,
                         rolling_resistance: surface.rolling_resistance,
                     },
                 );
+                o.fy *= mirror;
+                o.mz *= mirror;
+                o.mx *= mirror;
                 let fx = o.fx + c_x * slip_vx;
                 let fy = o.fy - c_y * wy;
                 // Curve plus damping may not exceed what the curve allows:

@@ -280,6 +280,14 @@ helps. Parameters are per tire unless noted.
   tires do. Magic Formula tires read the same from the `.tir` file's `PTY1`
   and `PTY2`.
 
+## Car on a `.tir` tire pulls to one side
+
+- A measured tire can make side force at zero slip (ply steer and
+  conicity). The tire's `tyreside` (from the file's `TYRESIDE`, left if
+  the file says nothing) makes the car use its mirror image on the other
+  side, so the two sides cancel. Set it to the side the file was measured
+  on; 0 uses the same tire on both sides, which steers the car (ADR-0041).
+
 ## Car understeers more at speed than the steering ratio suggests
 
 - Real steering gives under load. Measured against NHTSA's Jeep Cherokee

@@ -47,3 +47,4 @@ Rejected.
 | [0038](0038-load-dependent-lateral-relaxation.md)      | Load-dependent lateral relaxation length                                | Proposed                  |
 | [0039](0039-parking-twist.md)                          | Parking twist: the contact patch resists turning on the spot            | Proposed                  |
 | [0040](0040-on-centre-power-assist.md)                 | On-centre power assist                                                  | Proposed                  |
+| [0041](0041-measured-tire-camber-side-and-floors.md)   | Measured tires: camber sign, tire side and load floors                  | Proposed                  |

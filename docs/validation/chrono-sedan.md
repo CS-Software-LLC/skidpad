@@ -74,18 +74,21 @@ E90.
 
 ## Results
 
+Re-run 2026-12-24 after ADR-0041 (the `.tir` camber sign and the mirrored
+right-hand tire); the rows that moved changed by under 2 points.
+
 | Manoeuvre    | Metric                                                    | Chrono | Skidpad | Difference (tolerance) |         |
 | ------------ | --------------------------------------------------------- | ------ | ------- | ---------------------- | ------- |
 | accel        | 0–60 km/h (s)                                             | 4.05   | 4.07    | 0.5 % (±10 %)          | pass    |
 | accel        | 0–100 km/h (s)                                            | 7.60   | 7.40    | −2.6 % (±10 %)         | pass    |
 | accel        | speed at 30 s (km/h)                                      | 216    | 224     | 3.4 % (±5 %)           | pass    |
 | coast        | speed at 20 s (km/h)                                      | 86.3   | 85.9    | −0.5 % (±5 %)          | pass    |
-| brake100     | stopping distance, wheels locked (m)                      | 35.6   | 35.8    | 0.7 % (±5 %)           | pass    |
+| brake100     | stopping distance, wheels locked (m)                      | 35.6   | 36.2    | 1.8 % (±5 %)           | pass    |
 | brakeHalf    | stopping distance, 0.4 pedal (m)                          | 69.9   | 71.2    | 2.0 % (±5 %)           | pass    |
 | brakeHalf    | pitch per g of braking (deg/g)                            | 2.03   | 1.84    | −9.3 % (±20 %)         | pass    |
 | rampSteer    | understeer gradient (deg/g)                               | 0.14   | −0.08   | −0.22 deg/g (±0.3)     | pass    |
-| rampSteer    | lateral acceleration at 15 s (g)                          | 0.72   | 0.79    | 10.7 % (±5 %)          | outside |
-| rampSteer    | peak lateral acceleration (g)                             | 0.93   | 1.18    | 26.3 % (±5 %)          | outside |
+| rampSteer    | lateral acceleration at 15 s (g)                          | 0.72   | 0.79    | 10.6 % (±5 %)          | outside |
+| rampSteer    | peak lateral acceleration (g)                             | 0.93   | 1.16    | 25.0 % (±5 %)          | outside |
 | rampSteer    | roll gradient (deg/g)                                     | 3.37   | 3.24    | −3.8 % (±15 %)         | pass    |
 | rampSteer    | front share of lateral load transfer (%)                  | 38.0   | 38.4    | +0.4 % (±3)            | pass    |
 | rampSteer    | body slip gradient (deg/g)                                | 1.77   | 1.93    | +0.17 deg/g (±0.3)     | pass    |
@@ -113,9 +116,9 @@ Traces, as RMS difference over the manoeuvre divided by Chrono's range
 | coast        | speed           | 1.3 %      | pass    |
 | brakeHalf    | speed           | 0.9 %      | pass    |
 | brakeHalf    | pitch           | 27.3 %     | outside |
-| rampSteer    | yaw rate        | 8.8 %      | outside |
+| rampSteer    | yaw rate        | 8.5 %      | outside |
 | rampSteer    | roll            | 7.0 %      | outside |
-| rampSteer    | front-left load | 6.8 %      | outside |
+| rampSteer    | front-left load | 6.7 %      | outside |
 | rampSteer    | rear-left load  | 10.0 %     | outside |
 | stepSteer    | yaw rate        | 6.2 %      | outside |
 | stepSteer    | roll            | 5.2 %      | outside |

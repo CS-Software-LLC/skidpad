@@ -73,6 +73,13 @@ mf_params! {
         /// equations, anything below 60 MF 5.2's. Import also sets 61 for
         /// a `PROPERTY_FILE_FORMAT` of `MF61`/`MF62` with no `FITTYP`.
         fittyp: "FITTYP" = 52.0,
+        /// `TYRESIDE`: the side of the car the tire was measured on, +1
+        /// left (the format's default), −1 right, 0 to use it unmirrored
+        /// on both sides. A four-wheel car mirrors the tire on the other
+        /// side, so ply steer and conicity pull both sides the same way
+        /// in their own frame instead of steering the car (ADR-0041).
+        /// Import reads the file's `'LEFT'` or `'RIGHT'`.
+        tyreside: "TYRESIDE" = 1.0,
         // Dimensions and references
         /// Unloaded radius `R0`, m.
         unloaded_radius: "UNLOADED_RADIUS" = 0.31,
@@ -274,6 +281,24 @@ struct PureLateral {
     fy0: f64,
 }
 
+/// Floors for loads far past a file's measured range, where the straight
+/// fits of friction and longitudinal stiffness against load turn negative
+/// and the tire would push the car (ADR-0041): each stops at this share of
+/// its nominal value, as the feel tire's friction does. Inside the measured
+/// range nothing changes.
+const NOMINAL_FRACTION_FLOOR: f64 = 0.05;
+
+/// `a + b·dfz`, floored at `NOMINAL_FRACTION_FLOOR · a` when `a` is positive.
+#[inline]
+fn floor_fit(a: f64, b: f64, dfz: f64) -> f64 {
+    let v = a + b * dfz;
+    if a > 0.0 {
+        m::max(v, NOMINAL_FRACTION_FLOOR * a)
+    } else {
+        v
+    }
+}
+
 impl MagicFormulaParams {
     #[inline]
     fn fz0_prime(&self) -> f64 {
@@ -305,7 +330,7 @@ impl MagicFormulaParams {
     #[inline]
     pub fn longitudinal_stiffness(&self, fz: f64) -> f64 {
         let dfz = self.dfz(fz);
-        fz * (self.pkx1 + self.pkx2 * dfz) * m::exp(self.pkx3 * dfz) * self.lkx
+        fz * floor_fit(self.pkx1, self.pkx2, dfz) * m::exp(self.pkx3 * dfz) * self.lkx
     }
 
     /// `Kyα`, N/rad (eq. 4.E25). Returns the magnitude; the ISO sign of
@@ -313,6 +338,13 @@ impl MagicFormulaParams {
     #[inline]
     pub fn cornering_stiffness(&self, fz: f64) -> f64 {
         m::abs(self.kya(fz, 0.0))
+    }
+
+    /// Whether a wheel on `side` (+1 left, −1 right) sees this tire as its
+    /// mirror image: it was measured on the other side (ADR-0041).
+    #[inline]
+    pub fn mirrored_on(&self, side: f64) -> bool {
+        self.tyreside != 0.0 && self.tyreside * side < 0.0
     }
 
     /// Whether the MF 6.x camber equations apply (`FITTYP` 61 or 62).
@@ -332,13 +364,21 @@ impl MagicFormulaParams {
         if self.is_mf6() {
             self.pky1
                 * f0
-                * m::sin(self.pky4 * m::atan((fz / f0) / (self.pky2 + self.pky5 * gamma * gamma)))
+                * m::max(
+                    m::sin(
+                        self.pky4 * m::atan((fz / f0) / (self.pky2 + self.pky5 * gamma * gamma)),
+                    ),
+                    0.0,
+                )
                 * (1.0 - self.pky3 * m::abs(gamma))
                 * self.lky
         } else {
+            // The load shape stops at zero: with `PKY4` above 2 it turns
+            // negative far past the measured loads, which would flip the
+            // stiffness (ADR-0041).
             self.pky1
                 * f0
-                * m::sin(self.pky4 * m::atan(fz / (self.pky2 * f0)))
+                * m::max(m::sin(self.pky4 * m::atan(fz / (self.pky2 * f0))), 0.0)
                 * (1.0 - self.pky3 * m::abs(gamma))
                 * self.lky
         }
@@ -363,7 +403,9 @@ impl MagicFormulaParams {
             let svy = fz * (self.pvy1 + self.pvy2 * dfz) * self.lvy * lmuy + svyg;
             let kya_safe = if m::abs(kya) > 1e-9 { kya } else { 1e-9 };
             let shy = (self.phy1 + self.phy2 * dfz) * self.lhy + (kyg0 * gamma - svyg) / kya_safe;
-            let muy = (self.pdy1 + self.pdy2 * dfz) * (1.0 - self.pdy3 * gamma * gamma) * lmuy;
+            let muy = floor_fit(self.pdy1, self.pdy2, dfz)
+                * m::max(1.0 - self.pdy3 * gamma * gamma, NOMINAL_FRACTION_FLOOR)
+                * lmuy;
             (shy, svy, muy, self.pey5 * gamma * gamma)
         } else {
             let shy = (self.phy1 + self.phy2 * dfz) * self.lhy + self.phy3 * gamma;
@@ -371,7 +413,9 @@ impl MagicFormulaParams {
                 * ((self.pvy1 + self.pvy2 * dfz) * self.lvy
                     + (self.pvy3 + self.pvy4 * dfz) * gamma)
                 * lmuy;
-            let muy = (self.pdy1 + self.pdy2 * dfz) * (1.0 - self.pdy3 * gamma * gamma) * lmuy;
+            let muy = floor_fit(self.pdy1, self.pdy2, dfz)
+                * m::max(1.0 - self.pdy3 * gamma * gamma, NOMINAL_FRACTION_FLOOR)
+                * lmuy;
             (shy, svy, muy, 0.0)
         };
         let ay = alpha + shy;
@@ -408,7 +452,12 @@ impl MagicFormulaParams {
         // equation below takes `α*`. The angle itself only enters through
         // `cos α` in the aligning moment.
         let alpha = m::tan(i.slip_angle);
-        let gamma = i.camber;
+        // The `.tir` inclination angle is ISO's: a right-hand rotation about
+        // +x (forward), so positive leans the top toward −y. `TireInput`'s
+        // camber is positive leaning toward +y (the feel tire's sign), so
+        // the formula takes it negated. Passed through unchanged, a measured
+        // tire's camber thrust pointed away from its lean (ADR-0041).
+        let gamma = -i.camber;
         let mf6 = self.is_mf6();
         // MF 5.2 scales camber per channel with `λγy`, `λγz`; MF 6.x uses
         // `γ* = sin γ` throughout and scales the camber stiffnesses instead.
@@ -429,7 +478,9 @@ impl MagicFormulaParams {
         let shx = (self.phx1 + self.phx2 * dfz) * self.lhx;
         let kx = kappa + shx;
         let cx = self.pcx1 * self.lcx;
-        let mux = (self.pdx1 + self.pdx2 * dfz) * (1.0 - self.pdx3 * gamma * gamma) * lmux;
+        let mux = floor_fit(self.pdx1, self.pdx2, dfz)
+            * m::max(1.0 - self.pdx3 * gamma * gamma, NOMINAL_FRACTION_FLOOR)
+            * lmux;
         let dx = mux * fz;
         let ex = m::min(
             (self.pex1 + self.pex2 * dfz + self.pex3 * dfz * dfz)
@@ -437,7 +488,7 @@ impl MagicFormulaParams {
                 * self.lex,
             1.0,
         );
-        let kxk = fz * (self.pkx1 + self.pkx2 * dfz) * m::exp(self.pkx3 * dfz) * self.lkx;
+        let kxk = self.longitudinal_stiffness(fz);
         let bx = kxk / m::max(cx * dx, 1e-9);
         let svx = fz * (self.pvx1 + self.pvx2 * dfz) * self.lvx * lmux;
         let fx0 = magic(bx, cx, dx, ex, kx) + svx;
@@ -646,6 +697,12 @@ impl MagicFormulaParams {
                     "{prefix}.{name} must be zero or positive (got {v}); zero keeps the fixed relaxationLengthLat"
                 ));
             }
+        }
+        if !(self.tyreside == 1.0 || self.tyreside == -1.0 || self.tyreside == 0.0) {
+            errors.push(format!(
+                "{prefix}.tyreside must be 1 (left), -1 (right) or 0 (never mirrored) (got {})",
+                self.tyreside
+            ));
         }
         if self.pky1 == 0.0 || !self.pky1.is_finite() {
             errors.push(format!(

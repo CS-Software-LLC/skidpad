@@ -278,6 +278,11 @@ function validateTire(errors: string[], warnings: string[], path: string, tire: 
     patchTwist(errors, warnings, path, t);
     nonNegative(errors, `${path}.pty1`, t.pty1);
     nonNegative(errors, `${path}.pty2`, t.pty2);
+    if (t.tyreside !== undefined && t.tyreside !== 1 && t.tyreside !== -1 && t.tyreside !== 0) {
+      errors.push(
+        `${path}.tyreside must be 1 (left), -1 (right) or 0 (never mirrored) (got ${String(t.tyreside)})`,
+      );
+    }
     const pky1 = t.pky1;
     if (isNum(pky1) && pky1 > 0) {
       errors.push(
