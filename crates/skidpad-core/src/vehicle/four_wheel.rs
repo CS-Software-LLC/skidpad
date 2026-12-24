@@ -1159,6 +1159,8 @@ impl FourWheelVehicle {
                         vx: wx,
                         grip: surface.grip,
                         rolling_resistance: surface.rolling_resistance,
+                        peak_slip_scale: surface.grip,
+                        slide_scale: surface.slide_scale(),
                     },
                 );
                 o.fy *= mirror;
@@ -1235,10 +1237,16 @@ impl FourWheelVehicle {
             };
             // Ploughing drag of the surface (ADR-0014): on the chassis at
             // the contact, against the contact-patch motion in the plane.
+            // A sliding tread digs in further (ADR-0043).
             let v_plane = v_contact - n * v_contact.dot(n);
             let v_mag = v_plane.length();
             w.surface_drag = if w.in_contact && w.load > 0.0 {
-                surface.drag_force(w.load, v_mag, floor)
+                let slip_speed = if surface.locked_drag > 0.0 {
+                    m::hypot(slip_vx, wy)
+                } else {
+                    0.0
+                };
+                surface.drag_force(w.load, v_mag, slip_speed, floor)
             } else {
                 0.0
             };

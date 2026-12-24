@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { init } from "@skidpad/core";
-import { preset, type PresetId } from "@skidpad/presets";
+import { preset, surfaces, type PresetId } from "@skidpad/presets";
 import { compare, DEFAULT_TOLERANCE, runAll, type ValidationReport } from "./scenarios.js";
 
 describe("validation scenarios", () => {
@@ -116,20 +116,33 @@ describe("validation scenarios", () => {
   });
 
   it("every preset stops cleanly on every surface, further the less grip it has", () => {
+    const lockedDrag = (name: string) => (surfaces.find((s) => s.id === name)?.lockedDrag ?? 0) > 0;
     for (const [id, v] of Object.entries(report.vehicles)) {
       // A vehicle with rear brakes only (the kart) swaps ends once the
       // surface is slippery enough; that is reported, not failed.
       const rearBrakesOnly = preset(id as PresetId).axles?.[0]?.maxBrakeTorque === 0;
-      let last = v.straightLine.brakingDistance;
+      // ABS stops lengthen down the table as the grip falls. Locked stops
+      // do too, except where a locked tire digs in (ADR-0043): on loose
+      // gravel locked wheels stop shorter than ABS, as NHTSA measured.
+      let lastAbs = 0;
+      let lastLocked = v.straightLine.brakingDistance;
       for (const [name, s] of Object.entries(v.surfaces)) {
         if (s.spun) {
           expect(rearBrakesOnly, `${id} spun on ${name}`).toBe(true);
           continue;
         }
         expect(s.cleanStop, `${id} on ${name}: chatter or no rest`).toBe(true);
-        expect(s.brakingDistance, `${id} on ${name}`).toBeGreaterThan(last);
-        expect(s.brakingDistanceAbs, `${id} on ${name}: ABS`).toBeLessThan(s.brakingDistance);
-        last = s.brakingDistance;
+        expect(s.brakingDistanceAbs, `${id} on ${name}: ABS`).toBeGreaterThan(lastAbs);
+        lastAbs = s.brakingDistanceAbs;
+        if (lockedDrag(name)) {
+          expect(s.brakingDistance, `${id} on ${name}: locked digs in`).toBeLessThan(
+            s.brakingDistanceAbs,
+          );
+        } else {
+          expect(s.brakingDistance, `${id} on ${name}`).toBeGreaterThan(lastLocked);
+          expect(s.brakingDistanceAbs, `${id} on ${name}: ABS`).toBeLessThan(s.brakingDistance);
+          lastLocked = s.brakingDistance;
+        }
       }
     }
   });

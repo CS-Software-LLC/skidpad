@@ -280,8 +280,17 @@ export function runSurfaces(
     const surface = surfaces.find((s) => s.id === id)!;
     // The friction and drag only: the goldens are stops on a smooth
     // surface, and road texture (ADR-0036) is a feel feature.
-    const { grip, rollingResistance, drag } = surface;
-    const config = { maxAccelTime: 0, surface: { grip, rollingResistance, drag } };
+    const { grip, slideGrip, rollingResistance, drag, lockedDrag } = surface;
+    const config = {
+      maxAccelTime: 0,
+      surface: {
+        grip,
+        ...(slideGrip !== undefined && { slideGrip }),
+        rollingResistance,
+        drag,
+        ...(lockedDrag !== undefined && { lockedDrag }),
+      },
+    };
     const locked = sp.runScenario({ scenario: "straightLine", definition: def, config });
     const abs = sp.runScenario({ scenario: "straightLine", definition: withAbs, config });
     out[id] = {

@@ -60,7 +60,9 @@ export type SurfaceId =
   | "sand"
   | "snow"
   | "ice"
-  | "kerb";
+  | "kerb"
+  | "grassWet"
+  | "kerbWet";
 
 /** One named surface of the reference table (ADR-0014). */
 export interface NamedSurface extends SurfaceDefinition {
@@ -79,7 +81,12 @@ export interface NamedSurface extends SurfaceDefinition {
  * from the ranges published for passenger-car tires (J. Y. Wong, *Theory
  * of Ground Vehicles*, ch. 1, peak and sliding coefficients by surface;
  * T. D. Gillespie, *Fundamentals of Vehicle Dynamics*, ch. 10, wet and dry
- * pavement). Rolling-resistance scales follow Wong's coefficients by
+ * pavement). Wet asphalt, grass, gravel, snow and ice are fitted to
+ * measured stops instead, peak and sliding grip separately (ADR-0043); the
+ * fits are shares of the sports car's own dry grip, so a car on weaker tires
+ * stops a little longer than the measurements. New ids are added at the end,
+ * so a tagged collider keeps its surface. Rolling-resistance scales follow
+ * Wong's coefficients by
  * surface relative to a hard road. Ploughing drag is an order-of-magnitude
  * figure for the motion resistance of a tire on a deformable surface (Wong
  * ch. 2, terramechanics), chosen so a car coasts to a stop on sand in a few
@@ -115,12 +122,13 @@ export const surfaces: readonly NamedSurface[] = [
   {
     id: "asphaltWet",
     name: "Wet asphalt",
-    grip: 0.65,
+    grip: 0.91,
+    slideGrip: 0.76,
     rollingResistance: 1.1,
     drag: 0,
     roughness: 8,
     source:
-      "Gillespie ch. 10: wet pavement peak 0.5–0.8 of dry depending on tread depth and speed; the middle of that range. Texture: the dry asphalt's.",
+      "An ordinary rain-wet road with no standing water. Peak and sliding grip fitted to NHTSA's driver braking study (https://www.nhtsa.gov/sites/nhtsa.gov/files/braketst.pdf): from 100 km/h, 55 m wet against 50 m dry with ABS, 66 m against 54 m with locked wheels; the sports car stops 5–15 % longer with ABS and 17–27 % longer locked (ADR-0043). Texture: the dry asphalt's.",
   },
   {
     id: "cobbles",
@@ -137,12 +145,13 @@ export const surfaces: readonly NamedSurface[] = [
   {
     id: "gravel",
     name: "Gravel",
-    grip: 0.6,
+    grip: 0.45,
     rollingResistance: 2,
     drag: 0.02,
+    lockedDrag: 0.3,
     roughness: 256,
     source:
-      "Wong ch. 1: loose gravel 0.55–0.65; rolling resistance about twice asphalt; light ploughing. Texture: ISO class C, the class of an unpaved road [ESTIMATE].",
+      "Loose gravel. Grip chosen so stops fall in the published 0.4–0.7 g (Transport, Vilnius Tech, https://journals.vilniustech.lt/index.php/Transport/article/download/7810/6745); locked drag fitted so ABS stops 27 % longer than locked wheels, as NHTSA measured (SAE 1999-01-1287, https://www.nhtsa.gov/sites/nhtsa.dot.gov/files/sae1999-01-1287.pdf). Rolling resistance about twice asphalt and light ploughing, Wong ch. 1–2 [ESTIMATE]. Texture: ISO class C, the class of an unpaved road [ESTIMATE].",
   },
   {
     id: "dirt",
@@ -157,12 +166,13 @@ export const surfaces: readonly NamedSurface[] = [
   {
     id: "grass",
     name: "Grass",
-    grip: 0.45,
+    grip: 0.36,
+    slideGrip: 0.37,
     rollingResistance: 2.5,
     drag: 0.03,
     roughness: 128,
     source:
-      "Wong ch. 1: dry grass 0.4–0.5; soft ground raises the rolling resistance severalfold. Texture: class B/C boundary, mown verge over soil [ESTIMATE].",
+      "Dry mown grass. Sliding grip fitted to locked-wheel stops on ryegrass, 0.36–0.38 g (Cenek et al., Frictional characteristics of roadside grass types, https://saferroadsconference.com/wp-content/uploads/2016/05/Peter-Cenek-Frictional-Characteristics-Roadside-Grass-Types.pdf); peak [ESTIMATE], set so ABS and locked stops are about equal, as NHTSA found (SAE 1999-01-1287). Soft ground raises the rolling resistance severalfold, Wong ch. 1. Texture: class B/C boundary, mown verge over soil [ESTIMATE].",
   },
   {
     id: "sand",
@@ -177,22 +187,22 @@ export const surfaces: readonly NamedSurface[] = [
   {
     id: "snow",
     name: "Packed snow",
-    grip: 0.3,
+    grip: 0.33,
     rollingResistance: 1.5,
     drag: 0.04,
     roughness: 64,
     source:
-      "Wong ch. 1, Gillespie ch. 10: packed snow 0.2–0.35. Texture: class B, packed and rutted [ESTIMATE].",
+      "Wong ch. 1, Gillespie ch. 10: packed snow 0.2–0.35; NHTSA's braking tests 0.24–0.37 (SAE 1999-01-1287); within both. Texture: class B, packed and rutted [ESTIMATE].",
   },
   {
     id: "ice",
     name: "Ice",
-    grip: 0.12,
+    grip: 0.18,
     rollingResistance: 0.8,
     drag: 0,
     roughness: 2,
     source:
-      "Wong ch. 1, Gillespie ch. 10: smooth ice near freezing 0.1–0.15. Texture: near-perfectly smooth [ESTIMATE].",
+      "Glare ice. Fitted to Alaska tests on all-season tires, 39.0 m to stop from 40.3 km/h (Transportation Research Record 1501, https://onlinepubs.trb.org/Onlinepubs/trr/1995/1501/1501-003.pdf); Wong ch. 1 and Gillespie ch. 10 give 0.1–0.15 for smooth ice near freezing. Texture: near-perfectly smooth [ESTIMATE].",
   },
   {
     id: "kerb",
@@ -205,6 +215,30 @@ export const surfaces: readonly NamedSurface[] = [
     ridgeSpacing: 0.5,
     source:
       "Painted concrete kerbing, a little below dry asphalt. Texture: the asphalt's roughness plus ripples 12 mm high every 0.5 m, a 50 Hz buzz at 90 km/h [ESTIMATE].",
+  },
+  {
+    id: "grassWet",
+    name: "Wet grass",
+    grip: 0.21,
+    slideGrip: 0.21,
+    rollingResistance: 2.5,
+    drag: 0.03,
+    roughness: 128,
+    source:
+      "Wet mown grass. Fitted to locked-wheel stops on wet ryegrass, 0.21–0.24 g (Cenek et al., as for grass); peak [ESTIMATE], as for grass. Texture: the dry grass's.",
+  },
+  {
+    id: "kerbWet",
+    name: "Wet kerb",
+    grip: 0.55,
+    slideGrip: 0.35,
+    rollingResistance: 1.2,
+    drag: 0,
+    roughness: 8,
+    ridgeHeight: 0.012,
+    ridgeSpacing: 0.5,
+    source:
+      "Wet painted kerbing [ESTIMATE], guided by NHTSA's wet epoxy (SAE 1999-01-1287) and wet road-marking tests (https://rosap.ntl.bts.gov/view/dot/88373/dot_88373_DS1.pdf). Texture: the dry kerb's.",
   },
 ];
 
@@ -222,16 +256,32 @@ export function surfaceId(id: SurfaceId): number {
  * a table that ran before texture existed runs exactly as it did.
  */
 export function surfaceTable(options: { texture?: boolean } = {}): SurfaceDefinition[] {
-  return surfaces.map(({ grip, rollingResistance, drag, roughness, ridgeHeight, ridgeSpacing }) =>
-    options.texture
-      ? {
-          grip,
-          rollingResistance,
-          drag,
-          roughness: roughness ?? 0,
-          ridgeHeight: ridgeHeight ?? 0,
-          ridgeSpacing: ridgeSpacing ?? 0,
-        }
-      : { grip, rollingResistance, drag },
+  return surfaces.map(
+    ({
+      grip,
+      slideGrip,
+      rollingResistance,
+      drag,
+      lockedDrag,
+      roughness,
+      ridgeHeight,
+      ridgeSpacing,
+    }) => {
+      const grips = {
+        grip,
+        ...(slideGrip !== undefined && { slideGrip }),
+        rollingResistance,
+        drag,
+        ...(lockedDrag !== undefined && { lockedDrag }),
+      };
+      return options.texture
+        ? {
+            ...grips,
+            roughness: roughness ?? 0,
+            ridgeHeight: ridgeHeight ?? 0,
+            ridgeSpacing: ridgeSpacing ?? 0,
+          }
+        : grips;
+    },
   );
 }

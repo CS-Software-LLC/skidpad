@@ -429,6 +429,8 @@ const GROUND_COLORS: Record<SurfaceId, string> = {
   snow: "#d7dde6",
   ice: "#a7c6dc",
   kerb: "#6a6a6a",
+  grassWet: "#2f4a2a",
+  kerbWet: "#555a60",
 };
 
 function Ground({ surface }: { surface: SurfaceId }) {

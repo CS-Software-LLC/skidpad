@@ -311,30 +311,30 @@
       },
       "surfaces": {
         "asphaltWet": {
-          "grip": 0.65,
-          "brakingDistance": 71.98087784459693,
-          "brakingDistanceAbs": 66.42257779913145,
+          "grip": 0.91,
+          "brakingDistance": 59.25218180714955,
+          "brakingDistanceAbs": 49.4511172727673,
           "cleanStop": true,
           "spun": false
         },
         "gravel": {
-          "grip": 0.6,
-          "brakingDistance": 74.67109639711762,
-          "brakingDistanceAbs": 69.26999291297622,
+          "grip": 0.45,
+          "brakingDistance": 58.647124461426124,
+          "brakingDistanceAbs": 80.79485030753662,
           "cleanStop": true,
           "spun": false
         },
         "snow": {
-          "grip": 0.3,
-          "brakingDistance": 128.73118162748784,
-          "brakingDistanceAbs": 123.04892020978625,
+          "grip": 0.33,
+          "brakingDistance": 124.63926097223673,
+          "brakingDistanceAbs": 122.36241295798021,
           "cleanStop": true,
           "spun": false
         },
         "ice": {
-          "grip": 0.12,
-          "brakingDistance": 340.61635041041575,
-          "brakingDistanceAbs": 339.555119379248,
+          "grip": 0.18,
+          "brakingDistance": 252.22601071899226,
+          "brakingDistanceAbs": 251.73776819843272,
           "cleanStop": true,
           "spun": false
         }
@@ -650,30 +650,30 @@
       },
       "surfaces": {
         "asphaltWet": {
-          "grip": 0.65,
-          "brakingDistance": 62.50764246227387,
-          "brakingDistanceAbs": 57.78201076355761,
+          "grip": 0.91,
+          "brakingDistance": 50.86619762118897,
+          "brakingDistanceAbs": 42.82793286574072,
           "cleanStop": true,
           "spun": false
         },
         "gravel": {
-          "grip": 0.6,
-          "brakingDistance": 65.1964589264892,
-          "brakingDistanceAbs": 60.55491057826177,
+          "grip": 0.45,
+          "brakingDistance": 54.25004191139194,
+          "brakingDistanceAbs": 72.27963356107918,
           "cleanStop": true,
           "spun": false
         },
         "snow": {
-          "grip": 0.3,
-          "brakingDistance": 114.64909597398777,
-          "brakingDistanceAbs": 109.29883237270019,
+          "grip": 0.33,
+          "brakingDistance": 110.90804532154915,
+          "brakingDistanceAbs": 108.66172352585986,
           "cleanStop": true,
           "spun": false
         },
         "ice": {
-          "grip": 0.12,
-          "brakingDistance": 304.9575451480104,
-          "brakingDistanceAbs": 303.95283161787114,
+          "grip": 0.18,
+          "brakingDistance": 223.83043710703657,
+          "brakingDistanceAbs": 223.55601946681185,
           "cleanStop": true,
           "spun": false
         }
@@ -957,30 +957,30 @@
       },
       "surfaces": {
         "asphaltWet": {
-          "grip": 0.65,
-          "brakingDistance": 78.32361707859273,
-          "brakingDistanceAbs": 73.9058848992227,
+          "grip": 0.91,
+          "brakingDistance": 66.6138934053906,
+          "brakingDistanceAbs": 58.99229813253164,
           "cleanStop": true,
           "spun": false
         },
         "gravel": {
-          "grip": 0.6,
-          "brakingDistance": 79.16231274795533,
-          "brakingDistanceAbs": 75.0070152897977,
+          "grip": 0.45,
+          "brakingDistance": 77.08891841882398,
+          "brakingDistanceAbs": 89.56297103294314,
           "cleanStop": true,
           "spun": false
         },
         "snow": {
-          "grip": 0.3,
-          "brakingDistance": 111.56681368757555,
-          "brakingDistanceAbs": 111.51499374761183,
+          "grip": 0.33,
+          "brakingDistance": 108.10153050938297,
+          "brakingDistanceAbs": 108.9973887547412,
           "cleanStop": true,
           "spun": true
         },
         "ice": {
-          "grip": 0.12,
-          "brakingDistance": 224.62901136517257,
-          "brakingDistanceAbs": 224.0825813216242,
+          "grip": 0.18,
+          "brakingDistance": 182.17338753368387,
+          "brakingDistanceAbs": 180.00687223628555,
           "cleanStop": true,
           "spun": true
         }
@@ -1296,30 +1296,30 @@
       },
       "surfaces": {
         "asphaltWet": {
-          "grip": 0.65,
-          "brakingDistance": 73.26673085557212,
-          "brakingDistanceAbs": 67.2181640965721,
+          "grip": 0.91,
+          "brakingDistance": 60.40046616566308,
+          "brakingDistanceAbs": 49.29002940547631,
           "cleanStop": true,
           "spun": false
         },
         "gravel": {
-          "grip": 0.6,
-          "brakingDistance": 75.95243906374559,
-          "brakingDistanceAbs": 70.10605038711321,
+          "grip": 0.45,
+          "brakingDistance": 58.922301249559496,
+          "brakingDistanceAbs": 82.35487629345111,
           "cleanStop": true,
           "spun": false
         },
         "snow": {
-          "grip": 0.3,
-          "brakingDistance": 130.75561060554477,
-          "brakingDistanceAbs": 124.18327264089031,
+          "grip": 0.33,
+          "brakingDistance": 126.86802800664,
+          "brakingDistanceAbs": 124.09757002155278,
           "cleanStop": true,
           "spun": false
         },
         "ice": {
-          "grip": 0.12,
-          "brakingDistance": 346.6250451717047,
-          "brakingDistanceAbs": 345.7885741787253,
+          "grip": 0.18,
+          "brakingDistance": 257.56316608688104,
+          "brakingDistanceAbs": 257.31465664012325,
           "cleanStop": true,
           "spun": false
         }
@@ -1635,30 +1635,30 @@
       },
       "surfaces": {
         "asphaltWet": {
-          "grip": 0.65,
-          "brakingDistance": 71.7443425781397,
-          "brakingDistanceAbs": 66.03996127351911,
+          "grip": 0.91,
+          "brakingDistance": 58.605253058341,
+          "brakingDistanceAbs": 48.53950891719557,
           "cleanStop": true,
           "spun": false
         },
         "gravel": {
-          "grip": 0.6,
-          "brakingDistance": 74.50614701534647,
-          "brakingDistanceAbs": 68.94932765172099,
+          "grip": 0.45,
+          "brakingDistance": 58.31832253332254,
+          "brakingDistanceAbs": 81.43442112228517,
           "cleanStop": true,
           "spun": false
         },
         "snow": {
-          "grip": 0.3,
-          "brakingDistance": 129.96515842465652,
-          "brakingDistanceAbs": 125.64213132435279,
+          "grip": 0.33,
+          "brakingDistance": 125.7917313385692,
+          "brakingDistanceAbs": 123.93799532292343,
           "cleanStop": true,
           "spun": false
         },
         "ice": {
-          "grip": 0.12,
-          "brakingDistance": 353.7191268354176,
-          "brakingDistanceAbs": 353.2200462795681,
+          "grip": 0.18,
+          "brakingDistance": 259.16539872570524,
+          "brakingDistanceAbs": 259.02852277158206,
           "cleanStop": true,
           "spun": false
         }
@@ -1942,30 +1942,30 @@
       },
       "surfaces": {
         "asphaltWet": {
-          "grip": 0.65,
-          "brakingDistance": 35.923112197467916,
-          "brakingDistanceAbs": 33.62531520986433,
+          "grip": 0.91,
+          "brakingDistance": 30.308247775029205,
+          "brakingDistanceAbs": 26.712741730422888,
           "cleanStop": true,
           "spun": false
         },
         "gravel": {
-          "grip": 0.6,
-          "brakingDistance": 37.88124909196644,
-          "brakingDistanceAbs": 35.514951135456535,
+          "grip": 0.45,
+          "brakingDistance": 36.07657830652813,
+          "brakingDistanceAbs": 44.57088617928472,
           "cleanStop": true,
           "spun": false
         },
         "snow": {
-          "grip": 0.3,
-          "brakingDistance": 67.75768769248918,
-          "brakingDistanceAbs": 66.0060447630363,
+          "grip": 0.33,
+          "brakingDistance": 64.83688883293593,
+          "brakingDistanceAbs": 64.52265112950238,
           "cleanStop": true,
           "spun": false
         },
         "ice": {
-          "grip": 0.12,
-          "brakingDistance": 165.83365376681053,
-          "brakingDistanceAbs": 165.2829339104179,
+          "grip": 0.18,
+          "brakingDistance": 122.50016393170162,
+          "brakingDistanceAbs": 122.44188110154414,
           "cleanStop": true,
           "spun": false
         }

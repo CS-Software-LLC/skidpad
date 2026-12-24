@@ -288,6 +288,23 @@ struct PureLateral {
 /// range nothing changes.
 const NOMINAL_FRACTION_FLOOR: f64 = 0.05;
 
+/// The shape factor `C` whose large-slip end, `D·sin(C·π/2)`, is `scale`
+/// times that of `c`, with the peak `D` kept (ADR-0043) [DERIVED from the
+/// curve's asymptote, Pacejka ch. 4]. A surface's sliding grip over its
+/// peak grip; 1 returns `c` unchanged. The end stays between 5 % and 99.9 %
+/// of the peak, as the feel tire's falloff does.
+fn slide_shape(c: f64, scale: f64) -> f64 {
+    if scale == 1.0 {
+        return c;
+    }
+    let end = m::asin(m::clamp(m::sin(c * m::FRAC_PI_2) * scale, 0.05, 0.999)) * 2.0 / m::PI;
+    if c >= 1.0 {
+        2.0 - end
+    } else {
+        end
+    }
+}
+
 /// `a + b·dfz`, floored at `NOMINAL_FRACTION_FLOOR · a` when `a` is positive.
 #[inline]
 fn floor_fit(a: f64, b: f64, dfz: f64) -> f64 {
@@ -394,9 +411,17 @@ impl MagicFormulaParams {
     /// `Kyγ0 = Fz (PKY6 + PKY7 dfz) λKyγ`, carried into the curve as the
     /// horizontal shift `(Kyγ0 γ* − SVyγ) / Kyα` so that `∂Fy/∂γ = Kyγ0` at
     /// zero slip. `PHY3` is gone and `PEY5` adds `γ*²` to the curvature.
-    fn pure_lateral(&self, fz: f64, dfz: f64, alpha: f64, gamma: f64, lmuy: f64) -> PureLateral {
+    fn pure_lateral(
+        &self,
+        fz: f64,
+        dfz: f64,
+        alpha: f64,
+        gamma: f64,
+        lmuy: f64,
+        slide: f64,
+    ) -> PureLateral {
         let kya = self.kya(fz, gamma);
-        let cy = self.pcy1 * self.lcy;
+        let cy = slide_shape(self.pcy1 * self.lcy, slide);
         let (shy, svy, muy, ey_camber) = if self.is_mf6() {
             let kyg0 = fz * (self.pky6 + self.pky7 * dfz) * self.lkyc;
             let svyg = fz * (self.pvy3 + self.pvy4 * dfz) * gamma * self.lkyc * lmuy;
@@ -477,7 +502,8 @@ impl MagicFormulaParams {
         // ---- Pure longitudinal, eq. 4.E9–4.E18 ----
         let shx = (self.phx1 + self.phx2 * dfz) * self.lhx;
         let kx = kappa + shx;
-        let cx = self.pcx1 * self.lcx;
+        let slide = m::max(i.slide_scale, 0.0);
+        let cx = slide_shape(self.pcx1 * self.lcx, slide);
         let mux = floor_fit(self.pdx1, self.pdx2, dfz)
             * m::max(1.0 - self.pdx3 * gamma * gamma, NOMINAL_FRACTION_FLOOR)
             * lmux;
@@ -503,7 +529,7 @@ impl MagicFormulaParams {
             dy,
             by,
             fy0,
-        } = self.pure_lateral(fz, dfz, alpha, gamma_y, lmuy);
+        } = self.pure_lateral(fz, dfz, alpha, gamma_y, lmuy, slide);
 
         // ---- Combined slip, eq. 4.E50–4.E67 ----
         // MF 6.x adds `RBX3 γ*²` to `Bxα` and `RBY4 γ*²` to `Byκ`; the
@@ -581,7 +607,7 @@ impl MagicFormulaParams {
         // 6.x, where camber reaches `Mz` through `Dr`: `F'y` and the `Kyα`
         // of `αt,eq` are taken at `γ = 0`. MF 5.2 uses them with camber.
         let (fy_prime, kya_t) = if mf6 && gamma_y != 0.0 {
-            let flat = self.pure_lateral(fz, dfz, alpha, 0.0, lmuy);
+            let flat = self.pure_lateral(fz, dfz, alpha, 0.0, lmuy, slide);
             (
                 gyk_at(self.rby1 * byk_slip * self.lyka) * flat.fy0,
                 flat.kya,

@@ -107,15 +107,19 @@ reference surface table:
 
 | Vehicle (preset)       | Step steer response | Lane change passes up to | Wet asphalt | Gravel | Snow  | Ice   |
 | ---------------------- | ------------------- | ------------------------ | ----------- | ------ | ----- | ----- |
-| Light FWD hatchback    | 0.19 s, 11 %        | 100 km/h                 | 72 m        | 75 m   | 129 m | 341 m |
-| RWD sports car         | 0.19 s, 5 %         | 90 km/h                  | 63 m        | 65 m   | 115 m | 305 m |
-| Kart                   | 0.15 s, 2 %         | 80 km/h                  | 78 m        | 79 m   | spins | spins |
-| Pickup 4x4             | 0.19 s, 11 %        | 80 km/h                  | 73 m        | 76 m   | 131 m | 347 m |
-| Electric crossover AWD | 0.19 s, 9 %         | 100 km/h                 | 72 m        | 75 m   | 130 m | 354 m |
-| Open-wheeler           | 0.14 s, 0 %         | 100 km/h                 | 36 m        | 38 m   | 68 m  | 166 m |
+| Light FWD hatchback    | 0.19 s, 11 %        | 100 km/h                 | 59 m        | 59 m   | 125 m | 252 m |
+| RWD sports car         | 0.19 s, 5 %         | 90 km/h                  | 51 m        | 54 m   | 111 m | 224 m |
+| Kart                   | 0.15 s, 2 %         | 80 km/h                  | 67 m        | 77 m   | spins | spins |
+| Pickup 4x4             | 0.19 s, 11 %        | 80 km/h                  | 60 m        | 59 m   | 127 m | 258 m |
+| Electric crossover AWD | 0.19 s, 9 %         | 100 km/h                 | 59 m        | 58 m   | 126 m | 259 m |
+| Open-wheeler           | 0.14 s, 0 %         | 100 km/h                 | 30 m        | 36 m   | 65 m  | 123 m |
 
 The kart brakes on its rear axle only, so on snow and ice it swaps ends; the
-runner reports that rather than a distance.
+runner reports that rather than a distance. The wet asphalt, gravel, snow and
+ice rows are fitted to measured stops (ADR-0043,
+[docs/validation/surface-grip.md](docs/validation/surface-grip.md)); on
+loose gravel locked wheels dig in and stop shorter than ABS, as they do on a
+real car.
 
 On-centre steering feel, from the same runner: the ISO 13674-1 weave at
 100 km/h and 0.2 Hz, sized for 0.2 g, with the driver torque including the

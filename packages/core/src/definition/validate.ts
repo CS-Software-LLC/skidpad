@@ -500,6 +500,14 @@ export function validateSurfaces(surfaces: unknown): ValidationResult {
     if (drag !== undefined && (!isNum(drag) || drag < 0 || drag > 1)) {
       errors.push(`surfaces[${i}].drag must be between 0 and 1 (got ${String(drag)})`);
     }
+    const slideGrip = v.slideGrip;
+    if (slideGrip !== undefined && (!isNum(slideGrip) || slideGrip < 0 || slideGrip > 5)) {
+      errors.push(`surfaces[${i}].slideGrip must be between 0 and 5 (got ${String(slideGrip)})`);
+    }
+    const lockedDrag = v.lockedDrag;
+    if (lockedDrag !== undefined && (!isNum(lockedDrag) || lockedDrag < 0 || lockedDrag > 1)) {
+      errors.push(`surfaces[${i}].lockedDrag must be between 0 and 1 (got ${String(lockedDrag)})`);
+    }
     const roughness = v.roughness;
     if (roughness !== undefined && (!isNum(roughness) || roughness < 0 || roughness > 8192)) {
       errors.push(`surfaces[${i}].roughness must be between 0 and 8192 (got ${String(roughness)})`);

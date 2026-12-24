@@ -563,12 +563,29 @@ export interface AeroDefinition {
  * the table set with {@link World.setSurfaces}.
  */
 export interface SurfaceDefinition {
-  /** Scale on the tire's peak and sliding friction; 1 is the surface the tire was tuned on. */
+  /**
+   * Scale on the tire's peak friction; 1 is the surface the tire was tuned on.
+   * Below 1 the tire also lets go at a smaller slip, with its stiffness kept
+   * (ADR-0043).
+   */
   grip: number;
+  /**
+   * Scale on the tire's sliding friction, 0 to 5, when it differs from `grip`
+   * (ADR-0043). Wet asphalt slides with less than it peaks at, so a locked
+   * wheel loses more than a rolling one. Default: `grip`. The tire never
+   * slides with more than its peak.
+   */
+  slideGrip?: number;
   /** Scale on the tire's rolling resistance. */
   rollingResistance: number;
   /** Ploughing drag, N per N of load, opposing the contact-patch motion (gravel, sand, snow). */
   drag: number;
+  /**
+   * More ploughing drag from a sliding tire that digs itself in, N per N of
+   * load for a locked wheel, 0 to 1 (ADR-0043). Grows with the share of its
+   * travel the tread slides. Default 0. Higher: locked wheels stop shorter.
+   */
+  lockedDrag?: number;
   /**
    * Road roughness (ADR-0036): the ISO 8608 displacement spectral density at
    * 0.1 cycles/m in 10⁻⁶ m³ (class A up to 32, B 32–128, C 128–512). 0 is

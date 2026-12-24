@@ -32,6 +32,14 @@ pub struct TireInput {
     pub grip: f64,
     /// Surface scale on the rolling resistance (ADR-0014).
     pub rolling_resistance: f64,
+    /// Scale on the slip at which the tire peaks (ADR-0043): a surface's
+    /// peak grip, so a slippery tire lets go at a smaller slip with its
+    /// stiffness unchanged. 1 on the tire's own surface.
+    pub peak_slip_scale: f64,
+    /// Scale on the sliding friction alone (ADR-0043): a surface's sliding
+    /// grip over its peak grip. The tire never slides with more than its
+    /// peak. 1 on the tire's own surface.
+    pub slide_scale: f64,
 }
 
 impl Default for TireInput {
@@ -44,6 +52,8 @@ impl Default for TireInput {
             vx: 0.0,
             grip: 1.0,
             rolling_resistance: 1.0,
+            peak_slip_scale: 1.0,
+            slide_scale: 1.0,
         }
     }
 }

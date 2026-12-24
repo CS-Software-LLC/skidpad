@@ -223,7 +223,8 @@ fn kart() -> VehicleDefinition {
     .unwrap()
 }
 
-/// Wet asphalt as the presets give it with texture on.
+/// Wet asphalt as the presets gave it before ADR-0043 refitted it, a
+/// slippery road with the asphalt's texture.
 fn wet(roughness: f64) -> Surface {
     Surface {
         grip: 0.65,

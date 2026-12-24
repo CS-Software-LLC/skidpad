@@ -329,8 +329,32 @@ impl FeelTireParams {
         let mu = self.friction_at_load(fz) * m::max(i.grip, 0.0);
         let peak = mu * fz;
         let peak_x = peak * self.longitudinal_friction_ratio;
-        let kappa_peak = m::max(self.peak_slip_ratio, 1e-4);
-        let alpha_peak = m::max(self.peak_slip_angle(), 1e-4);
+        // A surface also shrinks the curve in slip (ADR-0043): Pacejka's
+        // similarity method scales the slip axis with the friction so the
+        // stiffness stays (*Tire and Vehicle Dynamics*, 3rd ed., §4.3.2
+        // [VERIFY section]), and a slippery tire lets go at a smaller angle.
+        // Its sliding friction can differ from its peak by `slide_scale`;
+        // the curve never slides with more than its peak.
+        let slip_scale = m::max(i.peak_slip_scale, 0.0);
+        let slide_scale = m::max(i.slide_scale, 0.0);
+        let kappa_peak = m::max(self.peak_slip_ratio * slip_scale, 1e-4);
+        let alpha_peak = m::max(self.peak_slip_angle() * slip_scale, 1e-4);
+        let (falloff_long, falloff_lat) = (
+            m::min(self.falloff_long * slide_scale, 1.0),
+            m::min(self.falloff_lat * slide_scale, 1.0),
+        );
+        let scaled;
+        let shape = if slip_scale == 1.0 && slide_scale == 1.0 {
+            shape
+        } else {
+            scaled = FeelShape {
+                at_nominal: shape.at_nominal,
+                long: FeelCurveShape::new(falloff_long),
+                lat: FeelCurveShape::new(falloff_lat),
+                tan_alpha_peak: m::tan(m::min(alpha_peak, ALPHA_PEAK_MAX)),
+            };
+            &scaled
+        };
 
         let cx = MagicCurve::from_feel_shape(peak_x, kx, kappa_peak, shape.long);
         let cy = MagicCurve::from_feel_shape(peak, ky, alpha_peak, shape.lat);
@@ -445,8 +469,8 @@ impl FeelTireParams {
             trail,
             fx_max: peak_x,
             fy_max: peak,
-            fx_slide: m::clamp(self.falloff_long, 0.05, 1.0) * peak_x,
-            fy_slide: m::clamp(self.falloff_lat, 0.05, 1.0) * peak,
+            fx_slide: m::clamp(falloff_long, 0.05, 1.0) * peak_x,
+            fy_slide: m::clamp(falloff_lat, 0.05, 1.0) * peak,
         }
     }
 

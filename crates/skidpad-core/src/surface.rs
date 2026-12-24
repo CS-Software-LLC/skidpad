@@ -35,10 +35,20 @@ pub struct Surface {
     pub grip: f64,
     /// Scale on the tire's rolling resistance.
     pub rolling_resistance: f64,
+    /// Scale on the tire's sliding friction, when it differs from `grip`
+    /// (ADR-0043): wet asphalt keeps more of its peak than of its sliding
+    /// grip, so a locked wheel loses more than a rolling one. `None` (the
+    /// default) is `grip`. The tire never slides with more than its peak.
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    pub slide_grip: Option<f64>,
     /// Ploughing drag, N per N of load, opposing the contact-patch motion:
     /// the resistance of a surface the tire sinks into (gravel, sand,
     /// snow). It acts on the chassis at the contact, not on the wheel.
     pub drag: f64,
+    /// More ploughing drag from a tire that slides and digs itself in, N per
+    /// N of load for a locked wheel (ADR-0043). It grows with the share of
+    /// the tire's travel its tread slides. Default 0.
+    pub locked_drag: f64,
     /// Road roughness (ADR-0036): the ISO 8608 displacement spectral
     /// density at the reference spatial frequency 0.1 cycles/m, in
     /// 10⁻⁶ m³, the unit the standard's class table uses (class A up to
@@ -250,8 +260,10 @@ impl Surface {
     /// The surface the tire parameters describe: no scaling.
     pub const REFERENCE: Surface = Surface {
         grip: 1.0,
+        slide_grip: None,
         rolling_resistance: 1.0,
         drag: 0.0,
+        locked_drag: 0.0,
         roughness: 0.0,
         ridge_height: 0.0,
         ridge_spacing: 0.0,
@@ -278,6 +290,21 @@ impl Surface {
                 "{prefix}.grip must be between 0 and {} (got {})",
                 Surface::MAX_GRIP,
                 self.grip
+            ));
+        }
+        if let Some(slide) = self.slide_grip {
+            if !(0.0..=Surface::MAX_GRIP).contains(&slide) {
+                errors.push(format!(
+                    "{prefix}.slideGrip must be between 0 and {} (got {slide})",
+                    Surface::MAX_GRIP
+                ));
+            }
+        }
+        if !(self.locked_drag >= 0.0 && self.locked_drag <= Surface::MAX_DRAG) {
+            errors.push(format!(
+                "{prefix}.lockedDrag must be between 0 and {} (got {})",
+                Surface::MAX_DRAG,
+                self.locked_drag
             ));
         }
         if !(self.rolling_resistance >= 0.0) || !self.rolling_resistance.is_finite() {
@@ -355,16 +382,44 @@ impl Surface {
         t
     }
 
+    /// Sliding grip scale: `slide_grip`, or `grip` when it is not set.
+    #[inline]
+    pub fn slide(&self) -> f64 {
+        self.slide_grip.unwrap_or(self.grip)
+    }
+
+    /// The tire's sliding friction over its peak on this surface, the
+    /// [`crate::tire::TireInput::slide_scale`] (ADR-0043). 1 when the two
+    /// grips are equal or the peak is zero.
+    #[inline]
+    pub fn slide_scale(&self) -> f64 {
+        match self.slide_grip {
+            Some(slide) if self.grip > 0.0 => slide / self.grip,
+            _ => 1.0,
+        }
+    }
+
     /// Ploughing drag force magnitude for a wheel at load `fz` moving at
     /// `speed` over the contact, N. Smooth through zero below `floor` so a
     /// parked car on gravel sees a viscous force, never a sign-switching one
     /// (the same treatment as rolling resistance, ADR-0005).
+    ///
+    /// `slip_speed` is the tread's speed over the ground, equal to `speed`
+    /// for a locked wheel; the locked drag grows with `slip_speed / speed`,
+    /// the share of its travel the tread slides. A tire that slips more
+    /// sinks further and pushes more ground ahead of it (slip sinkage and
+    /// bulldozing, Wong, *Theory of Ground Vehicles*, ch. 2); growing in
+    /// proportion is the simplest rule [ESTIMATE] (ADR-0043, after Contact
+    /// Patch ADR-0023).
     #[inline]
-    pub fn drag_force(&self, fz: f64, speed: f64, floor: f64) -> f64 {
-        if self.drag <= 0.0 || fz <= 0.0 {
+    pub fn drag_force(&self, fz: f64, speed: f64, slip_speed: f64, floor: f64) -> f64 {
+        if (self.drag <= 0.0 && self.locked_drag <= 0.0) || fz <= 0.0 {
             return 0.0;
         }
-        self.drag * fz * m::clamp(speed / m::max(floor, 1e-6), 0.0, 1.0)
+        let v = m::max(speed, m::max(floor, 1e-6));
+        let rolling = m::clamp(speed / v, 0.0, 1.0);
+        let sliding = m::min(m::clamp(slip_speed / v, 0.0, 1.0), rolling);
+        self.drag * fz * rolling + self.locked_drag * fz * sliding
     }
 }
 
@@ -480,10 +535,10 @@ mod tests {
             drag: 0.05,
             ..Surface::REFERENCE
         };
-        assert_eq!(gravel.drag_force(1000.0, 0.0, 0.5), 0.0);
-        assert!((gravel.drag_force(1000.0, 0.25, 0.5) - 25.0).abs() < 1e-12);
-        assert!((gravel.drag_force(1000.0, 10.0, 0.5) - 50.0).abs() < 1e-12);
-        assert_eq!(Surface::REFERENCE.drag_force(1000.0, 10.0, 0.5), 0.0);
+        assert_eq!(gravel.drag_force(1000.0, 0.0, 0.0, 0.5), 0.0);
+        assert!((gravel.drag_force(1000.0, 0.25, 0.0, 0.5) - 25.0).abs() < 1e-12);
+        assert!((gravel.drag_force(1000.0, 10.0, 0.0, 0.5) - 50.0).abs() < 1e-12);
+        assert_eq!(Surface::REFERENCE.drag_force(1000.0, 10.0, 10.0, 0.5), 0.0);
     }
 
     #[test]
