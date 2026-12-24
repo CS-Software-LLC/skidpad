@@ -308,6 +308,17 @@ pub struct TireThermalInput {
     pub load: f64,
     pub ambient_c: f64,
     pub road_c: f64,
+    /// [`air_factor`] at some recent speed, to spare its `pow` on every
+    /// step. `None` works it out from `speed`.
+    pub air_factor: Option<f64>,
+}
+
+/// How much the air cools the tire at this wheel speed (m/s), relative to
+/// the reference speed, for a tire rated at [`REFERENCE_RATED_LOAD`].
+/// Turbulent forced convection goes as speed^0.8 (flat plate, Nu = 0.037
+/// Re^0.8 Pr^(1/3)), over a still-air floor.
+pub fn air_factor(speed: f64) -> f64 {
+    STILL_AIR_SHARE + (1.0 - STILL_AIR_SHARE) * m::pow(m::abs(speed) / REFERENCE_SPEED, 0.8)
 }
 
 /// Mean heat flows over the step, W.
@@ -368,10 +379,11 @@ pub fn step(
     if !(dt > 0.0) || !(rated_load > 0.0) {
         return TireThermalFlows::default();
     }
-    let size = rated_load / REFERENCE_RATED_LOAD;
-    let speed = m::abs(i.speed) / REFERENCE_SPEED;
-    // Turbulent forced convection goes as speed^0.8, over a still-air floor.
-    let air = size * (STILL_AIR_SHARE + (1.0 - STILL_AIR_SHARE) * m::pow(speed, 0.8));
+    // Divisions are the costly part of this step at a 1 kHz substep, so
+    // the few needed are shared.
+    let size = rated_load * (1.0 / REFERENCE_RATED_LOAD);
+    let speed = m::abs(i.speed) * (1.0 / REFERENCE_SPEED);
+    let air = size * i.air_factor.unwrap_or_else(|| air_factor(i.speed));
     let hta = p.tread_air_conductance * air;
     let hca = p.carcass_air_conductance * air;
     // Contact with fresh road for a time L/V: each contact passes heat as
@@ -381,28 +393,29 @@ pub fn step(
     let htr = p.tread_road_conductance * size * m::sqrt(speed * m::max(i.load, 0.0) / rated_load);
     let hct = p.tread_carcass_conductance * size;
     let hcg = p.carcass_gas_conductance * size;
-    let ct = p.tread_heat_capacity * size / dt;
-    let cc = p.carcass_heat_capacity * size / dt;
-    let cg = p.gas_heat_capacity * size / dt;
+    let size_dt = size / dt;
+    let ct = p.tread_heat_capacity * size_dt;
+    let cc = p.carcass_heat_capacity * size_dt;
+    let cg = p.gas_heat_capacity * size_dt;
 
     let sliding = m::max(i.sliding_power, 0.0) * p.sliding_heat_share;
     let rolling = m::max(i.rolling_power, 0.0);
 
     // Backward Euler; the tread and gas rows are eliminated into the
     // carcass's.
-    let d_tread = ct + hct + hta + htr;
+    let inv_tread = 1.0 / (ct + hct + hta + htr);
     let b_tread = ct * s.tread_c + hta * i.ambient_c + htr * i.road_c + sliding;
-    let d_gas = cg + hcg;
+    let inv_gas = 1.0 / (cg + hcg);
     let b_gas = cg * s.gas_c;
-    let d_carcass = cc + hct + hca + hcg - hct * hct / d_tread - hcg * hcg / d_gas;
+    let d_carcass = cc + hct + hca + hcg - hct * hct * inv_tread - hcg * hcg * inv_gas;
     let b_carcass = cc * s.carcass_c
         + hca * i.ambient_c
         + rolling
-        + hct * b_tread / d_tread
-        + hcg * b_gas / d_gas;
+        + hct * b_tread * inv_tread
+        + hcg * b_gas * inv_gas;
     s.carcass_c = b_carcass / d_carcass;
-    s.tread_c = (b_tread + hct * s.carcass_c) / d_tread;
-    s.gas_c = (b_gas + hcg * s.carcass_c) / d_gas;
+    s.tread_c = (b_tread + hct * s.carcass_c) * inv_tread;
+    s.gas_c = (b_gas + hcg * s.carcass_c) * inv_gas;
 
     TireThermalFlows {
         heat_in: sliding + rolling,

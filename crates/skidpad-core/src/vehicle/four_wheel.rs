@@ -339,6 +339,9 @@ pub struct WheelState {
     pub sliding_power: f64,
     /// Mean heat flows of this substep, W (ADR-0044).
     pub heat_flows: TireThermalFlows,
+    /// How much the air cools this tire, from its speed when last
+    /// refreshed (ADR-0044); 0 until the first substep.
+    pub air_factor: f64,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -1292,14 +1295,25 @@ impl FourWheelVehicle {
             // the ground, not in the tire.
             if self.def.tire_heat.enabled {
                 w.sliding_power = m::max(out.fx * slip_vx - out.fy * wy, 0.0);
+                let speed = m::hypot(wx, wy);
+                // The air's share changes slowly, and its pow is most of
+                // the heat step's cost, so it is refreshed AIR_REFRESH_HZ
+                // times a second and on every substep below that rate.
+                if w.air_factor <= 0.0
+                    || m::floor((self.time + dt) * AIR_REFRESH_HZ)
+                        != m::floor(self.time * AIR_REFRESH_HZ)
+                {
+                    w.air_factor = thermal::air_factor(speed);
+                }
                 let heat = TireThermalInput {
                     sliding_power: w.sliding_power,
                     rolling_power: m::abs(out.my * w.omega)
                         / m::max(surface.rolling_resistance, 1.0),
-                    speed: m::hypot(wx, wy),
+                    speed,
                     load: if w.in_contact { w.load } else { 0.0 },
                     ambient_c: self.def.tire_heat.ambient_c,
                     road_c: self.def.tire_heat.road_c,
+                    air_factor: Some(w.air_factor),
                 };
                 let rated = adef.thermal.rated_load_for(tire.nominal_load());
                 w.heat_flows = thermal::step(&adef.thermal, rated, &heat, dt, &mut w.thermal);
@@ -1976,8 +1990,12 @@ pub const HUB_STATE_LEN: usize = 2;
 pub const TWIST_STATE_LEN: usize = 2 * WHEEL_COUNT + 1;
 
 /// Values appended to the snapshot when tire heat is on (ADR-0044): each
-/// wheel's tread, carcass and inside-air temperatures.
-pub const THERMAL_STATE_LEN: usize = 3 * WHEEL_COUNT;
+/// wheel's tread, carcass and inside-air temperatures and its air factor.
+pub const THERMAL_STATE_LEN: usize = 4 * WHEEL_COUNT;
+
+/// How often each tire's air factor follows its speed, Hz (ADR-0044).
+/// Heat moves through a tire over seconds, so 100 Hz is ample.
+const AIR_REFRESH_HZ: f64 = 100.0;
 
 /// Snapshot length of a four-wheel vehicle with this definition: the
 /// massless layout is unchanged, unsprung mass appends each wheel's
@@ -2067,6 +2085,7 @@ impl Snapshottable for FourWheelVehicle {
                 out[o + 3 * i] = w.thermal.tread_c;
                 out[o + 3 * i + 1] = w.thermal.carcass_c;
                 out[o + 3 * i + 2] = w.thermal.gas_c;
+                out[o + 3 * WHEEL_COUNT + i] = w.air_factor;
             }
         }
     }
@@ -2113,6 +2132,7 @@ impl Snapshottable for FourWheelVehicle {
                     carcass_c: v[o + 3 * i + 1],
                     gas_c: v[o + 3 * i + 2],
                 };
+                w.air_factor = v[o + 3 * WHEEL_COUNT + i];
                 w.pressure = thermal::pressure(
                     &self.def.axles[i / 2].thermal,
                     self.def.tire_heat.ambient_c,

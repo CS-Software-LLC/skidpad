@@ -31,7 +31,8 @@ a cold-tire spin and tire pressures mean something.
   warm unless `tireHeat.coldStart` is set.
 - **On in the four road presets, off elsewhere** (`tireHeat.enabled`). Off,
   the car is bit for bit as before, and its snapshot and state hash are
-  unchanged. On, the snapshot carries the twelve temperatures.
+  unchanged. On, the snapshot carries the twelve temperatures and each tire's
+  air factor.
 - **Heat properties scale with rated load,** so one set of values serves
   every car. Each axle can override them (`axles[].thermal`).
 - **Both tire models.** Temperature multiplies grip through the tire
@@ -42,6 +43,14 @@ a cold-tire spin and tire pressures mean something.
   heat flows balance exactly.
 - **The effects are worked out from the temperatures at the start of each
   substep,** so a restored snapshot reproduces a run exactly.
+- **Cost.** At first the heat step made a full car about 20 % slower, over
+  the benchmark gate's 15 %. Most of that was the `pow` in the air's
+  speed^0.8 law, so each tire's air factor now follows its speed 100 times
+  a second rather than every substep, and the step shares its few
+  divisions. Heat moves through a tire over seconds, so the checks give
+  the same results. A full car is now about 9 % slower with heat on.
+  Stepping the whole heat model at 100 Hz would save the rest but needs
+  each tire's heat banked between steps, so it was left out.
 - Four-wheel model only; the single-track model ignores `tireHeat`.
 
 ## Checks
