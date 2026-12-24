@@ -83,7 +83,8 @@ pub struct UndersteerResult {
 }
 
 /// Linear-theory understeer gradient at the static loads, rad per m/s²,
-/// with the moment arms corrected for pneumatic trail (Milliken ch. 5).
+/// with the moment arms corrected for pneumatic trail (Milliken ch. 5) and
+/// the compliance-steer terms added.
 pub fn linear_understeer_gradient(def: &VehicleDefinition) -> f64 {
     let c = &def.chassis;
     let a = c.cg_to_front_axle;
@@ -100,7 +101,21 @@ pub fn linear_understeer_gradient(def: &VehicleDefinition) -> f64 {
     let a_eff = a - tf;
     let b_eff = b + tr;
     let l_eff = a_eff + b_eff;
-    (c.mass / l_eff) * (b_eff / cf - a_eff / cr)
+    let tires = (c.mass / l_eff) * (b_eff / cf - a_eff / cr);
+    // Compliance steer (ADR-0027), Gillespie's terms (*Fundamentals of
+    // Vehicle Dynamics*, ch. 6): the front kingpin torque per m/s² is
+    // `(t_m + t_p)·W_f / g`, and each wheel's side force is half its axle's
+    // load times `a_y / g`. Without them a scenario sized by linear theory
+    // misses its aim on a compliant car (ADR-0042).
+    let per_kn = |deg: f64| m::deg_to_rad(deg) * 1e-3;
+    let aligning = per_kn(def.steering.align_torque_compliance_deg)
+        * (def.steering.mechanical_trail + tf)
+        * wf
+        / GRAVITY;
+    let lateral = (per_kn(def.axles[0].lateral_compliance_steer_deg) * 0.5 * wf
+        + per_kn(def.axles[1].lateral_compliance_steer_deg) * 0.5 * wr)
+        / GRAVITY;
+    tires + aligning + lateral
 }
 
 pub fn run(def: &VehicleDefinition, cfg: &UndersteerConfig) -> Result<UndersteerResult, String> {

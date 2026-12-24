@@ -1,5 +1,5 @@
 {
-  "coreVersion": "0.12.0",
+  "coreVersion": "0.13.0",
   "mathSelftestHash": "ed4e6b369d1eeace",
   "vehicles": {
     "hatchbackFwd": {
@@ -8,194 +8,194 @@
         "points": [
           {
             "targetSpeed": 4,
-            "speed": 3.999695564789172,
-            "steerAngle": 0.06437661130187071,
-            "latAccel": 0.4000998680848842,
-            "yawRate": 0.10003258056484626,
-            "frontSlipAngle": -0.002521673577043225,
-            "rearSlipAngle": -0.0018434227495281836
+            "speed": 3.9996956191206987,
+            "steerAngle": 0.06620344987373236,
+            "latAccel": 0.40009562453702335,
+            "yawRate": 0.10003151823049353,
+            "frontSlipAngle": -0.0025260600203850713,
+            "rearSlipAngle": -0.0021459364829204465
           },
           {
             "targetSpeed": 6,
-            "speed": 6.001589689132606,
-            "steerAngle": 0.06517641588844197,
-            "latAccel": 0.8997103065876186,
-            "yawRate": 0.14991200016634074,
-            "frontSlipAngle": -0.005722119171885715,
-            "rearSlipAngle": -0.004174346435232234
+            "speed": 6.001589831077156,
+            "steerAngle": 0.06869513579345622,
+            "latAccel": 0.8997138927758316,
+            "yawRate": 0.1499125941427127,
+            "frontSlipAngle": -0.005737883907443496,
+            "rearSlipAngle": -0.0048507758081877414
           },
           {
             "targetSpeed": 8,
-            "speed": 8.001640567543978,
-            "steerAngle": 0.06643847248110415,
-            "latAccel": 1.5996975138513951,
-            "yawRate": 0.19992119204009642,
-            "frontSlipAngle": -0.010292132061315136,
-            "rearSlipAngle": -0.0075119607880964655
+            "speed": 8.00162597078782,
+            "steerAngle": 0.07233840134722733,
+            "latAccel": 1.5997066599342384,
+            "yawRate": 0.19992269973400434,
+            "frontSlipAngle": -0.010328476127877411,
+            "rearSlipAngle": -0.008694376972771924
           },
           {
             "targetSpeed": 10,
-            "speed": 9.999162613497425,
-            "steerAngle": 0.06815809740245152,
-            "latAccel": 2.4997065848323117,
-            "yawRate": 0.24999159226749537,
-            "frontSlipAngle": -0.01646217797079422,
-            "rearSlipAngle": -0.012019358455412363
+            "speed": 9.999174282268958,
+            "steerAngle": 0.077135318109743,
+            "latAccel": 2.4996588504312296,
+            "yawRate": 0.24998652668997148,
+            "frontSlipAngle": -0.016513933916042386,
+            "rearSlipAngle": -0.013791179094455996
           },
           {
             "targetSpeed": 12,
-            "speed": 11.999781835018698,
-            "steerAngle": 0.07044187979153532,
-            "latAccel": 3.5976515346691564,
-            "yawRate": 0.29980974620050327,
-            "frontSlipAngle": -0.024824669364923925,
-            "rearSlipAngle": -0.018070476030543573
+            "speed": 12.000002722287677,
+            "steerAngle": 0.08316703653573083,
+            "latAccel": 3.597888407425751,
+            "yawRate": 0.2998239671328406,
+            "frontSlipAngle": -0.024804013074143642,
+            "rearSlipAngle": -0.020396952401638274
           }
         ],
         "ackermannAngle": 0.06375,
-        "fittedIntercept": 0.06350298470489593,
-        "gradient": 0.0019094946169418417,
-        "gradientDegPerG": 1.0729061788104122,
-        "analyticGradient": 0.0016549717988929011,
-        "analyticGradientDegPerG": 0.9298949853196982
+        "fittedIntercept": 0.06395828628801666,
+        "gradient": 0.005318421022491843,
+        "gradientDegPerG": 2.9883125754423028,
+        "analyticGradient": 0.005199560934081882,
+        "analyticGradientDegPerG": 2.9215275098351325
       },
       "understeerSingleTrack": {
-        "gradientDegPerG": 0.9283414120366604
+        "gradientDegPerG": 2.9527493345556572
       },
       "straightLine": {
-        "accelTime": 9.790000000000013,
-        "quarterMileTime": 17.07999999999789,
-        "brakingDistance": 42.06455268497888,
-        "meanDeceleration": 9.107468123862239,
+        "accelTime": 9.839999999999986,
+        "quarterMileTime": 17.129999999997953,
+        "brakingDistance": 48.218816692548344,
+        "meanDeceleration": 7.959248646928353,
         "wheelLocked": true,
-        "lockTime": 0.33000000000000024,
+        "lockTime": 0.32400000000000023,
         "lockReleases": 0,
-        "lockedDecelRipple": 0.00016772987363991907,
-        "restSpeed": 0.30014836583317445,
-        "settledSpeed": 0.000039632335079951405,
-        "brakingDistanceAbs": 38.31274659061854
+        "lockedDecelRipple": 0.00013561805712601835,
+        "restSpeed": 0.2756789085680907,
+        "settledSpeed": 0.000037360183218563105,
+        "brakingDistanceAbs": 43.938308023370006
       },
       "parked": {
         "flatRest": {
-          "creepSpeed": 0.0000010080672181018127,
-          "velocityRms": 5.553748299941012e-7,
+          "creepSpeed": 0.000004878020846949582,
+          "velocityRms": 0.000004731755416303252,
           "holds": true
         },
         "grade10Brake": {
-          "creepSpeed": 1.7058210746712118e-12,
-          "velocityRms": 1.315338936518335e-16,
+          "creepSpeed": 1.8239512331043065e-12,
+          "velocityRms": 1.5501043960419017e-16,
           "holds": true
         },
         "grade20Brake": {
-          "creepSpeed": 3.5613992657727285e-12,
-          "velocityRms": 2.605875858582729e-16,
+          "creepSpeed": 3.949480933268524e-12,
+          "velocityRms": 2.473126343686973e-16,
           "holds": true
         },
         "grade30Brake": {
-          "creepSpeed": 5.7386973645323665e-12,
-          "velocityRms": 2.1954809767645883e-16,
+          "creepSpeed": 6.6076914773116626e-12,
+          "velocityRms": 4.046719786269017e-16,
           "holds": true
         },
         "grade10Handbrake": {
-          "creepSpeed": 3.1385973681130983e-12,
-          "velocityRms": 1.4685702899977045e-16,
+          "creepSpeed": 3.724101669405626e-12,
+          "velocityRms": 1.465620971577335e-16,
           "holds": true
         },
         "grade20Handbrake": {
-          "creepSpeed": 6.769471788681486e-12,
-          "velocityRms": 2.3199449363017206e-16,
+          "creepSpeed": 8.111045168846033e-12,
+          "velocityRms": 2.31954787282624e-16,
           "holds": true
         },
         "cross20Brakes": {
-          "creepSpeed": 3.7758468684423313e-10,
-          "velocityRms": 2.0377212426553185e-15,
+          "creepSpeed": 3.932108148980914e-10,
+          "velocityRms": 2.177714251490309e-15,
           "holds": true
         }
       },
       "timestepSweep": {
-        "gradientSpreadDegPerG": 0.0005658240114772006,
-        "brakingDistanceSpread": 0.0033378825337279897,
+        "gradientSpreadDegPerG": 0.0005702291665383719,
+        "brakingDistanceSpread": 0.001439701927934001,
         "allFinite": true,
         "allHold": true,
         "cleanStops": true,
         "stable": true,
         "cells": {
           "250/30": {
-            "gradientDegPerG": 1.0813679559232932,
-            "brakingDistance": 41.924146149282606
+            "gradientDegPerG": 2.9956104329566804,
+            "brakingDistance": 43.8750499565986
           },
           "250/60": {
-            "gradientDegPerG": 1.0816207989439275,
-            "brakingDistance": 41.981489989055596
+            "gradientDegPerG": 2.9957947427406384,
+            "brakingDistance": 43.87572217950259
           },
           "250/120": {
-            "gradientDegPerG": 1.0817488338470616,
-            "brakingDistance": 41.981489989055596
+            "gradientDegPerG": 2.995889712225116,
+            "brakingDistance": 43.93060419967349
           },
           "250/240": {
-            "gradientDegPerG": 1.0818137020013838,
-            "brakingDistance": 41.981553579464595
+            "gradientDegPerG": 2.995938987075645,
+            "brakingDistance": 43.930690228212875
           },
           "500/30": {
-            "gradientDegPerG": 1.081516977337815,
-            "brakingDistance": 41.98900644380018
+            "gradientDegPerG": 2.9958284754109625,
+            "brakingDistance": 43.933893692641426
           },
           "500/60": {
-            "gradientDegPerG": 1.0817571322874378,
-            "brakingDistance": 42.043783384740145
+            "gradientDegPerG": 2.995995802266151,
+            "brakingDistance": 43.933569840308884
           },
           "500/120": {
-            "gradientDegPerG": 1.0818839870831702,
-            "brakingDistance": 42.043783384740145
+            "gradientDegPerG": 2.9960905464121574,
+            "brakingDistance": 43.933569840308884
           },
           "500/240": {
-            "gradientDegPerG": 1.0819482448355378,
-            "brakingDistance": 42.043739819326895
+            "gradientDegPerG": 2.996138979096794,
+            "brakingDistance": 43.933569840308884
           },
           "1000/30": {
-            "gradientDegPerG": 1.0815857285134236,
-            "brakingDistance": 42.007234098070704
+            "gradientDegPerG": 2.9959267019585774,
+            "brakingDistance": 43.93827094713489
           },
           "1000/60": {
-            "gradientDegPerG": 1.0818322663871212,
-            "brakingDistance": 42.065046382281444
+            "gradientDegPerG": 2.9961041456068718,
+            "brakingDistance": 43.93830929241658
           },
           "1000/120": {
-            "gradientDegPerG": 1.0819566255167683,
-            "brakingDistance": 42.06407989653752
+            "gradientDegPerG": 2.996196715436131,
+            "brakingDistance": 43.93804875014215
           },
           "1000/240": {
-            "gradientDegPerG": 1.0820207609720607,
-            "brakingDistance": 42.06400357918696
+            "gradientDegPerG": 2.9962439410429,
+            "brakingDistance": 43.93804875014215
           },
           "2000/30": {
-            "gradientDegPerG": 1.0816198152981478,
-            "brakingDistance": 42.01473158408795
+            "gradientDegPerG": 2.9959732982197873,
+            "brakingDistance": 43.94133086569503
           },
           "2000/60": {
-            "gradientDegPerG": 1.081865574538568,
-            "brakingDistance": 42.071963668665816
+            "gradientDegPerG": 2.996151235061235,
+            "brakingDistance": 43.94124978378408
           },
           "2000/120": {
-            "gradientDegPerG": 1.0819930661029546,
-            "brakingDistance": 42.07215597997414
+            "gradientDegPerG": 2.9962471005207485,
+            "brakingDistance": 43.94137466569533
           },
           "2000/240": {
-            "gradientDegPerG": 1.0820549294941764,
-            "brakingDistance": 42.071660936766946
+            "gradientDegPerG": 2.9962913510641807,
+            "brakingDistance": 43.94116089196339
           }
         }
       },
       "stepSteer": {
-        "steerAngle": 0.027274887195571605,
-        "yawRate": 0.1718077934220056,
-        "yawRateGain": 6.29912021963928,
-        "yawRateOvershoot": 0.03454822794631163,
-        "yawRateResponseTime": 0.21,
-        "latAccel": 3.8196021907308118,
-        "latAccelResponseTime": 0.22,
-        "bodySlipAngle": -0.007391700512565268,
-        "roll": 0.026388911345718368,
+        "steerAngle": 0.04145324373632753,
+        "yawRate": 0.1759180303068918,
+        "yawRateGain": 4.243769955033124,
+        "yawRateOvershoot": 0.1123858333442318,
+        "yawRateResponseTime": 0.19,
+        "latAccel": 3.9113009086333723,
+        "latAccelResponseTime": 0.2,
+        "bodySlipAngle": -0.009243412181507826,
+        "roll": 0.027148493179307277,
         "completed": true
       },
       "laneChange": {
@@ -205,105 +205,105 @@
             "entrySpeed": 13.88888888888889,
             "passed": true,
             "coneOverlap": 0,
-            "maxLatAccel": 5.347065955687993,
-            "maxYawRate": 0.3559196149171293,
-            "maxBodySlipAngle": 0.013234408794849302
+            "maxLatAccel": 5.156842309806308,
+            "maxYawRate": 0.34570833443622917,
+            "maxBodySlipAngle": 0.01125151627428114
           },
           {
             "entrySpeed": 16.666666666666668,
             "passed": true,
             "coneOverlap": 0,
-            "maxLatAccel": 6.840157602430816,
-            "maxYawRate": 0.411054496811789,
-            "maxBodySlipAngle": 0.010614184786168346
+            "maxLatAccel": 6.558214001849032,
+            "maxYawRate": 0.3934913916408892,
+            "maxBodySlipAngle": 0.011692535550537342
           },
           {
             "entrySpeed": 19.444444444444443,
             "passed": true,
             "coneOverlap": 0,
-            "maxLatAccel": 7.06213614320362,
-            "maxYawRate": 0.43286560780132655,
-            "maxBodySlipAngle": 0.020294898877283432
+            "maxLatAccel": 7.053220014590535,
+            "maxYawRate": 0.47912875524002424,
+            "maxBodySlipAngle": 0.023183831937658744
           },
           {
             "entrySpeed": 22.22222222222222,
             "passed": true,
             "coneOverlap": 0,
-            "maxLatAccel": 7.568320896989942,
-            "maxYawRate": 0.46827502376133284,
-            "maxBodySlipAngle": 0.036658814805661
+            "maxLatAccel": 7.57677651435733,
+            "maxYawRate": 0.527453350212182,
+            "maxBodySlipAngle": 0.03988333091700968
           },
           {
             "entrySpeed": 25,
             "passed": true,
             "coneOverlap": 0,
-            "maxLatAccel": 8.940687976388357,
-            "maxYawRate": 0.5248625822056034,
-            "maxBodySlipAngle": 0.06141222652784147
+            "maxLatAccel": 8.471080490940533,
+            "maxYawRate": 0.5572531162100619,
+            "maxBodySlipAngle": 0.0597483736804072
           },
           {
             "entrySpeed": 27.77777777777778,
             "passed": true,
             "coneOverlap": 0,
-            "maxLatAccel": 9.022725968153875,
-            "maxYawRate": 0.8004251495597994,
-            "maxBodySlipAngle": 0.1156170846284663
+            "maxLatAccel": 9.101879499387671,
+            "maxYawRate": 0.6434934262393863,
+            "maxBodySlipAngle": 0.08386290892227345
           },
           {
             "entrySpeed": 30.555555555555554,
             "passed": false,
-            "coneOverlap": 0.025665045833622058,
-            "maxLatAccel": 9.34147082480353,
-            "maxYawRate": 0.944373384903622,
-            "maxBodySlipAngle": 0.11678104642792878
+            "coneOverlap": 0.13005449615023434,
+            "maxLatAccel": 9.179531100828902,
+            "maxYawRate": 0.7352385539927435,
+            "maxBodySlipAngle": 0.09696017849642113
           }
         ]
       },
       "weave": {
-        "steeringWheelAmplitudeDeg": 8.639064106311693,
-        "latAccelPeakG": 0.20456427085420872,
-        "torqueAtZeroG": 0.4183040846458089,
-        "torqueGradientZeroG": 11.891138504782932,
-        "torqueGradientReference": 9.236380856245573,
-        "steeringSensitivity": 2.429090994265093,
-        "angleHysteresisDeg": 3.035716517264014,
-        "torquePeak": 2.224846845172662,
-        "columnTorqueAtZeroG": 0.29477228602887734,
+        "steeringWheelAmplitudeDeg": 14.81312493230954,
+        "latAccelPeakG": 0.21061305679226705,
+        "torqueAtZeroG": 0.48387307467706514,
+        "torqueGradientZeroG": 14.68544712844276,
+        "torqueGradientReference": 9.468545639835854,
+        "steeringSensitivity": 1.4424125122252518,
+        "angleHysteresisDeg": 4.100011166721343,
+        "torquePeak": 2.4310583891243507,
+        "columnTorqueAtZeroG": 0.3272294114592752,
         "completed": true
       },
       "coastDown": {
-        "a": 138.92323723000442,
-        "b": 0.3586581344609636,
-        "c": 0.3974134243400214,
-        "aLbf": 31.231186133667645,
-        "bLbfMph": 0.03604463677784623,
-        "cLbfMph2": 0.017854549056504264,
-        "force50": 220.5661403976763,
-        "force100": 455.5321239434428,
+        "a": 138.9303642692616,
+        "b": 0.35867378125611543,
+        "c": 0.3974332078809167,
+        "aLbf": 31.232788355830483,
+        "bLbfMph": 0.036046209258695804,
+        "cLbfMph2": 0.01785543786946274,
+        "force50": 220.57730102299558,
+        "force100": 455.5549506937499,
         "effectiveMass": 1282.2222222222224,
         "coastTime": 124.80000000000001,
-        "fitSpread": 0.011166297927312822,
+        "fitSpread": 0.011004618698049699,
         "completed": true
       },
       "sineWithDwell": {
         "asShipped": {
-          "stabilityControl": false,
-          "amplitudeADeg": 19.600696844384686,
-          "runs": 52,
-          "worstYawRatio1": 0.7985848522461777,
-          "worstYawRatio175": 0.7364853986407766,
-          "minLateralDisplacement": 3.2372984272859022,
-          "firstFailureDeg": 88.20313579973109,
-          "passed": false,
+          "stabilityControl": true,
+          "amplitudeADeg": 28.24775279673599,
+          "runs": 36,
+          "worstYawRatio1": 0.012123832997167459,
+          "worstYawRatio175": 0.00045078181735197856,
+          "minLateralDisplacement": 3.134700627505103,
+          "firstFailureDeg": null,
+          "passed": true,
           "completed": true
         },
         "escOn": {
           "stabilityControl": true,
-          "amplitudeADeg": 19.42446573561864,
-          "runs": 52,
-          "worstYawRatio1": 0.006667908665189022,
-          "worstYawRatio175": 0.0002529483738943421,
-          "minLateralDisplacement": 3.155752379805753,
+          "amplitudeADeg": 28.24775279673599,
+          "runs": 36,
+          "worstYawRatio1": 0.012123832997167459,
+          "worstYawRatio175": 0.00045078181735197856,
+          "minLateralDisplacement": 3.134700627505103,
           "firstFailureDeg": null,
           "passed": true,
           "completed": true
@@ -312,34 +312,34 @@
       "surfaces": {
         "asphaltWet": {
           "grip": 0.65,
-          "brakingDistance": 62.97163282587622,
-          "brakingDistanceAbs": 57.92673787729796,
+          "brakingDistance": 71.98087784459693,
+          "brakingDistanceAbs": 66.42257779913145,
           "cleanStop": true,
           "spun": false
         },
         "gravel": {
           "grip": 0.6,
-          "brakingDistance": 65.62926802324994,
-          "brakingDistanceAbs": 60.685642637225435,
+          "brakingDistance": 74.67109639711762,
+          "brakingDistanceAbs": 69.26999291297622,
           "cleanStop": true,
           "spun": false
         },
         "snow": {
           "grip": 0.3,
-          "brakingDistance": 114.44202814732702,
-          "brakingDistanceAbs": 108.66753799230248,
+          "brakingDistance": 128.73118162748784,
+          "brakingDistanceAbs": 123.04892020978625,
           "cleanStop": true,
           "spun": false
         },
         "ice": {
           "grip": 0.12,
-          "brakingDistance": 299.57553863071377,
-          "brakingDistanceAbs": 298.17722233123305,
+          "brakingDistance": 340.61635041041575,
+          "brakingDistanceAbs": 339.555119379248,
           "cleanStop": true,
           "spun": false
         }
       },
-      "scriptedDriveHash": "25644e8c3c8d3ef5"
+      "scriptedDriveHash": "b62f4016fc0a9f90"
     },
     "sportsRwd": {
       "model": "fourWheel",
@@ -347,302 +347,302 @@
         "points": [
           {
             "targetSpeed": 4,
-            "speed": 3.999452014118061,
-            "steerAngle": 0.06353401102944917,
-            "latAccel": 0.4000652464246951,
-            "yawRate": 0.10003001557301198,
-            "frontSlipAngle": -0.0022552775015398686,
-            "rearSlipAngle": -0.0011717199478334802
+            "speed": 3.9994518241696047,
+            "steerAngle": 0.06561991825026804,
+            "latAccel": 0.40006447370580545,
+            "yawRate": 0.10002982711251591,
+            "frontSlipAngle": -0.002406525729817402,
+            "rearSlipAngle": -0.0012123169686573854
           },
           {
             "targetSpeed": 6,
-            "speed": 6.001616421207411,
-            "steerAngle": 0.0640371371159246,
-            "latAccel": 0.899840996486742,
-            "yawRate": 0.1499331076763008,
-            "frontSlipAngle": -0.004615130829528884,
-            "rearSlipAngle": -0.0029636421173813666
+            "speed": 6.001670343749286,
+            "steerAngle": 0.06813718604276672,
+            "latAccel": 0.8998177440807225,
+            "yawRate": 0.1499278863472945,
+            "frontSlipAngle": -0.004927974694264583,
+            "rearSlipAngle": -0.003062948398100879
           },
           {
             "targetSpeed": 8,
-            "speed": 8.001534497483187,
-            "steerAngle": 0.0648835777573722,
-            "latAccel": 1.5998152394314664,
-            "yawRate": 0.19993855475736375,
-            "frontSlipAngle": -0.007974872139064594,
-            "rearSlipAngle": -0.005499847933472451
+            "speed": 8.001616329893167,
+            "steerAngle": 0.07180907244760969,
+            "latAccel": 1.5997604132344418,
+            "yawRate": 0.19992965819617592,
+            "frontSlipAngle": -0.008514102179788346,
+            "rearSlipAngle": -0.005676546022924513
           },
           {
             "targetSpeed": 10,
-            "speed": 10.001453737356332,
-            "steerAngle": 0.06603221798117508,
-            "latAccel": 2.499762734823518,
-            "yawRate": 0.24993993913013476,
-            "frontSlipAngle": -0.012453331766639052,
-            "rearSlipAngle": -0.008847711307359429
+            "speed": 10.001541133472353,
+            "steerAngle": 0.07658202179147076,
+            "latAccel": 2.499630721571591,
+            "yawRate": 0.24992455592099738,
+            "frontSlipAngle": -0.013275053947765741,
+            "rearSlipAngle": -0.009107289419078103
           },
           {
             "targetSpeed": 12,
-            "speed": 12.000690741006736,
-            "steerAngle": 0.06761412873552365,
-            "latAccel": 3.5996119782098557,
-            "yawRate": 0.2999503993282968,
-            "frontSlipAngle": -0.01832548759151677,
-            "rearSlipAngle": -0.013159656374979995
+            "speed": 12.000746863352896,
+            "steerAngle": 0.08255682432880737,
+            "latAccel": 3.599165182415746,
+            "yawRate": 0.29991176606225173,
+            "frontSlipAngle": -0.019461777822420298,
+            "rearSlipAngle": -0.013473215327031862
           }
         ],
         "ackermannAngle": 0.0625,
-        "fittedIntercept": 0.06292446990521759,
-        "gradient": 0.0012851631251699198,
-        "gradientDegPerG": 0.7221070148825157,
-        "analyticGradient": 0.0010255253843005703,
-        "analyticGradientDegPerG": 0.5762218503161752
+        "fittedIntercept": 0.06340953998579298,
+        "gradient": 0.005307910600218744,
+        "gradientDegPerG": 2.9824069829893776,
+        "analyticGradient": 0.0050973129950927345,
+        "analyticGradientDegPerG": 2.8640764730326405
       },
       "understeerSingleTrack": {
-        "gradientDegPerG": 0.5912563102573413
+        "gradientDegPerG": 2.90090252818665
       },
       "straightLine": {
-        "accelTime": 4.889999999999968,
-        "quarterMileTime": 12.8799999999983,
-        "brakingDistance": 37.03798280863669,
-        "meanDeceleration": 10.403662089056061,
+        "accelTime": 5.1500000000000545,
+        "quarterMileTime": 13.089999999998184,
+        "brakingDistance": 41.82669581163143,
+        "meanDeceleration": 9.2284976005913,
         "wheelLocked": true,
-        "lockTime": 0.22800000000000017,
+        "lockTime": 0.16400000000000012,
         "lockReleases": 0,
-        "lockedDecelRipple": 0.00026589475184787484,
-        "restSpeed": 0.29485162109394636,
-        "settledSpeed": 0.0000036244602674967676,
-        "brakingDistanceAbs": 33.94750844266229
+        "lockedDecelRipple": 0.00020289999432780527,
+        "restSpeed": 0.2731535628716809,
+        "settledSpeed": 0.00000391372771026465,
+        "brakingDistanceAbs": 38.42280576880336
       },
       "parked": {
         "flatRest": {
-          "creepSpeed": 0.0000010802409911120722,
-          "velocityRms": 5.999702773161462e-7,
+          "creepSpeed": 0.000004462994177918482,
+          "velocityRms": 0.000004250893450554471,
           "holds": true
         },
         "grade10Brake": {
-          "creepSpeed": 6.065460825162013e-16,
-          "velocityRms": 5.926485090954727e-17,
+          "creepSpeed": 6.08931330427301e-16,
+          "velocityRms": 6.216240210602513e-17,
           "holds": true
         },
         "grade20Brake": {
-          "creepSpeed": 1.6311608512559962e-15,
-          "velocityRms": 5.563782809002164e-17,
+          "creepSpeed": 1.6252624392301002e-15,
+          "velocityRms": 6.760999368972593e-17,
           "holds": true
         },
         "grade30Brake": {
-          "creepSpeed": 2.9936123148084016e-15,
-          "velocityRms": 8.990183326322832e-19,
+          "creepSpeed": 3.0491234640752557e-15,
+          "velocityRms": 2.8042924443531546e-16,
           "holds": true
         },
         "grade10Handbrake": {
-          "creepSpeed": 1.7538054567721674e-15,
-          "velocityRms": 6.719671011424517e-17,
+          "creepSpeed": 1.6169357523953655e-15,
+          "velocityRms": 6.533410752768402e-17,
           "holds": true
         },
         "grade20Handbrake": {
-          "creepSpeed": 3.512207885681388e-15,
-          "velocityRms": 1.5802729642238173e-16,
+          "creepSpeed": 2.909304750609785e-15,
+          "velocityRms": 1.8208919961348854e-16,
           "holds": true
         },
         "cross20Brakes": {
-          "creepSpeed": 8.24408570270744e-14,
-          "velocityRms": 9.401028218492315e-17,
+          "creepSpeed": 8.257311287722854e-14,
+          "velocityRms": 1.5663112443370894e-16,
           "holds": true
         }
       },
       "timestepSweep": {
-        "gradientSpreadDegPerG": 0.0006482789139564682,
-        "brakingDistanceSpread": 0.001599548643628796,
+        "gradientSpreadDegPerG": 0.0009266032364583232,
+        "brakingDistanceSpread": 0.00013079996546442089,
         "allFinite": true,
         "allHold": true,
         "cleanStops": true,
         "stable": true,
         "cells": {
           "250/30": {
-            "gradientDegPerG": 0.7264977341589662,
-            "brakingDistance": 33.89320775157825
+            "gradientDegPerG": 2.9851104782797946,
+            "brakingDistance": 38.41887165727796
           },
           "250/60": {
-            "gradientDegPerG": 0.7266383049517101,
-            "brakingDistance": 33.89385607746381
+            "gradientDegPerG": 2.9853341123696207,
+            "brakingDistance": 38.41887165727796
           },
           "250/120": {
-            "gradientDegPerG": 0.7267061964231323,
-            "brakingDistance": 33.941044952216544
+            "gradientDegPerG": 2.985461004124084,
+            "brakingDistance": 38.41887165727796
           },
           "250/240": {
-            "gradientDegPerG": 0.7267396389177034,
-            "brakingDistance": 33.941119883945575
+            "gradientDegPerG": 2.9855045003791836,
+            "brakingDistance": 38.41887165727796
           },
           "500/30": {
-            "gradientDegPerG": 0.7268174555610187,
-            "brakingDistance": 33.894621103097556
+            "gradientDegPerG": 2.985524623705451,
+            "brakingDistance": 38.4180071997248
           },
           "500/60": {
-            "gradientDegPerG": 0.7269372335449897,
-            "brakingDistance": 33.89503500960496
+            "gradientDegPerG": 2.9857197945192757,
+            "brakingDistance": 38.417836930124075
           },
           "500/120": {
-            "gradientDegPerG": 0.7270039580108583,
-            "brakingDistance": 33.94226988556296
+            "gradientDegPerG": 2.9858253251388254,
+            "brakingDistance": 38.417836930124075
           },
           "500/240": {
-            "gradientDegPerG": 0.7270323049502223,
-            "brakingDistance": 33.94237691290739
+            "gradientDegPerG": 2.9858771014601446,
+            "brakingDistance": 38.41778006713575
           },
           "1000/30": {
-            "gradientDegPerG": 0.7269652867848624,
-            "brakingDistance": 33.89968005597171
+            "gradientDegPerG": 2.985725566954889,
+            "brakingDistance": 38.42271872398753
           },
           "1000/60": {
-            "gradientDegPerG": 0.7271069130653283,
-            "brakingDistance": 33.899488333181715
+            "gradientDegPerG": 2.985949499978511,
+            "brakingDistance": 38.42239113061331
           },
           "1000/120": {
-            "gradientDegPerG": 0.7271545929162246,
-            "brakingDistance": 33.947411845928656
+            "gradientDegPerG": 2.986041417523096,
+            "brakingDistance": 38.422526973691575
           },
           "1000/240": {
-            "gradientDegPerG": 0.7271921244389057,
-            "brakingDistance": 33.947514801743395
+            "gradientDegPerG": 2.986084261556715,
+            "brakingDistance": 38.42247996339226
           },
           "2000/30": {
-            "gradientDegPerG": 0.7270501297907102,
-            "brakingDistance": 33.9025407511253
+            "gradientDegPerG": 2.9858454879481293,
+            "brakingDistance": 38.42572852536421
           },
           "2000/60": {
-            "gradientDegPerG": 0.7271860467570098,
-            "brakingDistance": 33.95032242356794
+            "gradientDegPerG": 2.986061382178576,
+            "brakingDistance": 38.425658217904875
           },
           "2000/120": {
-            "gradientDegPerG": 0.7272455336854938,
-            "brakingDistance": 33.950474277955195
+            "gradientDegPerG": 2.9861696647519578,
+            "brakingDistance": 38.425796299766056
           },
           "2000/240": {
-            "gradientDegPerG": 0.7272777463739288,
-            "brakingDistance": 33.950476004541166
+            "gradientDegPerG": 2.986204917229003,
+            "brakingDistance": 38.425593984284525
           }
         }
       },
       "stepSteer": {
-        "steerAngle": 0.024352101537202284,
-        "yawRate": 0.16735009567028758,
-        "yawRateGain": 6.872100767756316,
-        "yawRateOvershoot": 0.0035241177360212372,
-        "yawRateResponseTime": 0.2,
-        "latAccel": 3.7184179316624992,
-        "latAccelResponseTime": 0.2,
-        "bodySlipAngle": -0.00448541351947054,
-        "roll": 0.014398101056477668,
+        "steerAngle": 0.04063925198037094,
+        "yawRate": 0.17136835277377696,
+        "yawRateGain": 4.216818578662549,
+        "yawRateOvershoot": 0.0513088179781831,
+        "yawRateResponseTime": 0.19,
+        "latAccel": 3.80765154532221,
+        "latAccelResponseTime": 0.19,
+        "bodySlipAngle": -0.0037923520226620815,
+        "roll": 0.014766735635228387,
         "completed": true
       },
       "laneChange": {
-        "maxPassingSpeed": 30.555555555555554,
+        "maxPassingSpeed": 25,
         "attempts": [
           {
             "entrySpeed": 13.88888888888889,
             "passed": true,
             "coneOverlap": 0,
-            "maxLatAccel": 5.47852322608205,
-            "maxYawRate": 0.3731555531652144,
-            "maxBodySlipAngle": 0.012404842516101001
+            "maxLatAccel": 5.167055047901063,
+            "maxYawRate": 0.35092974697340057,
+            "maxBodySlipAngle": 0.012867366155861011
           },
           {
             "entrySpeed": 16.666666666666668,
             "passed": true,
             "coneOverlap": 0,
-            "maxLatAccel": 7.021307269333969,
-            "maxYawRate": 0.4223042050754486,
-            "maxBodySlipAngle": 0.007877894817940021
+            "maxLatAccel": 6.5821929401081345,
+            "maxYawRate": 0.38924563244025234,
+            "maxBodySlipAngle": 0.008202111751326069
           },
           {
             "entrySpeed": 19.444444444444443,
             "passed": true,
             "coneOverlap": 0,
-            "maxLatAccel": 7.854101443482651,
-            "maxYawRate": 0.4370427657140822,
-            "maxBodySlipAngle": 0.013932821958752494
+            "maxLatAccel": 7.266453341801941,
+            "maxYawRate": 0.44971703444825095,
+            "maxBodySlipAngle": 0.011167776877124745
           },
           {
             "entrySpeed": 22.22222222222222,
             "passed": true,
             "coneOverlap": 0,
-            "maxLatAccel": 7.705210793486191,
-            "maxYawRate": 0.4472716287443333,
-            "maxBodySlipAngle": 0.02012714995044501
+            "maxLatAccel": 8.332978105493313,
+            "maxYawRate": 0.5155740974777168,
+            "maxBodySlipAngle": 0.02261182836095437
           },
           {
             "entrySpeed": 25,
             "passed": true,
             "coneOverlap": 0,
-            "maxLatAccel": 8.384478779249656,
-            "maxYawRate": 0.46042924421908055,
-            "maxBodySlipAngle": 0.028951365762392562
+            "maxLatAccel": 9.550653684753831,
+            "maxYawRate": 0.5525078595579309,
+            "maxBodySlipAngle": 0.03735823794753862
           },
           {
             "entrySpeed": 27.77777777777778,
-            "passed": true,
-            "coneOverlap": 0,
-            "maxLatAccel": 9.796514385131582,
-            "maxYawRate": 0.48894672237793196,
-            "maxBodySlipAngle": 0.04131848438238462
+            "passed": false,
+            "coneOverlap": 0.005543927782402536,
+            "maxLatAccel": 10.500364656418473,
+            "maxYawRate": 0.5395081834149079,
+            "maxBodySlipAngle": 0.05168300939636974
           },
           {
             "entrySpeed": 30.555555555555554,
-            "passed": true,
-            "coneOverlap": 0,
-            "maxLatAccel": 10.298050655173542,
-            "maxYawRate": 0.601967647713561,
-            "maxBodySlipAngle": 0.057590471460713805
+            "passed": false,
+            "coneOverlap": 0.07082162558311844,
+            "maxLatAccel": 10.853293165544022,
+            "maxYawRate": 0.6583587278351848,
+            "maxBodySlipAngle": 0.0682905328606208
           }
         ]
       },
       "weave": {
-        "steeringWheelAmplitudeDeg": 6.23145103433048,
-        "latAccelPeakG": 0.1775338822449005,
-        "torqueAtZeroG": 0.47227167750789784,
-        "torqueGradientZeroG": 12.211305961663465,
-        "torqueGradientReference": 10.718470167402266,
-        "steeringSensitivity": 2.8322743756095483,
-        "angleHysteresisDeg": 1.742731651720053,
-        "torquePeak": 2.2260232649278615,
-        "columnTorqueAtZeroG": 0.3406102103808087,
+        "steeringWheelAmplitudeDeg": 12.179873053393289,
+        "latAccelPeakG": 0.18748381862062485,
+        "torqueAtZeroG": 0.5173004739360393,
+        "torqueGradientZeroG": 12.144556696412309,
+        "torqueGradientReference": 10.680611191754979,
+        "steeringSensitivity": 1.5244723375789642,
+        "angleHysteresisDeg": 2.3887912870295147,
+        "torquePeak": 2.333718873405369,
+        "columnTorqueAtZeroG": 0.3798304985356327,
         "completed": true
       },
       "coastDown": {
-        "a": 146.58243684981986,
-        "b": 4.500498924882552,
-        "c": 0.3395332059862057,
-        "aLbf": 32.95304270518806,
-        "bLbfMph": 0.4522937959019998,
-        "cLbfMph2": 0.015254170874223236,
-        "force50": 274.5857409736141,
-        "force100": 533.5817943204815,
+        "a": 146.58984771073605,
+        "b": 4.500983786608403,
+        "c": 0.33954163276630683,
+        "aLbf": 32.954708732998085,
+        "bLbfMph": 0.45234252382175555,
+        "cLbfMph2": 0.015254549463242858,
+        "force50": 274.60151156145207,
+        "force100": 533.6091757078111,
         "effectiveMass": 1458.0405502016072,
         "coastTime": 117,
-        "fitSpread": 0.03405599430384785,
+        "fitSpread": 0.03400630994201611,
         "completed": true
       },
       "sineWithDwell": {
         "asShipped": {
           "stabilityControl": true,
-          "amplitudeADeg": 15.33853640174908,
-          "runs": 68,
-          "worstYawRatio1": 0.00004433066573591484,
+          "amplitudeADeg": 24.235292705343845,
+          "runs": 42,
+          "worstYawRatio1": 0.00010724988356342416,
           "worstYawRatio175": 0,
-          "minLateralDisplacement": 3.5589980559904637,
+          "minLateralDisplacement": 3.5762493558632706,
           "firstFailureDeg": null,
           "passed": true,
           "completed": true
         },
         "escOn": {
           "stabilityControl": true,
-          "amplitudeADeg": 15.33853640174908,
-          "runs": 68,
-          "worstYawRatio1": 0.00004433066573591484,
+          "amplitudeADeg": 24.235292705343845,
+          "runs": 42,
+          "worstYawRatio1": 0.00010724988356342416,
           "worstYawRatio175": 0,
-          "minLateralDisplacement": 3.5589980559904637,
+          "minLateralDisplacement": 3.5762493558632706,
           "firstFailureDeg": null,
           "passed": true,
           "completed": true
@@ -651,34 +651,34 @@
       "surfaces": {
         "asphaltWet": {
           "grip": 0.65,
-          "brakingDistance": 55.183297784319194,
-          "brakingDistanceAbs": 50.860524471784764,
+          "brakingDistance": 62.50764246227387,
+          "brakingDistanceAbs": 57.78201076355761,
           "cleanStop": true,
           "spun": false
         },
         "gravel": {
           "grip": 0.6,
-          "brakingDistance": 57.76715368085248,
-          "brakingDistanceAbs": 53.49039852406827,
+          "brakingDistance": 65.1964589264892,
+          "brakingDistanceAbs": 60.55491057826177,
           "cleanStop": true,
           "spun": false
         },
         "snow": {
           "grip": 0.3,
-          "brakingDistance": 102.52679001262953,
-          "brakingDistanceAbs": 97.18642756265585,
+          "brakingDistance": 114.64909597398777,
+          "brakingDistanceAbs": 109.29883237270019,
           "cleanStop": true,
           "spun": false
         },
         "ice": {
           "grip": 0.12,
-          "brakingDistance": 270.00684694178443,
-          "brakingDistanceAbs": 268.8785681029166,
+          "brakingDistance": 304.9575451480104,
+          "brakingDistanceAbs": 303.95283161787114,
           "cleanStop": true,
           "spun": false
         }
       },
-      "scriptedDriveHash": "c9e2d65e3eab27c2"
+      "scriptedDriveHash": "dd5fde07be2d280b"
     },
     "kart": {
       "model": "fourWheel",
@@ -686,54 +686,54 @@
         "points": [
           {
             "targetSpeed": 4,
-            "speed": 4.000929427770139,
-            "steerAngle": 0.05421533874512638,
-            "latAccel": 0.3990776734667598,
-            "yawRate": 0.09974624365437793,
-            "frontSlipAngle": -0.018859133667528144,
-            "rearSlipAngle": 0.009242230020895281
+            "speed": 4.000933685435184,
+            "steerAngle": 0.054152729515948045,
+            "latAccel": 0.3990870689493404,
+            "yawRate": 0.09974848582320363,
+            "frontSlipAngle": -0.01882793759909488,
+            "rearSlipAngle": 0.00921001255451129
           },
           {
             "targetSpeed": 6,
-            "speed": 5.995723154468521,
-            "steerAngle": 0.0542509313919658,
-            "latAccel": 0.8960561193066424,
-            "yawRate": 0.14944920807699721,
-            "frontSlipAngle": -0.021726429908019353,
-            "rearSlipAngle": 0.006412825788714147
+            "speed": 5.995720460036024,
+            "steerAngle": 0.05415663102643662,
+            "latAccel": 0.8960787220882424,
+            "yawRate": 0.14945304502912124,
+            "frontSlipAngle": -0.021673438269380774,
+            "rearSlipAngle": 0.006370508661488606
           },
           {
             "targetSpeed": 8,
-            "speed": 7.9988614713536315,
-            "steerAngle": 0.05415252950857486,
-            "latAccel": 1.5957551934417344,
-            "yawRate": 0.19949779172845633,
-            "frontSlipAngle": -0.02566103447582121,
-            "rearSlipAngle": 0.0023608333821903303
+            "speed": 7.998862750244981,
+            "steerAngle": 0.054006439920376244,
+            "latAccel": 1.5957874602921698,
+            "yawRate": 0.19950179375363924,
+            "frontSlipAngle": -0.025574187668938077,
+            "rearSlipAngle": 0.002300600756895696
           },
           {
             "targetSpeed": 10,
-            "speed": 10.000599925132907,
-            "steerAngle": 0.053833931643088494,
-            "latAccel": 2.4963335608261854,
-            "yawRate": 0.249618382907999,
-            "frontSlipAngle": -0.03059986590567062,
-            "rearSlipAngle": -0.0029213109797210433
+            "speed": 10.000598200775844,
+            "steerAngle": 0.05360978506487269,
+            "latAccel": 2.4963581536614203,
+            "yawRate": 0.24962088509262031,
+            "frontSlipAngle": -0.03046387154623983,
+            "rearSlipAngle": -0.0030103988691911597
           },
           {
             "targetSpeed": 12,
-            "speed": 12.001591890375414,
-            "steerAngle": 0.05340076142085054,
-            "latAccel": 3.5969016728433303,
-            "yawRate": 0.29970205007694783,
-            "frontSlipAngle": -0.036572652451506225,
-            "rearSlipAngle": -0.009342665531084699
+            "speed": 12.001586869895048,
+            "steerAngle": 0.05306428619385294,
+            "latAccel": 3.596900757302399,
+            "yawRate": 0.2997020991996769,
+            "frontSlipAngle": -0.03636642762667225,
+            "rearSlipAngle": -0.009473859343748501
           }
         ],
         "ackermannAngle": 0.026250000000000002,
-        "fittedIntercept": 0.05453731076492221,
-        "gradient": -0.00028375118039221375,
-        "gradientDegPerG": -0.15943401567432983,
+        "fittedIntercept": 0.054517979024942646,
+        "gradient": -0.0003693441355988981,
+        "gradientDegPerG": -0.20752695591574843,
         "analyticGradient": 0.0006388356428862476,
         "analyticGradientDegPerG": 0.35894875136893506
       },
@@ -783,7 +783,7 @@
         }
       },
       "timestepSweep": {
-        "gradientSpreadDegPerG": 0.0003093858973607644,
+        "gradientSpreadDegPerG": 0.0002849458954405637,
         "brakingDistanceSpread": 0.005060354162416869,
         "allFinite": true,
         "allHold": true,
@@ -791,81 +791,81 @@
         "stable": true,
         "cells": {
           "250/30": {
-            "gradientDegPerG": -0.16929167524069488,
+            "gradientDegPerG": -0.2175536222883962,
             "brakingDistance": 57.40909754834198
           },
           "250/60": {
-            "gradientDegPerG": -0.16920835378249482,
+            "gradientDegPerG": -0.21746463818855435,
             "brakingDistance": 57.42381945649501
           },
           "250/120": {
-            "gradientDegPerG": -0.1691601107219046,
+            "gradientDegPerG": -0.21741332999123691,
             "brakingDistance": 57.42394569738586
           },
           "250/240": {
-            "gradientDegPerG": -0.16913548734456602,
+            "gradientDegPerG": -0.21738715946202475,
             "brakingDistance": 57.4238605859436
           },
           "500/30": {
-            "gradientDegPerG": -0.16916131896235456,
+            "gradientDegPerG": -0.2174456742967627,
             "brakingDistance": 57.17963808793867
           },
           "500/60": {
-            "gradientDegPerG": -0.16909631205566053,
+            "gradientDegPerG": -0.2173738218261783,
             "brakingDistance": 57.20425026892951
           },
           "500/120": {
-            "gradientDegPerG": -0.16904994459543315,
+            "gradientDegPerG": -0.21732428006280702,
             "brakingDistance": 57.20422719751294
           },
           "500/240": {
-            "gradientDegPerG": -0.1690261124403413,
+            "gradientDegPerG": -0.21729887878988166,
             "brakingDistance": 57.20422719751294
           },
           "1000/30": {
-            "gradientDegPerG": -0.16908846902593241,
+            "gradientDegPerG": -0.2173828626977029,
             "brakingDistance": 57.13534123938742
           },
           "1000/60": {
-            "gradientDegPerG": -0.1690174269361595,
+            "gradientDegPerG": -0.2173065987820992,
             "brakingDistance": 57.134036491098
           },
           "1000/120": {
-            "gradientDegPerG": -0.16897612555995684,
+            "gradientDegPerG": -0.21726144413511345,
             "brakingDistance": 57.136767962101146
           },
           "1000/240": {
-            "gradientDegPerG": -0.1689525352639618,
+            "gradientDegPerG": -0.21723626454392417,
             "brakingDistance": 57.13665213528724
           },
           "2000/30": {
-            "gradientDegPerG": -0.16904609580314267,
+            "gradientDegPerG": -0.21734598332536123,
             "brakingDistance": 57.118472364245136
           },
           "2000/60": {
-            "gradientDegPerG": -0.16897973576686948,
+            "gradientDegPerG": -0.2172739983969153,
             "brakingDistance": 57.11862908161835
           },
           "2000/120": {
-            "gradientDegPerG": -0.16893261253693387,
+            "gradientDegPerG": -0.21722382460376302,
             "brakingDistance": 57.11818953012256
           },
           "2000/240": {
-            "gradientDegPerG": -0.168911549169288,
+            "gradientDegPerG": -0.21720084181121693,
             "brakingDistance": 57.11882375344954
           }
         }
       },
       "stepSteer": {
         "steerAngle": 0.011060342571544991,
-        "yawRate": 0.0928081862362578,
-        "yawRateGain": 8.391077006513884,
-        "yawRateOvershoot": 0.020095352062847738,
+        "yawRate": 0.09309027545000755,
+        "yawRateGain": 8.416581570402842,
+        "yawRateOvershoot": 0.019553536966486096,
         "yawRateResponseTime": 0.15,
-        "latAccel": 2.061876975522453,
+        "latAccel": 2.0681438363553233,
         "latAccelResponseTime": 0.15,
-        "bodySlipAngle": -0.008161602371027811,
-        "roll": 0.0014214398957329447,
+        "bodySlipAngle": -0.008199671644191513,
+        "roll": 0.0015107512743069585,
         "completed": true
       },
       "laneChange": {
@@ -875,69 +875,69 @@
             "entrySpeed": 13.88888888888889,
             "passed": true,
             "coneOverlap": 0,
-            "maxLatAccel": 5.528134346730246,
-            "maxYawRate": 0.4028449633229068,
-            "maxBodySlipAngle": 0.007489278390074601
+            "maxLatAccel": 5.546459350527365,
+            "maxYawRate": 0.4042769499287326,
+            "maxBodySlipAngle": 0.007688566796545971
           },
           {
             "entrySpeed": 16.666666666666668,
             "passed": true,
             "coneOverlap": 0,
-            "maxLatAccel": 7.502205373003553,
-            "maxYawRate": 0.47649195438467556,
-            "maxBodySlipAngle": 0.01857964057479945
+            "maxLatAccel": 7.54685302168058,
+            "maxYawRate": 0.4807647646203907,
+            "maxBodySlipAngle": 0.018983873631983412
           },
           {
             "entrySpeed": 19.444444444444443,
             "passed": true,
             "coneOverlap": 0,
-            "maxLatAccel": 6.989183243977207,
-            "maxYawRate": 0.42667130815005366,
-            "maxBodySlipAngle": 0.021866167120102677
+            "maxLatAccel": 7.035318233397525,
+            "maxYawRate": 0.4307776850324939,
+            "maxBodySlipAngle": 0.022160566685766055
           },
           {
             "entrySpeed": 22.22222222222222,
             "passed": true,
             "coneOverlap": 0,
-            "maxLatAccel": 7.098252185081342,
-            "maxYawRate": 0.39693307230622277,
-            "maxBodySlipAngle": 0.026019245981513568
+            "maxLatAccel": 7.161097268076257,
+            "maxYawRate": 0.4005806161410276,
+            "maxBodySlipAngle": 0.02639044491679738
           },
           {
             "entrySpeed": 25,
             "passed": false,
-            "coneOverlap": 0.06042669076378848,
-            "maxLatAccel": 8.595314731147996,
-            "maxYawRate": 0.47215142116502584,
-            "maxBodySlipAngle": 0.034870764786528195
+            "coneOverlap": 0.05598118751270453,
+            "maxLatAccel": 8.683475876084623,
+            "maxYawRate": 0.47739427426802694,
+            "maxBodySlipAngle": 0.03546362286850925
           },
           {
             "entrySpeed": 27.77777777777778,
             "passed": false,
-            "coneOverlap": 0.14471573066266297,
-            "maxLatAccel": 10.203737274469084,
-            "maxYawRate": 0.5327823772076595,
-            "maxBodySlipAngle": 0.04425061277285662
+            "coneOverlap": 0.13944790745080082,
+            "maxLatAccel": 10.328229126836957,
+            "maxYawRate": 0.5412761043114921,
+            "maxBodySlipAngle": 0.045264455186590134
           },
           {
             "entrySpeed": 30.555555555555554,
             "passed": false,
-            "coneOverlap": 0.13028424543256234,
-            "maxLatAccel": 10.671156531090507,
-            "maxYawRate": 0.5565266384030526,
-            "maxBodySlipAngle": 0.04669635644910504
+            "coneOverlap": 0.12800664395757688,
+            "maxLatAccel": 10.81405765170553,
+            "maxYawRate": 0.566406514435757,
+            "maxBodySlipAngle": 0.04788399985628171
           }
         ]
       },
       "weave": {
         "steeringWheelAmplitudeDeg": 0.5617772937370711,
-        "latAccelPeakG": 0.09516272532155802,
-        "torqueAtZeroG": 0.4527636936566117,
-        "torqueGradientZeroG": 13.250200682287334,
-        "torqueGradientReference": 12.537400189314962,
-        "steeringSensitivity": 17.040975654258574,
-        "angleHysteresisDeg": 0.18440111438322804,
-        "torquePeak": 1.6452630995777067,
+        "latAccelPeakG": 0.09541437071237509,
+        "torqueAtZeroG": 0.4536157469630467,
+        "torqueGradientZeroG": 13.07306035991343,
+        "torqueGradientReference": 12.364408416949459,
+        "steeringSensitivity": 17.081518473385174,
+        "angleHysteresisDeg": 0.1844376862785919,
+        "torquePeak": 1.6319641354784635,
         "columnTorqueAtZeroG": 0.407294266142306,
         "completed": true
       },
@@ -985,7 +985,7 @@
           "spun": true
         }
       },
-      "scriptedDriveHash": "a4505a5bfae2a129"
+      "scriptedDriveHash": "eaed3726ab7f4e6f"
     },
     "pickup4x4": {
       "model": "fourWheel",
@@ -993,338 +993,338 @@
         "points": [
           {
             "targetSpeed": 4,
-            "speed": 3.999681383067374,
-            "steerAngle": 0.09296769414840693,
-            "latAccel": 0.40006897709221945,
-            "yawRate": 0.10002521183353272,
-            "frontSlipAngle": -0.002982950696732868,
-            "rearSlipAngle": -0.0023076076101763523
+            "speed": 3.9996810292530234,
+            "steerAngle": 0.09465058786209657,
+            "latAccel": 0.4000672662495308,
+            "yawRate": 0.10002479293387102,
+            "frontSlipAngle": -0.002969090380899292,
+            "rearSlipAngle": -0.0025020065108297108
           },
           {
             "targetSpeed": 6,
-            "speed": 6.001686732580945,
-            "steerAngle": 0.09371349042386462,
-            "latAccel": 0.8997939259033019,
-            "yawRate": 0.14992350856585546,
-            "frontSlipAngle": -0.006728179893342024,
-            "rearSlipAngle": -0.005233034460956995
+            "speed": 6.001686698189429,
+            "steerAngle": 0.09711562222153271,
+            "latAccel": 0.8997939709642496,
+            "yawRate": 0.14992351692800543,
+            "frontSlipAngle": -0.006701636925255629,
+            "rearSlipAngle": -0.005661944670789867
           },
           {
             "targetSpeed": 8,
-            "speed": 8.001540665384441,
-            "steerAngle": 0.09490050300659136,
-            "latAccel": 1.5997915428783416,
-            "yawRate": 0.19993543923964271,
-            "frontSlipAngle": -0.012118429979708457,
-            "rearSlipAngle": -0.00950265366596613
+            "speed": 8.001540829847782,
+            "steerAngle": 0.10075164489801758,
+            "latAccel": 1.5997862882426461,
+            "yawRate": 0.19993477842941731,
+            "frontSlipAngle": -0.012076978466101028,
+            "rearSlipAngle": -0.010214310007817237
           },
           {
             "targetSpeed": 10,
-            "speed": 10.000563138639809,
-            "steerAngle": 0.09636368273104744,
-            "latAccel": 2.499577802097587,
-            "yawRate": 0.2499437051516651,
-            "frontSlipAngle": -0.019538699682963113,
-            "rearSlipAngle": -0.015533571047529792
+            "speed": 10.000560023497767,
+            "steerAngle": 0.10549061121006272,
+            "latAccel": 2.4995452838313157,
+            "yawRate": 0.249940531368725,
+            "frontSlipAngle": -0.01945443984241054,
+            "rearSlipAngle": -0.016435601440638613
           },
           {
             "targetSpeed": 12,
-            "speed": 12.002481033824273,
-            "steerAngle": 0.09802607849435012,
-            "latAccel": 3.5984832869756094,
-            "yawRate": 0.29981162286303126,
-            "frontSlipAngle": -0.030016998690334157,
-            "rearSlipAngle": -0.02435977497130282
+            "speed": 12.002468313652896,
+            "steerAngle": 0.1115016400280015,
+            "latAccel": 3.598549365316348,
+            "yawRate": 0.2998174457487692,
+            "frontSlipAngle": -0.029744100625122814,
+            "rearSlipAngle": -0.024948787974777054
           }
         ],
         "ackermannAngle": 0.0925,
-        "fittedIntercept": 0.09232893492209227,
-        "gradient": 0.0016137571897597567,
-        "gradientDegPerG": 0.906737334911117,
-        "analyticGradient": 0.0012602464830285206,
-        "analyticGradientDegPerG": 0.7081068605633956
+        "fittedIntercept": 0.09241532917652417,
+        "gradient": 0.005293188771445363,
+        "gradientDegPerG": 2.974135086900114,
+        "analyticGradient": 0.0047684000838606674,
+        "analyticGradientDegPerG": 2.6792669995623344
       },
       "understeerSingleTrack": {
-        "gradientDegPerG": 0.7237145727194692
+        "gradientDegPerG": 2.7093429871942214
       },
       "straightLine": {
         "accelTime": 7.320000000000779,
         "quarterMileTime": 15.27999999999697,
-        "brakingDistance": 49.11831123892999,
+        "brakingDistance": 49.0771015491577,
         "meanDeceleration": 7.846829880728804,
         "wheelLocked": true,
-        "lockTime": 0.2840000000000002,
+        "lockTime": 0.2820000000000002,
         "lockReleases": 0,
-        "lockedDecelRipple": 0.00016140735178604923,
-        "restSpeed": 0.3263625623464827,
-        "settledSpeed": 0.00003779106867751295,
-        "brakingDistanceAbs": 44.146188562592734
+        "lockedDecelRipple": 0.00016516272651897833,
+        "restSpeed": 0.32770885695285995,
+        "settledSpeed": 0.00003639410491628188,
+        "brakingDistanceAbs": 44.18875007178975
       },
       "parked": {
         "flatRest": {
-          "creepSpeed": 1.095246702159723e-18,
-          "velocityRms": 6.13637765004554e-18,
+          "creepSpeed": 3.950243227148787e-19,
+          "velocityRms": 1.8270134959398102e-17,
           "holds": true
         },
         "grade10Brake": {
-          "creepSpeed": 2.3819437741656797e-12,
-          "velocityRms": 1.0521462933298813e-16,
+          "creepSpeed": 2.534643415292337e-12,
+          "velocityRms": 1.723120391335603e-16,
           "holds": true
         },
         "grade20Brake": {
-          "creepSpeed": 6.418880531267046e-12,
-          "velocityRms": 2.654522331057171e-16,
+          "creepSpeed": 7.151752454137639e-12,
+          "velocityRms": 2.843943151332667e-16,
           "holds": true
         },
         "grade30Brake": {
-          "creepSpeed": 1.3465586805316923e-11,
-          "velocityRms": 2.94142186660769e-16,
+          "creepSpeed": 1.574616010496802e-11,
+          "velocityRms": 5.3956913254075055e-16,
           "holds": true
         },
         "grade10Handbrake": {
-          "creepSpeed": 3.2181877822334844e-12,
-          "velocityRms": 3.5464970259766395e-16,
+          "creepSpeed": 3.796980958814533e-12,
+          "velocityRms": 1.609074272732123e-16,
           "holds": true
         },
         "grade20Handbrake": {
-          "creepSpeed": 1.5087970109406537e-11,
-          "velocityRms": 5.96102050775496e-16,
+          "creepSpeed": 1.7605367857997933e-11,
+          "velocityRms": 2.3537123182390444e-16,
           "holds": true
         },
         "cross20Brakes": {
-          "creepSpeed": 3.258282291191077e-8,
-          "velocityRms": 8.17965027786349e-12,
+          "creepSpeed": 3.352165704698482e-8,
+          "velocityRms": 8.687266932132552e-12,
           "holds": true
         }
       },
       "timestepSweep": {
-        "gradientSpreadDegPerG": 0.0049413137507451355,
-        "brakingDistanceSpread": 0.0030623222564711058,
+        "gradientSpreadDegPerG": 0.000927716701661474,
+        "brakingDistanceSpread": 0.001761126500665385,
         "allFinite": true,
         "allHold": true,
         "cleanStops": true,
         "stable": true,
         "cells": {
           "250/30": {
-            "gradientDegPerG": 0.9051622339525253,
-            "brakingDistance": 48.96789514122274
+            "gradientDegPerG": 2.9829439483495688,
+            "brakingDistance": 44.11092809300704
           },
           "250/60": {
-            "gradientDegPerG": 0.905370987390745,
-            "brakingDistance": 48.968302065038536
+            "gradientDegPerG": 2.9832574356441808,
+            "brakingDistance": 44.176121244091625
           },
           "250/120": {
-            "gradientDegPerG": 0.9055528408026148,
-            "brakingDistance": 49.031913623972784
+            "gradientDegPerG": 2.9834282937139776,
+            "brakingDistance": 44.176121244091625
           },
           "250/240": {
-            "gradientDegPerG": 0.9056444032352069,
-            "brakingDistance": 49.031870463084225
+            "gradientDegPerG": 2.983514481034863,
+            "brakingDistance": 44.176108040204426
           },
           "500/30": {
-            "gradientDegPerG": 0.9036201778166905,
-            "brakingDistance": 49.03378663931876
+            "gradientDegPerG": 2.9832844490259594,
+            "brakingDistance": 44.11808386333178
           },
           "500/60": {
-            "gradientDegPerG": 0.9055777311509394,
-            "brakingDistance": 49.09490002563748
+            "gradientDegPerG": 2.9835782902010384,
+            "brakingDistance": 44.182534850172935
           },
           "500/120": {
-            "gradientDegPerG": 0.9057401878832363,
-            "brakingDistance": 49.09509147711587
+            "gradientDegPerG": 2.9837468055107452,
+            "brakingDistance": 44.182534850172935
           },
           "500/240": {
-            "gradientDegPerG": 0.9058329204785216,
-            "brakingDistance": 49.09509147711587
+            "gradientDegPerG": 2.9838302281156537,
+            "brakingDistance": 44.18248504989396
           },
           "1000/30": {
-            "gradientDegPerG": 0.9020276175230647,
-            "brakingDistance": 49.0544286787212
+            "gradientDegPerG": 2.98343049276045,
+            "brakingDistance": 44.123601290659366
           },
           "1000/60": {
-            "gradientDegPerG": 0.9056959494584969,
-            "brakingDistance": 49.11874944443163
+            "gradientDegPerG": 2.9837439754195816,
+            "brakingDistance": 44.18883007539458
           },
           "1000/120": {
-            "gradientDegPerG": 0.9058385598502494,
-            "brakingDistance": 49.11723301377362
+            "gradientDegPerG": 2.9839004072504434,
+            "brakingDistance": 44.188416042684835
           },
           "1000/240": {
-            "gradientDegPerG": 0.9059288210661876,
-            "brakingDistance": 49.11723301377362
+            "gradientDegPerG": 2.9839858793325833,
+            "brakingDistance": 44.18834400574204
           },
           "2000/30": {
-            "gradientDegPerG": 0.9008670624204096,
-            "brakingDistance": 49.06212056287474
+            "gradientDegPerG": 2.9835044160941986,
+            "brakingDistance": 44.12713697946376
           },
           "2000/60": {
-            "gradientDegPerG": 0.9057479476500869,
-            "brakingDistance": 49.125965494461
+            "gradientDegPerG": 2.983814442716801,
+            "brakingDistance": 44.19218261925945
           },
           "2000/120": {
-            "gradientDegPerG": 0.9058891117961606,
-            "brakingDistance": 49.12621374933227
+            "gradientDegPerG": 2.983980543274046,
+            "brakingDistance": 44.19227578880126
           },
           "2000/240": {
-            "gradientDegPerG": 0.9059770835852115,
-            "brakingDistance": 49.12593529173743
+            "gradientDegPerG": 2.984061557649654,
+            "brakingDistance": 44.19193228241569
           }
         }
       },
       "stepSteer": {
-        "steerAngle": 0.03501098593211409,
-        "yawRate": 0.17248921301826606,
-        "yawRateGain": 4.92671681262335,
-        "yawRateOvershoot": 0.019094587296216048,
-        "yawRateResponseTime": 0.22,
-        "latAccel": 3.833521801037831,
-        "latAccelResponseTime": 0.22,
-        "bodySlipAngle": -0.01024318636265045,
-        "roll": 0.032547972899435736,
+        "steerAngle": 0.04904360033544267,
+        "yawRate": 0.17161255747846405,
+        "yawRateGain": 3.499183508239374,
+        "yawRateOvershoot": 0.10488896286391713,
+        "yawRateResponseTime": 0.19,
+        "latAccel": 3.8143916474364863,
+        "latAccelResponseTime": 0.19,
+        "bodySlipAngle": -0.008836979341197301,
+        "roll": 0.03244943695360098,
         "completed": true
       },
       "laneChange": {
-        "maxPassingSpeed": 25,
+        "maxPassingSpeed": 22.22222222222222,
         "attempts": [
           {
             "entrySpeed": 13.88888888888889,
             "passed": true,
             "coneOverlap": 0,
-            "maxLatAccel": 5.289431280946293,
-            "maxYawRate": 0.35061209350303596,
-            "maxBodySlipAngle": 0.017574685464767356
+            "maxLatAccel": 5.216192503948001,
+            "maxYawRate": 0.3395243665707689,
+            "maxBodySlipAngle": 0.017776419675873862
           },
           {
             "entrySpeed": 16.666666666666668,
             "passed": true,
             "coneOverlap": 0,
-            "maxLatAccel": 6.753680685659206,
-            "maxYawRate": 0.41692842238999167,
-            "maxBodySlipAngle": 0.013792919564670268
+            "maxLatAccel": 6.712530444101156,
+            "maxYawRate": 0.39947420087123214,
+            "maxBodySlipAngle": 0.010207837242848012
           },
           {
             "entrySpeed": 19.444444444444443,
             "passed": true,
             "coneOverlap": 0,
-            "maxLatAccel": 7.038151789768603,
-            "maxYawRate": 0.447659484888691,
-            "maxBodySlipAngle": 0.03453206464892338
+            "maxLatAccel": 6.966723041380375,
+            "maxYawRate": 0.4787330977293316,
+            "maxBodySlipAngle": 0.029493500017599466
           },
           {
             "entrySpeed": 22.22222222222222,
             "passed": true,
             "coneOverlap": 0,
-            "maxLatAccel": 8.026811858088518,
-            "maxYawRate": 0.537642563961001,
-            "maxBodySlipAngle": 0.06799993726135142
+            "maxLatAccel": 7.386425538628785,
+            "maxYawRate": 0.5046372004731133,
+            "maxBodySlipAngle": 0.051012036566830836
           },
           {
             "entrySpeed": 25,
-            "passed": true,
-            "coneOverlap": 0,
-            "maxLatAccel": 8.103254929113843,
-            "maxYawRate": 0.8027724387169943,
-            "maxBodySlipAngle": 0.1312822711623253
+            "passed": false,
+            "coneOverlap": 0.0004021020300344347,
+            "maxLatAccel": 8.09847522445401,
+            "maxYawRate": 0.5873788009470151,
+            "maxBodySlipAngle": 0.09065751590279664
           },
           {
             "entrySpeed": 27.77777777777778,
             "passed": false,
-            "coneOverlap": 0.10592570390355105,
-            "maxLatAccel": 8.24995047268497,
-            "maxYawRate": 0.9787820998330343,
-            "maxBodySlipAngle": 0.14373260082714343
+            "coneOverlap": 0.18168763092633888,
+            "maxLatAccel": 8.194369168209844,
+            "maxYawRate": 0.717338081176157,
+            "maxBodySlipAngle": 0.10864039844987017
           },
           {
             "entrySpeed": 30.555555555555554,
             "passed": false,
-            "coneOverlap": 0.21462575319918464,
-            "maxLatAccel": 7.893714357936969,
-            "maxYawRate": 0.8503462629031441,
-            "maxBodySlipAngle": 0.1457199437656241
+            "coneOverlap": 0.33901710728056145,
+            "maxLatAccel": 8.090385982927152,
+            "maxYawRate": 0.7188764183111318,
+            "maxBodySlipAngle": 0.11589518679347897
           }
         ]
       },
       "weave": {
-        "steeringWheelAmplitudeDeg": 11.568269438490312,
-        "latAccelPeakG": 0.20014429613616325,
-        "torqueAtZeroG": 0.6509212306201426,
-        "torqueGradientZeroG": 16.644935063361647,
-        "torqueGradientReference": 12.920842176290837,
-        "steeringSensitivity": 1.7821158903839158,
-        "angleHysteresisDeg": 4.430744973697511,
-        "torquePeak": 3.0912413834013712,
-        "columnTorqueAtZeroG": 0.4598143483862742,
+        "steeringWheelAmplitudeDeg": 18.270213911086707,
+        "latAccelPeakG": 0.20584001945306163,
+        "torqueAtZeroG": 0.6909972574129015,
+        "torqueGradientZeroG": 16.625026731519775,
+        "torqueGradientReference": 12.915859158555564,
+        "steeringSensitivity": 1.1459451972514403,
+        "angleHysteresisDeg": 5.247200329774753,
+        "torquePeak": 3.1836679529035736,
+        "columnTorqueAtZeroG": 0.49525322131798816,
         "completed": true
       },
       "coastDown": {
-        "a": 181.10134835215703,
-        "b": 0.5345584535809976,
-        "c": 0.7803084226406414,
-        "aLbf": 40.71320271698092,
-        "bLbfMph": 0.053722370816467184,
-        "cLbfMph2": 0.03505683038859985,
-        "force50": 339.0482293896712,
-        "force100": 798.0400265694082,
+        "a": 181.10609828339477,
+        "b": 0.5344036769983008,
+        "c": 0.7803318044561561,
+        "aLbf": 40.714270544002275,
+        "bLbfMph": 0.05370681598815301,
+        "cLbfMph2": 0.03505788086084505,
+        "force50": 339.05534002722845,
+        "force100": 798.0585186754435,
         "effectiveMass": 2482.5,
         "coastTime": 153.20000000000002,
-        "fitSpread": 0.011693953064215697,
+        "fitSpread": 0.01171181628691995,
         "completed": true
       },
       "sineWithDwell": {
         "asShipped": {
-          "stabilityControl": false,
-          "amplitudeADeg": 27.30327174425824,
-          "runs": 36,
-          "worstYawRatio1": 1.2549463437075676,
-          "worstYawRatio175": 1.2877013832525448,
-          "minLateralDisplacement": 2.926829290760215,
-          "firstFailureDeg": 95.56145110490382,
-          "passed": false,
+          "stabilityControl": true,
+          "amplitudeADeg": 37.27894379710832,
+          "runs": 26,
+          "worstYawRatio1": 0.01828972991432564,
+          "worstYawRatio175": 0.0006543014525313057,
+          "minLateralDisplacement": 2.7565911083563424,
+          "firstFailureDeg": null,
+          "passed": true,
           "completed": true
         },
         "escOn": {
           "stabilityControl": true,
-          "amplitudeADeg": 27.30327174425824,
-          "runs": 36,
-          "worstYawRatio1": 0.9412196082363677,
-          "worstYawRatio175": 0.8208840326184598,
-          "minLateralDisplacement": 2.893570586872229,
-          "firstFailureDeg": 95.56145110490382,
-          "passed": false,
+          "amplitudeADeg": 37.27894379710832,
+          "runs": 26,
+          "worstYawRatio1": 0.01828972991432564,
+          "worstYawRatio175": 0.0006543014525313057,
+          "minLateralDisplacement": 2.7565911083563424,
+          "firstFailureDeg": null,
+          "passed": true,
           "completed": true
         }
       },
       "surfaces": {
         "asphaltWet": {
           "grip": 0.65,
-          "brakingDistance": 73.26513092396748,
-          "brakingDistanceAbs": 67.21925157997863,
+          "brakingDistance": 73.26673085557212,
+          "brakingDistanceAbs": 67.2181640965721,
           "cleanStop": true,
           "spun": false
         },
         "gravel": {
           "grip": 0.6,
-          "brakingDistance": 75.94911560569004,
-          "brakingDistanceAbs": 70.10694629029666,
+          "brakingDistance": 75.95243906374559,
+          "brakingDistanceAbs": 70.10605038711321,
           "cleanStop": true,
           "spun": false
         },
         "snow": {
           "grip": 0.3,
-          "brakingDistance": 130.7181142421162,
-          "brakingDistanceAbs": 124.12795946297771,
+          "brakingDistance": 130.75561060554477,
+          "brakingDistanceAbs": 124.18327264089031,
           "cleanStop": true,
           "spun": false
         },
         "ice": {
           "grip": 0.12,
-          "brakingDistance": 346.544962055466,
-          "brakingDistanceAbs": 345.7096687594493,
+          "brakingDistance": 346.6250451717047,
+          "brakingDistanceAbs": 345.7885741787253,
           "cleanStop": true,
           "spun": false
         }
       },
-      "scriptedDriveHash": "326ab2fa794308f0"
+      "scriptedDriveHash": "2e56f3aab46a4b21"
     },
     "crossoverEv": {
       "model": "fourWheel",
@@ -1332,338 +1332,338 @@
         "points": [
           {
             "targetSpeed": 4,
-            "speed": 3.999112611705282,
-            "steerAngle": 0.0726200951799896,
-            "latAccel": 0.4000920926622606,
-            "yawRate": 0.10004521841319755,
-            "frontSlipAngle": -0.002311745437533779,
-            "rearSlipAngle": -0.002126354120382439
+            "speed": 3.9991126154421717,
+            "steerAngle": 0.07520495975543932,
+            "latAccel": 0.40008755066199797,
+            "yawRate": 0.10004408254763314,
+            "frontSlipAngle": -0.002350012430203045,
+            "rearSlipAngle": -0.0021946233374356564
           },
           {
             "targetSpeed": 6,
-            "speed": 6.001503816477513,
-            "steerAngle": 0.0727508593517209,
-            "latAccel": 0.8998308856195351,
-            "yawRate": 0.1499342361315402,
-            "frontSlipAngle": -0.005206724716623583,
-            "rearSlipAngle": -0.004806416418382864
+            "speed": 6.001509317377408,
+            "steerAngle": 0.07773190793333645,
+            "latAccel": 0.8998289550215781,
+            "yawRate": 0.14993377702238586,
+            "frontSlipAngle": -0.005302543628984809,
+            "rearSlipAngle": -0.004959778836081821
           },
           {
             "targetSpeed": 8,
-            "speed": 8.001491650100581,
-            "steerAngle": 0.07308776961729845,
-            "latAccel": 1.5997769472903816,
-            "yawRate": 0.19993483989160626,
-            "frontSlipAngle": -0.009323865335145407,
-            "rearSlipAngle": -0.008618571148468871
+            "speed": 8.00149540194643,
+            "steerAngle": 0.08143365202156294,
+            "latAccel": 1.5997686265997266,
+            "yawRate": 0.19993370625790952,
+            "frontSlipAngle": -0.009523239297729552,
+            "rearSlipAngle": -0.00889514390069853
           },
           {
             "targetSpeed": 10,
-            "speed": 10.00148282991997,
-            "steerAngle": 0.07353405150350784,
-            "latAccel": 2.4997228071658695,
-            "yawRate": 0.24993522003331914,
-            "frontSlipAngle": -0.014823646394138938,
-            "rearSlipAngle": -0.013701706174425446
+            "speed": 10.001483033566512,
+            "steerAngle": 0.08623328092521727,
+            "latAccel": 2.4996960990438364,
+            "yawRate": 0.24993254454117042,
+            "frontSlipAngle": -0.015218030904912831,
+            "rearSlipAngle": -0.014142022850513794
           },
           {
             "targetSpeed": 12,
-            "speed": 12.001481877652687,
-            "steerAngle": 0.07415080599735228,
-            "latAccel": 3.599660792274687,
-            "yawRate": 0.2999346941923482,
-            "frontSlipAngle": -0.022098001608607056,
-            "rearSlipAngle": -0.020386910678625973
+            "speed": 12.001491891764323,
+            "steerAngle": 0.09224360902100825,
+            "latAccel": 3.5995904055171324,
+            "yawRate": 0.2999285791229697,
+            "frontSlipAngle": -0.02288775445524872,
+            "rearSlipAngle": -0.021023668761679125
           }
         ],
         "ackermannAngle": 0.0725,
-        "fittedIntercept": 0.07234855447755664,
-        "gradient": 0.0004993032710345859,
-        "gradientDegPerG": 0.2805483502494594,
-        "analyticGradient": 0.0003802202480507057,
-        "analyticGradientDegPerG": 0.21363802224054898
+        "fittedIntercept": 0.07296862002857539,
+        "gradient": 0.005345126780517306,
+        "gradientDegPerG": 3.0033179975791944,
+        "analyticGradient": 0.005308613876825956,
+        "analyticGradientDegPerG": 2.982802139807624
       },
       "understeerSingleTrack": {
-        "gradientDegPerG": 0.22457885444096984
+        "gradientDegPerG": 3.0411176060341107
       },
       "straightLine": {
         "accelTime": 5.0300000000000145,
-        "quarterMileTime": 13.099999999998179,
-        "brakingDistance": 41.369082948573045,
-        "meanDeceleration": 9.290226681531708,
+        "quarterMileTime": 13.109999999998173,
+        "brakingDistance": 47.77780354861647,
+        "meanDeceleration": 8.051529790660853,
         "wheelLocked": true,
-        "lockTime": 0.45200000000000035,
+        "lockTime": 0.2890000000000002,
         "lockReleases": 0,
-        "lockedDecelRipple": 0.00006947724081322845,
-        "restSpeed": 0.28750511107382154,
-        "settledSpeed": 0.000007651459939348407,
-        "brakingDistanceAbs": 37.173496847690394
+        "lockedDecelRipple": 0.00011946121119683922,
+        "restSpeed": 0.25938801618176904,
+        "settledSpeed": 0.000005888040582791548,
+        "brakingDistanceAbs": 43.22220027732442
       },
       "parked": {
         "flatRest": {
-          "creepSpeed": 2.9720601498563866e-7,
-          "velocityRms": 6.691286992464937e-8,
+          "creepSpeed": 0.0000012065366191752356,
+          "velocityRms": 0.000001476436657109893,
           "holds": true
         },
         "grade10Brake": {
-          "creepSpeed": 8.392475082945089e-14,
-          "velocityRms": 6.74861173170138e-17,
+          "creepSpeed": 8.74677066886737e-14,
+          "velocityRms": 6.607150653679479e-17,
           "holds": true
         },
         "grade20Brake": {
-          "creepSpeed": 2.1953853665578537e-13,
-          "velocityRms": 1.3948488569220423e-16,
+          "creepSpeed": 2.3680363225870676e-13,
+          "velocityRms": 1.49479879800955e-16,
           "holds": true
         },
         "grade30Brake": {
-          "creepSpeed": 4.343896770085489e-13,
-          "velocityRms": 2.7958492739042135e-16,
+          "creepSpeed": 4.910620521329433e-13,
+          "velocityRms": 2.7510264916973473e-16,
           "holds": true
         },
         "grade10Handbrake": {
-          "creepSpeed": 1.155808521807783e-13,
-          "velocityRms": 1.1091832775872564e-16,
+          "creepSpeed": 1.2369649575487243e-13,
+          "velocityRms": 6.257032856250318e-17,
           "holds": true
         },
         "grade20Handbrake": {
-          "creepSpeed": 3.262822304006743e-13,
-          "velocityRms": 1.5244948117411423e-16,
+          "creepSpeed": 3.86119435036369e-13,
+          "velocityRms": 2.5715542215855976e-16,
           "holds": true
         },
         "cross20Brakes": {
-          "creepSpeed": 9.22874792906344e-12,
-          "velocityRms": 2.038885316438543e-16,
+          "creepSpeed": 9.058796813939422e-12,
+          "velocityRms": 1.513628920919236e-16,
           "holds": true
         }
       },
       "timestepSweep": {
-        "gradientSpreadDegPerG": 0.00035306188979356,
-        "brakingDistanceSpread": 0.005587404853909969,
+        "gradientSpreadDegPerG": 0.00046446694140511724,
+        "brakingDistanceSpread": 0.001482093164242934,
         "allFinite": true,
         "allHold": true,
         "cleanStops": true,
         "stable": true,
         "cells": {
           "250/30": {
-            "gradientDegPerG": 0.2827812348190598,
-            "brakingDistance": 41.13793713370438
+            "gradientDegPerG": 3.007743695705439,
+            "brakingDistance": 43.15814094974986
           },
           "250/60": {
-            "gradientDegPerG": 0.28292799552376635,
-            "brakingDistance": 41.18610993685971
+            "gradientDegPerG": 3.007891006630194,
+            "brakingDistance": 43.2042447044299
           },
           "250/120": {
-            "gradientDegPerG": 0.2830001034250934,
-            "brakingDistance": 41.18610993685971
+            "gradientDegPerG": 3.0079637468751415,
+            "brakingDistance": 43.2042447044299
           },
           "250/240": {
-            "gradientDegPerG": 0.2830358504053922,
-            "brakingDistance": 41.18617916481679
+            "gradientDegPerG": 3.007999899462852,
+            "brakingDistance": 43.2042447044299
           },
           "500/30": {
-            "gradientDegPerG": 0.2828862901002488,
-            "brakingDistance": 41.28266728806824
+            "gradientDegPerG": 3.0079258495161394,
+            "brakingDistance": 43.16938705059926
           },
           "500/60": {
-            "gradientDegPerG": 0.28302633246099007,
-            "brakingDistance": 41.32478732105788
+            "gradientDegPerG": 3.0080631555440522,
+            "brakingDistance": 43.21482301986937
           },
           "500/120": {
-            "gradientDegPerG": 0.28309778102866934,
-            "brakingDistance": 41.32478732105788
+            "gradientDegPerG": 3.0081355065005706,
+            "brakingDistance": 43.21482301986937
           },
           "500/240": {
-            "gradientDegPerG": 0.28313316074534467,
-            "brakingDistance": 41.32478732105788
+            "gradientDegPerG": 3.0081714218317117,
+            "brakingDistance": 43.21482301986937
           },
           "1000/30": {
-            "gradientDegPerG": 0.28293110242164715,
-            "brakingDistance": 41.32071033668653
+            "gradientDegPerG": 3.00800219045699,
+            "brakingDistance": 43.176123230995046
           },
           "1000/60": {
-            "gradientDegPerG": 0.2830781135255807,
-            "brakingDistance": 41.36968042067163
+            "gradientDegPerG": 3.008151868677479,
+            "brakingDistance": 43.22223782734179
           },
           "1000/120": {
-            "gradientDegPerG": 0.28314651990854084,
-            "brakingDistance": 41.36774499230691
+            "gradientDegPerG": 3.008219232404033,
+            "brakingDistance": 43.221775886137294
           },
           "1000/240": {
-            "gradientDegPerG": 0.2831817843583238,
-            "brakingDistance": 41.36774499230691
+            "gradientDegPerG": 3.0082550729142468,
+            "brakingDistance": 43.221775886137294
           },
           "2000/30": {
-            "gradientDegPerG": 0.2829551455326901,
-            "brakingDistance": 41.334344095210696
+            "gradientDegPerG": 3.0080427303242114,
+            "brakingDistance": 43.18020152996698
           },
           "2000/60": {
-            "gradientDegPerG": 0.2831003788015267,
-            "brakingDistance": 41.38219910377009
+            "gradientDegPerG": 3.0081894939104536,
+            "brakingDistance": 43.22616142993347
           },
           "2000/120": {
-            "gradientDegPerG": 0.2831723010538818,
-            "brakingDistance": 41.38251536657152
+            "gradientDegPerG": 3.008262873109692,
+            "brakingDistance": 43.2262865786687
           },
           "2000/240": {
-            "gradientDegPerG": 0.2832060942593508,
-            "brakingDistance": 41.381857686824894
+            "gradientDegPerG": 3.0082962758294065,
+            "brakingDistance": 43.22602902193799
           }
         }
       },
       "stepSteer": {
-        "steerAngle": 0.025010880992202823,
-        "yawRate": 0.17616581582395618,
-        "yawRateGain": 7.043566993056987,
-        "yawRateOvershoot": 0.0024960187333620265,
-        "yawRateResponseTime": 0.25,
-        "latAccel": 3.914206587010508,
-        "latAccelResponseTime": 0.25,
-        "bodySlipAngle": -0.0105937475356235,
-        "roll": 0.01946669974914681,
+        "steerAngle": 0.04472445550730382,
+        "yawRate": 0.17817430152596317,
+        "yawRateGain": 3.9838227096328995,
+        "yawRateOvershoot": 0.09409864308102645,
+        "yawRateResponseTime": 0.19,
+        "latAccel": 3.9588823975719434,
+        "latAccelResponseTime": 0.19,
+        "bodySlipAngle": -0.009670515761456406,
+        "roll": 0.019751470276712393,
         "completed": true
       },
       "laneChange": {
-        "maxPassingSpeed": 25,
+        "maxPassingSpeed": 27.77777777777778,
         "attempts": [
           {
             "entrySpeed": 13.88888888888889,
             "passed": true,
             "coneOverlap": 0,
-            "maxLatAccel": 5.422663978776114,
-            "maxYawRate": 0.3706568353550731,
-            "maxBodySlipAngle": 0.010239338146584082
+            "maxLatAccel": 5.1049071230872975,
+            "maxYawRate": 0.34931643730426654,
+            "maxBodySlipAngle": 0.010250960226116327
           },
           {
             "entrySpeed": 16.666666666666668,
             "passed": true,
             "coneOverlap": 0,
-            "maxLatAccel": 7.069134703293293,
-            "maxYawRate": 0.44326287455247787,
-            "maxBodySlipAngle": 0.014320903546892381
+            "maxLatAccel": 6.500610016436224,
+            "maxYawRate": 0.4014659142434412,
+            "maxBodySlipAngle": 0.012016146355516306
           },
           {
             "entrySpeed": 19.444444444444443,
             "passed": true,
             "coneOverlap": 0,
-            "maxLatAccel": 7.406767912816852,
-            "maxYawRate": 0.4410101906837837,
-            "maxBodySlipAngle": 0.022863054260640565
+            "maxLatAccel": 6.993994198774535,
+            "maxYawRate": 0.4784446517611938,
+            "maxBodySlipAngle": 0.023405091357637468
           },
           {
             "entrySpeed": 22.22222222222222,
             "passed": true,
             "coneOverlap": 0,
-            "maxLatAccel": 7.933318151898272,
-            "maxYawRate": 0.4679107171166052,
-            "maxBodySlipAngle": 0.04019245778144817
+            "maxLatAccel": 7.576471360878467,
+            "maxYawRate": 0.5162265059129529,
+            "maxBodySlipAngle": 0.040884521992321496
           },
           {
             "entrySpeed": 25,
             "passed": true,
             "coneOverlap": 0,
-            "maxLatAccel": 9.69871236047181,
-            "maxYawRate": 0.6192016362134181,
-            "maxBodySlipAngle": 0.08637976678076854
+            "maxLatAccel": 8.393263379557723,
+            "maxYawRate": 0.5292756363243283,
+            "maxBodySlipAngle": 0.06071697837563355
           },
           {
             "entrySpeed": 27.77777777777778,
-            "passed": false,
-            "coneOverlap": 0.2342810029860436,
-            "maxLatAccel": 9.456468496272466,
-            "maxYawRate": 0.912860751307371,
-            "maxBodySlipAngle": 0.19293991448543388
+            "passed": true,
+            "coneOverlap": 0,
+            "maxLatAccel": 8.742809930297003,
+            "maxYawRate": 0.6273784311714202,
+            "maxBodySlipAngle": 0.08309281112618366
           },
           {
             "entrySpeed": 30.555555555555554,
             "passed": false,
-            "coneOverlap": 0.08460543002255938,
-            "maxLatAccel": 9.447603704313014,
-            "maxYawRate": 0.845088874647126,
-            "maxBodySlipAngle": 0.13530329479199923
+            "coneOverlap": 0.09580360838217583,
+            "maxLatAccel": 8.739326284371735,
+            "maxYawRate": 0.6966675961806026,
+            "maxBodySlipAngle": 0.0781496243946243
           }
         ]
       },
       "weave": {
-        "steeringWheelAmplitudeDeg": 6.743678913683107,
-        "latAccelPeakG": 0.2005876762873051,
-        "torqueAtZeroG": 0.5065194014470112,
-        "torqueGradientZeroG": 13.181550718750731,
-        "torqueGradientReference": 11.398808257364205,
-        "steeringSensitivity": 3.090100599279116,
-        "angleHysteresisDeg": 3.2947838866679993,
-        "torquePeak": 2.6122072609582236,
-        "columnTorqueAtZeroG": 0.3431128825093598,
+        "steeringWheelAmplitudeDeg": 14.774254854627626,
+        "latAccelPeakG": 0.20842756944876475,
+        "torqueAtZeroG": 0.5645888261502805,
+        "torqueGradientZeroG": 13.176380506649199,
+        "torqueGradientReference": 11.406558487191782,
+        "steeringSensitivity": 1.4291187227635485,
+        "angleHysteresisDeg": 4.085077134875656,
+        "torquePeak": 2.7406897564668284,
+        "columnTorqueAtZeroG": 0.39628344900098794,
         "completed": true
       },
       "coastDown": {
-        "a": 180.0052857709402,
-        "b": -0.00422223840392817,
-        "c": 0.4326050556535463,
-        "aLbf": 40.46679804652642,
-        "bLbfMph": -0.000424329005914763,
-        "cLbfMph2": 0.019435599592754264,
-        "force50": 263.3966928867703,
-        "force100": 513.6881986343699,
+        "a": 180.0142612590579,
+        "b": -0.004243377354070392,
+        "c": 0.43261262748100104,
+        "aLbf": 40.468815816523964,
+        "bLbfMph": -0.00042645344059651514,
+        "cLbfMph2": 0.01943593977141069,
+        "force50": 263.40683539322225,
+        "force100": 513.702429388884,
         "effectiveMass": 2167.901234567901,
         "coastTime": 179.60000000000002,
-        "fitSpread": 0.00003895040824663123,
+        "fitSpread": 0.00003836755659769357,
         "completed": true
       },
       "sineWithDwell": {
         "asShipped": {
-          "stabilityControl": false,
-          "amplitudeADeg": 16.773016567814267,
-          "runs": 62,
-          "worstYawRatio1": 1.4895827375705208,
-          "worstYawRatio175": 1.5787487790179469,
-          "minLateralDisplacement": 3.3312054866631886,
-          "firstFailureDeg": 67.09206627125707,
-          "passed": false,
+          "stabilityControl": true,
+          "amplitudeADeg": 28.121192550320327,
+          "runs": 36,
+          "worstYawRatio1": 0.010679118615955682,
+          "worstYawRatio175": 0.000013954102119892497,
+          "minLateralDisplacement": 2.9662686534391307,
+          "firstFailureDeg": null,
+          "passed": true,
           "completed": true
         },
         "escOn": {
           "stabilityControl": true,
-          "amplitudeADeg": 16.773016567814267,
-          "runs": 62,
-          "worstYawRatio1": 0.9654477335359275,
-          "worstYawRatio175": 0.8918320407366662,
-          "minLateralDisplacement": 3.2840254266791584,
-          "firstFailureDeg": 75.4785745551642,
-          "passed": false,
+          "amplitudeADeg": 28.121192550320327,
+          "runs": 36,
+          "worstYawRatio1": 0.010679118615955682,
+          "worstYawRatio175": 0.000013954102119892497,
+          "minLateralDisplacement": 2.9662686534391307,
+          "firstFailureDeg": null,
+          "passed": true,
           "completed": true
         }
       },
       "surfaces": {
         "asphaltWet": {
           "grip": 0.65,
-          "brakingDistance": 62.149680367810035,
-          "brakingDistanceAbs": 56.9607396446767,
+          "brakingDistance": 71.7443425781397,
+          "brakingDistanceAbs": 66.03996127351911,
           "cleanStop": true,
           "spun": false
         },
         "gravel": {
           "grip": 0.6,
-          "brakingDistance": 64.85859722565684,
-          "brakingDistanceAbs": 59.77688507404304,
+          "brakingDistance": 74.50614701534647,
+          "brakingDistanceAbs": 68.94932765172099,
           "cleanStop": true,
           "spun": false
         },
         "snow": {
           "grip": 0.3,
-          "brakingDistance": 114.53442930051739,
-          "brakingDistanceAbs": 107.63423678392304,
+          "brakingDistance": 129.96515842465652,
+          "brakingDistanceAbs": 125.64213132435279,
           "cleanStop": true,
           "spun": false
         },
         "ice": {
           "grip": 0.12,
-          "brakingDistance": 307.4288471558845,
-          "brakingDistanceAbs": 306.8499929814344,
+          "brakingDistance": 353.7191268354176,
+          "brakingDistanceAbs": 353.2200462795681,
           "cleanStop": true,
           "spun": false
         }
       },
-      "scriptedDriveHash": "c5324565a22b2424"
+      "scriptedDriveHash": "bc44df64b798e027"
     },
     "openWheeler": {
       "model": "fourWheel",

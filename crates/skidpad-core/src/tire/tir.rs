@@ -171,6 +171,19 @@ pub fn import(file: &TirFile) -> TirImport {
                         TirValue::Text(t) => {
                             if k == "PROPERTY_FILE_FORMAT" {
                                 format_is_mf6 = is_mf6_format(t);
+                            } else if k == "TYRESIDE" {
+                                match t.trim().to_ascii_uppercase().as_str() {
+                                    "LEFT" => params.tyreside = 1.0,
+                                    "RIGHT" => params.tyreside = -1.0,
+                                    "SYMMETRIC" => params.tyreside = 0.0,
+                                    other => warnings.push(TirWarning {
+                                        section: section.name.clone(),
+                                        key: k.clone(),
+                                        message: format!(
+                                            "'{other}' is not LEFT, RIGHT or SYMMETRIC; the tire is taken as a left tire"
+                                        ),
+                                    }),
+                                }
                             }
                         }
                     }

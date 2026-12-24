@@ -69,6 +69,8 @@ fn abs_shortens_the_stop_and_keeps_the_wheels_rolling_until_it_stands_down() {
     for model in [VehicleModelKind::FourWheel, VehicleModelKind::SingleTrack] {
         let mut d = hatchback();
         d.simulation.model = model;
+        // The preset ships with ABS on (ADR-0042); the baseline is without.
+        d.assists.abs.enabled = false;
         let locked = straight_line::run(&d, &StraightLineConfig::default()).unwrap();
         assert!(locked.wheel_locked);
         let mut a = d.clone();

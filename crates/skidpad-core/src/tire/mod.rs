@@ -139,6 +139,17 @@ impl TireModel {
         }
     }
 
+    /// Whether a wheel on `side` (+1 left, −1 right) uses this tire as its
+    /// mirror image, because a measured tire was measured on the other side
+    /// (ADR-0041). Never for the feel tire, which is symmetric.
+    #[inline]
+    pub fn mirrored_on(&self, side: f64) -> bool {
+        match self {
+            TireModel::Feel(_) => false,
+            TireModel::MagicFormula(p) => p.mirrored_on(side),
+        }
+    }
+
     /// The load-independent constants for the `*_in` and `*_at` methods.
     pub fn shape(&self) -> TireShape {
         TireShape {

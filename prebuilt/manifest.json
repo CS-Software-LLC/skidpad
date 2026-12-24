@@ -1,7 +1,7 @@
 {
-  "sourceHash": "8eaf32659f061fce6e9db7da9d099eabe797277e2ad34eea5146ccc77d05919b",
-  "coreVersion": "0.12.0",
-  "bytes": 601276,
-  "gzipBytes": 217928,
-  "builtAt": "2026-11-18T03:02:19.049Z"
+  "sourceHash": "7983d8137365bad785bf5609514cfce396274ba178d681b06a4eef220d0ddaca",
+  "coreVersion": "0.13.0",
+  "bytes": 603829,
+  "gzipBytes": 219105,
+  "builtAt": "2026-12-24T17:18:25.401Z"
 }

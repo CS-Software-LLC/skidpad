@@ -100,7 +100,10 @@ fn eval(p: &MagicFormulaParams, fz: f64, kappa: f64, alpha: f64, gamma: f64) -> 
         fz,
         slip_ratio: kappa,
         slip_angle: m::atan(alpha),
-        camber: gamma,
+        // `gamma` is the `.tir` (ISO) inclination angle the book's
+        // equations take; `TireInput`'s camber has the opposite sign
+        // (ADR-0041).
+        camber: -gamma,
         vx: 20.0,
         ..TireInput::default()
     })

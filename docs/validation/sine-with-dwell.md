@@ -42,30 +42,35 @@ control and passes it, both ways, with it.
 ## Results
 
 Printed by `pnpm validate` and held in the goldens. The kart and the
-open-wheeler are outside the regulation and not run.
+open-wheeler are outside the regulation and not run. Since ADR-0042
+(2026-12-24) every road preset ships with stability control on, its yaw
+reference expecting the car's own 3.0 deg/g of understeer and its gain
+sized to the car; `crates/skidpad-core/tests/real_world_tests.rs` fails if
+any of them stops passing.
 
-| Preset     | A (deg) | ESC           | Runs | Worst yaw ratio, 1.0 s / 1.75 s | Least displacement (m) | Result       |
-| ---------- | ------- | ------------- | ---- | ------------------------------- | ---------------------- | ------------ |
-| Hatchback  | 19.6    | off (shipped) | 52   | 0.80 / 0.74                     | 3.24                   | fails at 88° |
-| Hatchback  | 19.4    | on            | 52   | 0.01 / 0.00                     | 3.16                   | passes       |
-| Sports car | 15.3    | on (shipped)  | 68   | 0.00 / 0.00                     | 3.56                   | passes       |
-| Pickup     | 27.3    | off (shipped) | 36   | 1.25 / 1.29                     | 2.93                   | fails at 96° |
-| Pickup     | 27.3    | on            | 36   | 0.94 / 0.82                     | 2.89                   | fails at 96° |
-| Crossover  | 16.8    | off (shipped) | 62   | 1.49 / 1.58                     | 3.33                   | fails at 67° |
-| Crossover  | 16.8    | on            | 62   | 0.97 / 0.89                     | 3.28                   | fails at 75° |
+| Preset     | A (deg) | ESC gain (N·m per rad/s) | Runs | Worst yaw ratio, 1.0 s / 1.75 s | Least displacement (m) | Result |
+| ---------- | ------- | ------------------------ | ---- | ------------------------------- | ---------------------- | ------ |
+| Hatchback  | 28.2    | 1500                     | 36   | 0.01 / 0.00                     | 3.13                   | passes |
+| Sports car | 24.2    | 1500                     | 42   | 0.00 / 0.00                     | 3.58                   | passes |
+| Pickup     | 37.3    | 7000                     | 26   | 0.02 / 0.00                     | 2.76                   | passes |
+| Crossover  | 28.1    | 5000                     | 36   | 0.01 / 0.00                     | 2.97                   | passes |
 
-- **Without stability control** every road preset spins out once the
-  amplitude passes about 4 to 5 times `A`. A ratio above 1 means the car
-  was still yawing the wrong way faster than its peak a second later: it
-  had spun.
-- **The hatchback and the sports car pass with it.** Their worst yaw
-  ratios are 0.01 and 0, and both move well over the 1.83 m.
-- **The pickup and the crossover fail even with it.** The assist's default
-  gain of 1500 N·m per rad/s of yaw-rate error is too weak for cars of
-  2.1 to 2.4 t with yaw inertias of 3600 to 5200 kg·m². In a probe outside
-  the goldens both passed at a gain of 5000 (pickup worst ratio 0.17,
-  crossover 0), with displacement still over 2.8 m. Neither preset ships
-  with stability control on, so nothing they do changes. Turning it on
-  with a gain sized for their mass is a separate proposal.
+- `A` is larger than before because the cars now understeer like road cars
+  (about 3 deg/g against 0.3 to 1.1), so 0.3 g needs more hand wheel.
+- The crossover and pickup carry 1.7 and 2.5 times the sports car's yaw
+  inertia. In 1000 N·m steps the crossover first passes at 4000 and the
+  pickup at 5000 (the C++ port's ADR-0019); the shipped gains leave margin.
 - All runs move the car more than 1.83 m, so no preset is held back by the
   responsiveness criterion.
+
+### Before ADR-0042
+
+| Preset     | A (deg) | ESC           | Worst yaw ratio, 1.0 s / 1.75 s | Result       |
+| ---------- | ------- | ------------- | ------------------------------- | ------------ |
+| Hatchback  | 19.6    | off (shipped) | 0.80 / 0.74                     | fails at 88° |
+| Hatchback  | 19.4    | on            | 0.01 / 0.00                     | passes       |
+| Sports car | 15.3    | on (shipped)  | 0.00 / 0.00                     | passes       |
+| Pickup     | 27.3    | off (shipped) | 1.25 / 1.29                     | fails at 96° |
+| Pickup     | 27.3    | on, 1500      | 0.94 / 0.82                     | fails at 96° |
+| Crossover  | 16.8    | off (shipped) | 1.49 / 1.58                     | fails at 67° |
+| Crossover  | 16.8    | on, 1500      | 0.97 / 0.89                     | fails at 75° |

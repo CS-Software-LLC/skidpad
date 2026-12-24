@@ -67,11 +67,12 @@ describe("validation scenarios", () => {
       expect(swd.escOn.stabilityControl, id).toBe(true);
       expect(swd.asShipped.amplitudeADeg, `${id}: A`).toBeGreaterThan(5);
     }
-    // The sports car ships with stability control and passes.
-    expect(report.vehicles.sportsRwd!.sineWithDwell!.asShipped.passed).toBe(true);
-    // The hatchback ships without it and fails; with it, it passes.
-    expect(report.vehicles.hatchbackFwd!.sineWithDwell!.asShipped.passed).toBe(false);
-    expect(report.vehicles.hatchbackFwd!.sineWithDwell!.escOn.passed).toBe(true);
+    // Every road car ships with stability control and passes (ADR-0042).
+    for (const [id, v] of Object.entries(report.vehicles)) {
+      if (!v.sineWithDwell) continue;
+      expect(v.sineWithDwell.asShipped.stabilityControl, id).toBe(true);
+      expect(v.sineWithDwell.asShipped.passed, id).toBe(true);
+    }
   });
 
   it("every preset coasts down to a clean road-load fit", () => {
