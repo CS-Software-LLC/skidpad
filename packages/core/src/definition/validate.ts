@@ -791,6 +791,12 @@ export function validateDefinition(def: unknown): ValidationResult {
     for (const k of ["gain", "deadBand", "throttleCut", "minSpeed"] as const) {
       nonNegative(errors, `assists.stabilityControl.${k}`, esc[k]);
     }
+    const ug = esc.understeerGradientDeg;
+    if (ug !== undefined && (!isNum(ug) || ug < 0 || ug > 10)) {
+      errors.push(
+        `assists.stabilityControl.understeerGradientDeg must be 0 to 10 deg/g (got ${String(ug)})`,
+      );
+    }
     positive(errors, "assists.steeringAssist.latAccelLimit", as.steeringAssist?.latAccelLimit);
   }
   if ((d as Record<string, unknown>).drive !== undefined) {

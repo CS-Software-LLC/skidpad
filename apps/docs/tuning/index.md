@@ -163,7 +163,15 @@ helps. Parameters are per tire unless noted.
 - Turn on `assists.steeringAssist`; `latAccelLimit` is the lateral
   acceleration full lock aims for, so lower it for gentler steering at speed.
 - `assists.stabilityControl` catches the slide itself; raise `gain` for a
-  firmer hand, widen `deadBand` to let the car move around first.
+  firmer hand, widen `deadBand` to let the car move around first. A heavy
+  car needs more `gain` for the same correction: the road presets use 1500
+  for the hatchback and sports car, 5000 for the crossover and 7000 for the
+  pickup, which pass the FMVSS 126 sine with dwell.
+- Set `stabilityControl.understeerGradientDeg` to the car's own understeer
+  (3 for the road presets). The controller's target yaw rate then follows
+  the car's natural response, `v·tan δ / (L + K·v²)`, and it does not brake
+  an understeering car in an ordinary corner. 0 (the default) aims at the
+  neutral-steer rate.
 
 ## Wheels spin up on the launch
 
@@ -189,7 +197,8 @@ helps. Parameters are per tire unless noted.
 - If the mean deceleration already sits near `peakFriction` g, the tire is
   the limit. Raise `longitudinalFrictionRatio` (feel tire) rather than
   `peakFriction`: it adds braking and traction grip without moving the
-  skidpad. The road presets use 1.05 to 1.12.
+  skidpad. The road presets use 0.92 to 1.07, fitted to Car and Driver's
+  70–0 mph stops with ABS on (ADR-0042).
 - Check that `maxBrakeTorque` can still lock the axle at the new grip:
   front torque below `radius × μx × front load under braking` leaves grip
   unused.

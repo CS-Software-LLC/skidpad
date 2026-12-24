@@ -509,6 +509,13 @@ export interface AssistsDefinition {
     /** Throttle cut per rad/s of error. */
     throttleCut: number;
     minSpeed: number;
+    /**
+     * The car's own understeer gradient, road-wheel deg/g (ADR-0042): the
+     * yaw-rate reference is `v·tan δ / (L + K·v²)`, so the control does not
+     * brake a car for understeer it was built with. 0 to 10, default 0
+     * (neutral car).
+     */
+    understeerGradientDeg?: number;
   };
   steeringAssist: {
     enabled: boolean;

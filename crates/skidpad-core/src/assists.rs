@@ -86,7 +86,16 @@ pub struct StabilityControlDef {
     pub throttle_cut: f64,
     /// Below this speed, m/s, the assist stands down.
     pub min_speed: f64,
+    /// The car's own understeer gradient, degrees of road-wheel steer per g
+    /// (ADR-0042). The yaw-rate reference is the linear single-track car's
+    /// `v·tan δ / (L + K·v²)` with `K` this gradient, so a car that
+    /// understeers as designed is not braked for it. 0 (default) is the
+    /// neutral car's `v·tan δ / L`. Limits 0 to 10.
+    pub understeer_gradient_deg: f64,
 }
+
+/// Largest `StabilityControlDef::understeer_gradient_deg`, deg/g.
+pub const MAX_ESC_UNDERSTEER_GRADIENT_DEG: f64 = 10.0;
 
 impl Default for StabilityControlDef {
     fn default() -> Self {
@@ -96,6 +105,7 @@ impl Default for StabilityControlDef {
             dead_band: 0.05,
             throttle_cut: 1.0,
             min_speed: 3.0,
+            understeer_gradient_deg: 0.0,
         }
     }
 }
@@ -160,6 +170,14 @@ impl AssistsDef {
                     "{prefix}.stabilityControl.{name} must be zero or positive (got {v})"
                 ));
             }
+        }
+        if !(s.understeer_gradient_deg >= 0.0
+            && s.understeer_gradient_deg <= MAX_ESC_UNDERSTEER_GRADIENT_DEG)
+        {
+            e.push(format!(
+                "{prefix}.stabilityControl.understeerGradientDeg must be 0 to {MAX_ESC_UNDERSTEER_GRADIENT_DEG} deg/g (got {})",
+                s.understeer_gradient_deg
+            ));
         }
         if !(self.steering_assist.lat_accel_limit > 0.0) {
             e.push(format!(
@@ -274,8 +292,12 @@ pub fn apply(
 
     let esc = &def.stability_control;
     if esc.enabled && m::abs(speed) > esc.min_speed {
-        // Neutral-steer reference, capped at what the friction allows.
-        let mut r_ref = speed * m::tan(steer_angle) / m::max(wheelbase, 1e-6);
+        // The linear single-track car's steady yaw rate with the car's own
+        // understeer gradient K (Gillespie, *Fundamentals of Vehicle
+        // Dynamics*, ch. 6: δ = L/R + K·ay, so r = v·δ / (L + K·v²)); K = 0
+        // is the neutral car. Capped at what the friction allows (ADR-0042).
+        let k = m::deg_to_rad(esc.understeer_gradient_deg) / GRAVITY;
+        let mut r_ref = speed * m::tan(steer_angle) / m::max(wheelbase + k * speed * speed, 1e-6);
         let r_max = mu * GRAVITY / m::max(m::abs(speed), 1e-6);
         r_ref = m::clamp(r_ref, -r_max, r_max);
         let turn = if m::abs(r_ref) > 1e-6 {

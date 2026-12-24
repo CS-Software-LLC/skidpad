@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "name": "RWD sports car",
   "dataSheet": {
-    "description": "A generic rear-wheel-drive two-seat sports car in the 1.35 t class: roughly 175 kW, 2.5 m wheelbase, 48/52 front/rear weight distribution, wider rear tires, with ABS, traction and stability control on by default.",
+    "description": "A generic rear-wheel-drive two-seat sports car in the 1.35 t class: roughly 250 kW (the 3.5 l six's torque curve peaks near 253 kW), 2.5 m wheelbase, 48/52 front/rear weight distribution, wider rear tires, with ABS, traction and stability control on by default.",
     "sources": [
       "Class-typical figures from manufacturer specification sheets for front-engine RWD sports cars (mass 1300–1450 kg, wheelbase 2.45–2.55 m, Cd 0.28–0.32, 48–52 % on the front axle).",
       "Tire feel parameters tuned to a ~1.0 g skidpad and ~34 m 100–0 km/h braking distance from published road tests for the class; the rear tire is a wider staggered fitment with more grip and cornering stiffness than the front, so the car settles into mild understeer rather than near-neutral handling.",
-      "Braking grip [ILLUSTRATIVE] (ADR-0037): longitudinalFrictionRatio 1.05, the tire's peak braking and traction friction over its cornering friction, picked so the ABS stop meets the braking target above while the skidpad stays where it was; one friction value could not meet both (2026-10-31).",
+      "Braking grip [ILLUSTRATIVE] (ADR-0037): longitudinalFrictionRatio 1.05, the tire's peak braking and traction friction over its cornering friction, picked so the ABS stop meets the braking target above while the skidpad stays where it was; one friction value could not meet both (2026-10-31). Refitted to 0.92 in ADR-0042: the data-sheet stop was shorter than every instrumented road test of the class.",
       "Lateral relaxation [ILLUSTRATIVE] (ADR-0038): relaxationLengthLat is the length at the nominal load and follows the cornering stiffness with load (lateralRelaxationFollowsLoad), as a tire's contact patch does when its carcass stiffness stays put (2026-10-31).",
       "Suspension rates typical of a sports car with ~2.0 Hz front and ~2.2 Hz rear ride frequencies and a front-biased roll stiffness distribution (Milliken & Milliken, Race Car Vehicle Dynamics, ch. 16).",
       "Drivetrain [ILLUSTRATIVE]: a 3.5 l naturally aspirated six (peak 405 N·m at 5000 rpm, about 250 kW at 7000 rpm), six-speed ratios with a 3.6 final drive and a mild clutch-pack LSD at the low end of the class's drive bias range (Milliken & Milliken, Race Car Vehicle Dynamics, ch. 20).",
@@ -16,7 +16,8 @@
       "Unsprung mass and tire vertical rates [ILLUSTRATIVE] (ADR-0028): wheel, tire, brake, hub and about half of each link per corner, typical of the class, with the tire about ten times as stiff as the suspension spring so the wheel hops at 10–15 Hz (Gillespie, Fundamentals of Vehicle Dynamics, ch. 5).",
       "Speed-sensitive column damping [ILLUSTRATIVE] (ADR-0033): four times the parking damping by 20 m/s, as an electric assist's active damping rises with speed; picked with the hands-off harness (docs/validation/ffb-hands-off.md), so a released wheel settles at 100 km/h. [VERIFY] on a wheel.",
       "Road load (docs/validation/epa-coast-down.md): rollingResistanceSpeed 0.004, the tire loss that grows with speed, fitted so the coast-down road load at 50 and 100 km/h sits inside the range of the 2025 EPA coast-down targets for the Z4 sDrive30i, BRZ, Nissan Z and 718 Cayman GTS (EPA Test Car List, MY2025); without it the car was 13 % below the class at 100 km/h (2026-11-01).",
-      "Speed-sensitive assist [ILLUSTRATIVE] (ADR-0034): full assist to 4 m/s, fading to about 60 % of it by 28 m/s (100 km/h), as electric and variable hydraulic systems give less help at speed."
+      "Speed-sensitive assist [ILLUSTRATIVE] (ADR-0034): full assist to 4 m/s, fading to about 60 % of it by 28 m/s (100 km/h), as electric and variable hydraulic systems give less help at speed.",
+      "Real-world fit [DERIVED] (ADR-0042, from the C++ port's ADR-0010, 0011, 0013 and 0019): compliance steer of 0.15 deg/kN front and 0.05 deg/kN rear lateral [ILLUSTRATIVE] with alignTorqueComplianceDeg 3.9 fitted so the constant-radius understeer gradient is 3.0 deg/g, the middle of measured road cars (2.5-3.5); stiffnessPeakLoad at twice the nominal load, where measured tires peak; ABS and stability control on, the control expecting the car's 3.0 deg/g and braking at 1500 N·m per rad/s; braking grip longitudinalFrictionRatio 0.92 (was 1.05): 70-0 mph 48.5 m, inside the GR86, BRZ, Supra 2.0 and Nissan Z's 46.3-50.6 m. Checked against Car and Driver road tests in crates/skidpad-core/tests/real_world_tests.rs (2026-12-24)."
     ],
     "notes": "Not a specific production model. The rear differential is a clutch-pack limited slip (preload 20 N·m, 1.6:1 drive, 1.2:1 coast). ABS, traction control and stability control are on at the core's default settings; turn them off in `assists` for an unassisted car."
   },
@@ -37,12 +38,12 @@
         "radius": 0.33,
         "nominalLoad": 4000,
         "peakFriction": 1.1,
-        "longitudinalFrictionRatio": 1.05,
+        "longitudinalFrictionRatio": 0.92,
         "loadSensitivity": 0.1,
         "peakSlipAngleDeg": 6.5,
         "corneringStiffness": 20,
         "longitudinalStiffness": 24,
-        "stiffnessPeakLoad": 5200,
+        "stiffnessPeakLoad": 8000,
         "relaxationLengthLat": 0.3,
         "lateralRelaxationFollowsLoad": true,
         "rollingResistanceSpeed": 0.004,
@@ -77,7 +78,8 @@
           ]
         },
         "unsprungMass": 40
-      }
+      },
+      "lateralComplianceSteerDeg": 0.15
     },
     {
       "tire": {
@@ -85,12 +87,12 @@
         "radius": 0.34,
         "nominalLoad": 4000,
         "peakFriction": 1.2,
-        "longitudinalFrictionRatio": 1.05,
+        "longitudinalFrictionRatio": 0.92,
         "loadSensitivity": 0.1,
         "peakSlipAngleDeg": 6.5,
         "corneringStiffness": 26,
         "longitudinalStiffness": 25,
-        "stiffnessPeakLoad": 5600,
+        "stiffnessPeakLoad": 8000,
         "relaxationLengthLat": 0.3,
         "lateralRelaxationFollowsLoad": true,
         "rollingResistanceSpeed": 0.004,
@@ -125,7 +127,8 @@
           ]
         },
         "unsprungMass": 42
-      }
+      },
+      "lateralComplianceSteerDeg": 0.05
     }
   ],
   "steering": {
@@ -147,7 +150,8 @@
     "columnDampingSpeed": 20,
     "jackingRate": 0,
     "kingpinInclinationDeg": 9,
-    "casterDeg": 7
+    "casterDeg": 7,
+    "alignTorqueComplianceDeg": 3.9
   },
   "brakes": {
     "handbrakeTorque": 1500
@@ -232,7 +236,8 @@
       "gain": 1500,
       "deadBand": 0.05,
       "throttleCut": 1,
-      "minSpeed": 3
+      "minSpeed": 3,
+      "understeerGradientDeg": 3.0
     },
     "steeringAssist": {
       "enabled": false,

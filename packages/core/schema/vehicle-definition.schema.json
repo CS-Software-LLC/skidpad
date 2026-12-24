@@ -609,6 +609,13 @@
               "type": "number",
               "minimum": 0,
               "default": 3
+            },
+            "understeerGradientDeg": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10,
+              "default": 0,
+              "description": "The car's own understeer gradient, road-wheel deg/g: the yaw-rate reference is v tan(delta) / (L + K v^2), so the control does not brake a car for understeer it was built with (ADR-0042). 0 is the neutral car."
             }
           },
           "additionalProperties": false
@@ -977,6 +984,11 @@
       "properties": {
         "model": {
           "const": "magicFormula"
+        },
+        "tyreside": {
+          "enum": [1, -1, 0],
+          "default": 1,
+          "description": "TYRESIDE: the side the tire was measured on, 1 left, -1 right, 0 never mirrored. A four-wheel car uses the mirror image on the other side (ADR-0041)."
         },
         "unloadedRadius": {
           "type": "number",

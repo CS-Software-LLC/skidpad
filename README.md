@@ -81,13 +81,17 @@ commit.
 
 | Vehicle (preset)       | Understeer gradient, four-wheel | Single-track | Linear theory with trail | 0–100 km/h | 100–0 km/h, no ABS        |
 | ---------------------- | ------------------------------- | ------------ | ------------------------ | ---------- | ------------------------- |
-| Light FWD hatchback    | 1.07 deg/g                      | 0.93 deg/g   | 0.93 deg/g               | 9.8 s      | 42.1 m (38.3 m with ABS)  |
-| RWD sports car         | 0.72 deg/g                      | 0.59 deg/g   | 0.58 deg/g               | 4.9 s      | 37.0 m (33.9 m with ABS)  |
-| Kart                   | -0.16 deg/g (solid axle push)   | 0.31 deg/g   | 0.36 deg/g               | 10.9 s     | 57.1 m (rear brakes only) |
-| Pickup 4x4             | 0.91 deg/g                      | 0.72 deg/g   | 0.71 deg/g               | 7.3 s      | 49.1 m (44.1 m with ABS)  |
-| Electric crossover AWD | 0.28 deg/g                      | 0.22 deg/g   | 0.21 deg/g               | 5.0 s      | 41.4 m (37.2 m with ABS)  |
+| Light FWD hatchback    | 2.99 deg/g                      | 2.95 deg/g   | 2.92 deg/g               | 9.8 s      | 48.2 m (43.9 m with ABS)  |
+| RWD sports car         | 2.98 deg/g                      | 2.90 deg/g   | 2.86 deg/g               | 5.2 s      | 41.8 m (38.4 m with ABS)  |
+| Kart                   | -0.21 deg/g (solid axle push)   | 0.31 deg/g   | 0.36 deg/g               | 10.9 s     | 57.1 m (rear brakes only) |
+| Pickup 4x4             | 2.97 deg/g                      | 2.71 deg/g   | 2.68 deg/g               | 7.3 s      | 49.1 m (44.2 m with ABS)  |
+| Electric crossover AWD | 3.00 deg/g                      | 3.04 deg/g   | 2.98 deg/g               | 5.0 s      | 47.8 m (43.2 m with ABS)  |
 | Open-wheeler           | 0.65 deg/g                      | 0.60 deg/g   | 0.66 deg/g               | 2.9 s      | 24.0 m (22.5 m with ABS)  |
 
+The four road cars are fitted to 3.0 deg/g with compliance steer, the middle
+of measured road cars, and checked against Car and Driver road tests for
+0–60 mph, 70–0 mph and skidpad grip
+([docs/validation/real-world.md](docs/validation/real-world.md), ADR-0042).
 The four-wheel gradient sits above the single-track one by the load
 sensitivity cost of lateral load transfer, which the single-track model does
 not have; the kart's solid rear axle on a locked differential pushes at low
@@ -103,11 +107,11 @@ reference surface table:
 
 | Vehicle (preset)       | Step steer response | Lane change passes up to | Wet asphalt | Gravel | Snow  | Ice   |
 | ---------------------- | ------------------- | ------------------------ | ----------- | ------ | ----- | ----- |
-| Light FWD hatchback    | 0.21 s, 3 %         | 100 km/h                 | 63 m        | 66 m   | 114 m | 300 m |
-| RWD sports car         | 0.20 s, 0 %         | 110 km/h                 | 55 m        | 58 m   | 103 m | 270 m |
+| Light FWD hatchback    | 0.19 s, 11 %        | 100 km/h                 | 72 m        | 75 m   | 129 m | 341 m |
+| RWD sports car         | 0.19 s, 5 %         | 90 km/h                  | 63 m        | 65 m   | 115 m | 305 m |
 | Kart                   | 0.15 s, 2 %         | 80 km/h                  | 78 m        | 79 m   | spins | spins |
-| Pickup 4x4             | 0.22 s, 2 %         | 90 km/h                  | 73 m        | 76 m   | 130 m | 340 m |
-| Electric crossover AWD | 0.25 s, 0 %         | 90 km/h                  | 62 m        | 65 m   | 115 m | 307 m |
+| Pickup 4x4             | 0.19 s, 11 %        | 80 km/h                  | 73 m        | 76 m   | 131 m | 347 m |
+| Electric crossover AWD | 0.19 s, 9 %         | 100 km/h                 | 72 m        | 75 m   | 130 m | 354 m |
 | Open-wheeler           | 0.14 s, 0 %         | 100 km/h                 | 36 m        | 38 m   | 68 m  | 166 m |
 
 The kart brakes on its rear axle only, so on snow and ice it swaps ends; the
@@ -120,11 +124,11 @@ column friction and damping a force-feedback wheel adds
 
 | Vehicle (preset)       | Torque at 0 g | Torque gradient at 0 g | At 0.1 g | Sensitivity    |
 | ---------------------- | ------------- | ---------------------- | -------- | -------------- |
-| Light FWD hatchback    | 0.42 N·m      | 12 N·m/g               | 9 N·m/g  | 2.4 g per 100° |
-| RWD sports car         | 0.47 N·m      | 12 N·m/g               | 11 N·m/g | 2.8 g per 100° |
+| Light FWD hatchback    | 0.48 N·m      | 15 N·m/g               | 10 N·m/g | 1.4 g per 100° |
+| RWD sports car         | 0.52 N·m      | 12 N·m/g               | 11 N·m/g | 1.5 g per 100° |
 | Kart                   | 0.45 N·m      | 13 N·m/g               | 13 N·m/g | 17 g per 100°  |
-| Pickup 4x4             | 0.65 N·m      | 17 N·m/g               | 13 N·m/g | 1.8 g per 100° |
-| Electric crossover AWD | 0.51 N·m      | 13 N·m/g               | 11 N·m/g | 3.1 g per 100° |
+| Pickup 4x4             | 0.69 N·m      | 17 N·m/g               | 13 N·m/g | 1.2 g per 100° |
+| Electric crossover AWD | 0.56 N·m      | 13 N·m/g               | 11 N·m/g | 1.4 g per 100° |
 | Open-wheeler           | 0.35 N·m      | 17 N·m/g               | 17 N·m/g | 3.4 g per 100° |
 
 Road load, from the same runner: a coast-down from 80 mph in neutral, fitted

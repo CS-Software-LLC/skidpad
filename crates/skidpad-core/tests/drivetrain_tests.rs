@@ -811,13 +811,19 @@ fn full_throttle_shifts_at_the_same_speeds_as_before() {
     for (model, speeds) in before {
         // The pinned speeds predate the preset's unsprung mass (ADR-0028),
         // which moves them by about 2 mm/s, and its longitudinal friction
-        // ratio (ADR-0037), which lets first gear pull harder off the line;
-        // compare like with like.
+        // ratio (ADR-0037), which lets first gear pull harder off the line,
+        // and its real-world fit (ADR-0042: compliance steer, the tire's
+        // stiffness peak, ABS and stability control); compare like with
+        // like.
         let mut d = hatchback(model);
+        d.assists = Default::default();
+        d.steering.align_torque_compliance_deg = 0.0;
         for a in d.axles.iter_mut() {
             a.suspension.unsprung_mass = 0.0;
+            a.lateral_compliance_steer_deg = 0.0;
             if let TireModel::Feel(t) = &mut a.tire {
                 t.longitudinal_friction_ratio = 1.0;
+                t.stiffness_peak_load = 4200.0;
             }
         }
         let changes = gear_changes(d.clone(), throttle(1.0), 3000);

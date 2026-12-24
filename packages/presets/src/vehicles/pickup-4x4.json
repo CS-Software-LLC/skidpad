@@ -16,7 +16,8 @@
       "The leaf-sprung live rear axle [ILLUSTRATIVE] (ADR-0028): about 155 kg of housing, differential, shafts, drums, wheels and tires, 78 kg per wheel; its roll inertia of 65 kg·m² is about 0.58 of that mass at the wheels, since the differential sits in the middle.",
       "Speed-sensitive column damping [ILLUSTRATIVE] (ADR-0033): four times the parking damping by 20 m/s, as an electric assist's active damping rises with speed; picked with the hands-off harness (docs/validation/ffb-hands-off.md), so a released wheel settles at 100 km/h. [VERIFY] on a wheel.",
       "Road load (docs/validation/epa-coast-down.md): rollingResistance 0.008 and Cd 0.40 on 3.25 m², fitted so the coast-down road load at 50 and 100 km/h sits inside the range of the 2025 EPA coast-down targets for the F-150, Silverado and Ram 1500 4x4 (EPA Test Car List, MY2025); it was 0.013 and 0.45 on 3.4 m², 37 % above the class at 50 km/h (2026-11-01).",
-      "Speed-sensitive assist [ILLUSTRATIVE] (ADR-0034): full assist to 4 m/s, fading to about 60 % of it by 28 m/s (100 km/h), as electric and variable hydraulic systems give less help at speed."
+      "Speed-sensitive assist [ILLUSTRATIVE] (ADR-0034): full assist to 4 m/s, fading to about 60 % of it by 28 m/s (100 km/h), as electric and variable hydraulic systems give less help at speed.",
+      "Real-world fit [DERIVED] (ADR-0042, from the C++ port's ADR-0010, 0011, 0013 and 0019): compliance steer of 0.15 deg/kN front and 0.05 deg/kN rear lateral [ILLUSTRATIVE] with alignTorqueComplianceDeg 1.4 fitted so the constant-radius understeer gradient is 3.0 deg/g, the middle of measured road cars (2.5-3.5); stiffnessPeakLoad at twice the nominal load, where measured tires peak; ABS and stability control on, the control expecting the car's 3.0 deg/g and braking at 7000 N·m per rad/s; braking unchanged (55.9 m from 70 mph, 2 % past the longest tested F-150); the stability-control gain is sized to the car's yaw inertia (1500 fails FMVSS 126). Checked against Car and Driver road tests in crates/skidpad-core/tests/real_world_tests.rs (2026-12-24)."
     ],
     "notes": "Not a specific production model. The rear axle is a solid beam (suspension.kind \"solid\", ADR-0016) with a high roll centre, so most of its lateral load transfer goes through the links and the body rolls less than the soft springs alone would allow."
   },
@@ -43,7 +44,7 @@
         "peakSlipRatio": 0.13,
         "corneringStiffness": 15,
         "longitudinalStiffness": 18,
-        "stiffnessPeakLoad": 8000,
+        "stiffnessPeakLoad": 13000,
         "relaxationLengthLat": 0.45,
         "lateralRelaxationFollowsLoad": true,
         "relaxationLengthLong": 0.3,
@@ -79,7 +80,8 @@
           ]
         },
         "unsprungMass": 60
-      }
+      },
+      "lateralComplianceSteerDeg": 0.15
     },
     {
       "tire": {
@@ -93,7 +95,7 @@
         "peakSlipRatio": 0.13,
         "corneringStiffness": 15,
         "longitudinalStiffness": 18,
-        "stiffnessPeakLoad": 8000,
+        "stiffnessPeakLoad": 13000,
         "relaxationLengthLat": 0.45,
         "lateralRelaxationFollowsLoad": true,
         "relaxationLengthLong": 0.3,
@@ -118,7 +120,8 @@
         "rollCenterHeight": 0.4,
         "unsprungMass": 78,
         "beamRollInertia": 65
-      }
+      },
+      "lateralComplianceSteerDeg": 0.05
     }
   ],
   "steering": {
@@ -140,7 +143,8 @@
     "columnDampingSpeed": 20,
     "jackingRate": 0,
     "kingpinInclinationDeg": 9,
-    "casterDeg": 5
+    "casterDeg": 5,
+    "alignTorqueComplianceDeg": 1.4
   },
   "brakes": {
     "handbrakeTorque": 2800
@@ -201,6 +205,16 @@
     "center": {
       "kind": "open",
       "frontTorqueFraction": 0.4
+    }
+  },
+  "assists": {
+    "abs": {
+      "enabled": true
+    },
+    "stabilityControl": {
+      "enabled": true,
+      "gain": 7000,
+      "understeerGradientDeg": 3.0
     }
   }
 }

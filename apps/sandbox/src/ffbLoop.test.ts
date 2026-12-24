@@ -38,7 +38,11 @@ const stiffCentre = (id: "sportsRwd" | "crossoverEv") => {
       powerAssistOnCentre: 0,
       powerAssistAtSpeed: id === "sportsRwd" ? 0.25 : 0.4,
       columnDampingAtSpeed: 0.2,
+      // No compliance steer either, as before ADR-0042: it softens the
+      // centre too.
+      alignTorqueComplianceDeg: 0,
     },
+    ...(now.axles && { axles: now.axles.map((a) => ({ ...a, lateralComplianceSteerDeg: 0 })) }),
   };
 };
 
