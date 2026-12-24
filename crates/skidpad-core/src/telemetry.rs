@@ -262,6 +262,21 @@ channels! {
     // itself without the host step's delay. Zero without the twist.
     STEER_TWIST => ("SteerTwist", "N*m"),
     STEER_TWIST_FRICTION => ("SteerTwistFriction", "N*m"),
+    // Tire temperature and pressure (ADR-0044), per wheel: tread and
+    // carcass temperature and gauge inflation pressure. Zero unless
+    // `tireHeat.enabled` (four-wheel model only).
+    TREAD_TEMP_FL => ("TireTreadTemp_FL", "degC"),
+    TREAD_TEMP_FR => ("TireTreadTemp_FR", "degC"),
+    TREAD_TEMP_RL => ("TireTreadTemp_RL", "degC"),
+    TREAD_TEMP_RR => ("TireTreadTemp_RR", "degC"),
+    CARCASS_TEMP_FL => ("TireCarcassTemp_FL", "degC"),
+    CARCASS_TEMP_FR => ("TireCarcassTemp_FR", "degC"),
+    CARCASS_TEMP_RL => ("TireCarcassTemp_RL", "degC"),
+    CARCASS_TEMP_RR => ("TireCarcassTemp_RR", "degC"),
+    TIRE_PRESSURE_FL => ("TirePressure_FL", "Pa"),
+    TIRE_PRESSURE_FR => ("TirePressure_FR", "Pa"),
+    TIRE_PRESSURE_RL => ("TirePressure_RL", "Pa"),
+    TIRE_PRESSURE_RR => ("TirePressure_RR", "Pa"),
     // Divergence guard: how many times the world has found this vehicle's
     // state non-finite or running away and reset it (`World::health`).
     // Zero for a healthy car; a host watches it for a change.
@@ -296,6 +311,9 @@ pub const WHEEL_GROUPS: &[usize] = &[
     TOE_FL,
     COMPLIANCE_STEER_FL,
     TIRE_DEFLECTION_FL,
+    TREAD_TEMP_FL,
+    CARCASS_TEMP_FL,
+    TIRE_PRESSURE_FL,
 ];
 
 /// Number of `f64` slots in one vehicle's telemetry record.

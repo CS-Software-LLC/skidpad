@@ -457,6 +457,7 @@ impl BicycleVehicle {
                     rolling_resistance: surface.rolling_resistance,
                     peak_slip_scale: surface.grip,
                     slide_scale: surface.slide_scale(),
+                    cornering_scale: 1.0,
                 },
             );
             // Low-speed damping on the contact slip velocities (ADR-0010),
@@ -773,6 +774,10 @@ impl BicycleVehicle {
             rec[t::SPIN_ANGLE_FL + i] = ax.spin_angle;
             rec[t::SURFACE_ID_FL + i] = self.surface_ids[i] as f64;
             rec[t::SURFACE_GRIP_FL + i] = self.surface_grips[i];
+            // Tire heat is four-wheel only (ADR-0044).
+            rec[t::TREAD_TEMP_FL + i] = 0.0;
+            rec[t::CARCASS_TEMP_FL + i] = 0.0;
+            rec[t::TIRE_PRESSURE_FL + i] = 0.0;
             let tire = &self.def.axles[i / 2].tire;
             super::four_wheel::write_grip_telemetry(&ax.out, 0.5, &ax.transient, tire, i, rec);
         }

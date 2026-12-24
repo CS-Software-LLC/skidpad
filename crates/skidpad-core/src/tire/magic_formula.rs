@@ -318,7 +318,7 @@ fn floor_fit(a: f64, b: f64, dfz: f64) -> f64 {
 
 impl MagicFormulaParams {
     #[inline]
-    fn fz0_prime(&self) -> f64 {
+    pub(crate) fn fz0_prime(&self) -> f64 {
         m::max(self.fz0 * self.lfzo, 1.0)
     }
 
@@ -418,9 +418,11 @@ impl MagicFormulaParams {
         alpha: f64,
         gamma: f64,
         lmuy: f64,
-        slide: f64,
+        (slide, cornering): (f64, f64),
     ) -> PureLateral {
-        let kya = self.kya(fz, gamma);
+        // Tire temperature and pressure scale the cornering stiffness
+        // (ADR-0044); 1 for a warm tire, which leaves it bit for bit.
+        let kya = self.kya(fz, gamma) * cornering;
         let cy = slide_shape(self.pcy1 * self.lcy, slide);
         let (shy, svy, muy, ey_camber) = if self.is_mf6() {
             let kyg0 = fz * (self.pky6 + self.pky7 * dfz) * self.lkyc;
@@ -503,6 +505,7 @@ impl MagicFormulaParams {
         let shx = (self.phx1 + self.phx2 * dfz) * self.lhx;
         let kx = kappa + shx;
         let slide = m::max(i.slide_scale, 0.0);
+        let cornering = m::max(i.cornering_scale, 0.0);
         let cx = slide_shape(self.pcx1 * self.lcx, slide);
         let mux = floor_fit(self.pdx1, self.pdx2, dfz)
             * m::max(1.0 - self.pdx3 * gamma * gamma, NOMINAL_FRACTION_FLOOR)
@@ -529,7 +532,7 @@ impl MagicFormulaParams {
             dy,
             by,
             fy0,
-        } = self.pure_lateral(fz, dfz, alpha, gamma_y, lmuy, slide);
+        } = self.pure_lateral(fz, dfz, alpha, gamma_y, lmuy, (slide, cornering));
 
         // ---- Combined slip, eq. 4.E50–4.E67 ----
         // MF 6.x adds `RBX3 γ*²` to `Bxα` and `RBY4 γ*²` to `Byκ`; the
@@ -607,7 +610,7 @@ impl MagicFormulaParams {
         // 6.x, where camber reaches `Mz` through `Dr`: `F'y` and the `Kyα`
         // of `αt,eq` are taken at `γ = 0`. MF 5.2 uses them with camber.
         let (fy_prime, kya_t) = if mf6 && gamma_y != 0.0 {
-            let flat = self.pure_lateral(fz, dfz, alpha, 0.0, lmuy, slide);
+            let flat = self.pure_lateral(fz, dfz, alpha, 0.0, lmuy, (slide, cornering));
             (
                 gyk_at(self.rby1 * byk_slip * self.lyka) * flat.fy0,
                 flat.kya,

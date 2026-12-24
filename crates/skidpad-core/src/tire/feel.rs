@@ -320,6 +320,13 @@ impl FeelTireParams {
     /// [`Self::slip_stiffness_in`].
     pub fn eval_with(&self, shape: &FeelShape, (kx, ky): (f64, f64), i: &TireInput) -> TireOutput {
         let fz = i.fz;
+        // Tire temperature and pressure scale the cornering stiffness
+        // (ADR-0044); 1 for a warm tire.
+        let ky = if i.cornering_scale == 1.0 {
+            ky
+        } else {
+            ky * m::max(i.cornering_scale, 0.0)
+        };
         if fz <= 0.0 {
             return TireOutput::default();
         }

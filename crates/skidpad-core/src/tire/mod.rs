@@ -7,6 +7,7 @@
 
 pub mod feel;
 pub mod magic_formula;
+pub mod thermal;
 pub mod tir;
 
 use skidpad_math as m;
@@ -40,6 +41,9 @@ pub struct TireInput {
     /// grip over its peak grip. The tire never slides with more than its
     /// peak. 1 on the tire's own surface.
     pub slide_scale: f64,
+    /// Scale on the cornering stiffness (ADR-0044): tire temperature and
+    /// pressure. 1 for a warm tire at its nominal pressure.
+    pub cornering_scale: f64,
 }
 
 impl Default for TireInput {
@@ -54,6 +58,7 @@ impl Default for TireInput {
             rolling_resistance: 1.0,
             peak_slip_scale: 1.0,
             slide_scale: 1.0,
+            cornering_scale: 1.0,
         }
     }
 }
@@ -222,6 +227,28 @@ impl TireModel {
                 p.eval_with(s, (at.kx, ky), input)
             }
             _ => self.eval_in(shape, input),
+        }
+    }
+
+    /// Nominal load, N: the feel tire's `nominalLoad`, or a Magic Formula
+    /// tire's scaled `FNOMIN`.
+    #[inline]
+    pub fn nominal_load(&self) -> f64 {
+        match self {
+            TireModel::Feel(p) => p.nominal_load,
+            TireModel::MagicFormula(p) => p.fz0_prime(),
+        }
+    }
+
+    /// Whether the lateral relaxation length follows the cornering
+    /// stiffness, so a scale on the stiffness (ADR-0044) scales it too: a
+    /// feel tire with `lateralRelaxationFollowsLoad`, and every Magic
+    /// Formula tire.
+    #[inline]
+    pub fn relaxation_follows_stiffness(&self) -> bool {
+        match self {
+            TireModel::Feel(p) => p.lateral_relaxation_follows_load,
+            TireModel::MagicFormula(_) => true,
         }
     }
 

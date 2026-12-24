@@ -26,6 +26,48 @@ function nonNegative(errors: string[], path: string, v: unknown): void {
   if (!isNum(v) || v < 0) errors.push(`${path} must be zero or positive (got ${String(v)})`);
 }
 
+function inRange(errors: string[], path: string, v: unknown, lo: number, hi: number): void {
+  if (v === undefined) return;
+  if (!isNum(v) || v < lo || v > hi)
+    errors.push(`${path} must be in [${lo}, ${hi}] (got ${String(v)})`);
+}
+
+/** An axle's tire heat properties (ADR-0044), as the core checks them. */
+function validateThermal(errors: string[], path: string, t: unknown): void {
+  if (t === undefined) return;
+  if (typeof t !== "object" || t === null) {
+    errors.push(`${path} must be an object`);
+    return;
+  }
+  const v = t as Record<string, unknown>;
+  nonNegative(errors, `${path}.ratedLoad`, v.ratedLoad);
+  for (const k of ["treadHeatCapacity", "carcassHeatCapacity", "gasHeatCapacity"]) {
+    positive(errors, `${path}.${k}`, v[k]);
+  }
+  for (const k of [
+    "treadCarcassConductance",
+    "treadRoadConductance",
+    "treadAirConductance",
+    "carcassAirConductance",
+    "carcassGasConductance",
+  ]) {
+    nonNegative(errors, `${path}.${k}`, v[k]);
+  }
+  const ranges: Array<[string, number, number]> = [
+    ["slidingHeatShare", 0, 1],
+    ["warmTreadC", 0, 150],
+    ["warmCarcassC", 0, 150],
+    ["gripTemperatureWidth", 5, 500],
+    ["corneringStiffnessLoss", 0, 0.05],
+    ["coldPressure", 1e4, 1e6],
+    ["nominalColdPressure", 1e4, 1e6],
+    ["pressureVerticalStiffness", 0, 1],
+    ["pressureGrip", -2, 2],
+    ["pressureCorneringStiffness", -2, 2],
+  ];
+  for (const [k, lo, hi] of ranges) inRange(errors, `${path}.${k}`, v[k], lo, hi);
+}
+
 /** Largest contact-patch radius the parking twist accepts, m (ADR-0039). */
 const CONTACT_RADIUS_MAX = 0.5;
 
@@ -578,6 +620,7 @@ export function validateDefinition(def: unknown): ValidationResult {
           );
         }
         validateTire(errors, warnings, `${path}.tire`, a?.tire);
+        validateThermal(errors, `${path}.thermal`, a?.thermal);
         positive(errors, `${path}.wheelInertia`, a?.wheelInertia);
         nonNegative(errors, `${path}.maxBrakeTorque`, a?.maxBrakeTorque);
         const camber = a?.staticCamberDeg;
@@ -779,6 +822,11 @@ export function validateDefinition(def: unknown): ValidationResult {
   }
   nonNegative(errors, "brakes.handbrakeTorque", d.brakes?.handbrakeTorque);
   validateDrivetrain(errors, warnings, d.drivetrain);
+  const heat = d.tireHeat;
+  if (heat !== undefined) {
+    inRange(errors, "tireHeat.ambientC", heat.ambientC, -60, 60);
+    inRange(errors, "tireHeat.roadC", heat.roadC, -60, 90);
+  }
   const as = d.assists;
   if (as !== undefined) {
     const abs = as.abs ?? {};

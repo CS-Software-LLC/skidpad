@@ -37,6 +37,9 @@ use crate::input::VehicleInput;
 use crate::snapshot::Snapshottable;
 use crate::surface::{SurfaceTable, Texture};
 use crate::telemetry as t;
+use crate::tire::thermal::{
+    self, TireThermalEffects, TireThermalFlows, TireThermalInput, TireThermalState,
+};
 use crate::tire::{
     clamp_to_friction, kinematic_slip, low_speed_fade, TireInput, TireModel, TireOutput,
     TireTransient,
@@ -324,6 +327,18 @@ pub struct WheelState {
     /// rolling speed like `twist_moment` (ADR-0039). Zero without the
     /// parking twist.
     pub twist_limit: f64,
+    /// Tread, carcass and inside-air temperatures (ADR-0044). Held at the
+    /// start values while `tireHeat` is off.
+    pub thermal: TireThermalState,
+    /// What the temperatures and pressure do to the tire this substep; all
+    /// 1 while `tireHeat` is off.
+    pub thermal_effects: TireThermalEffects,
+    /// Inflation pressure, Pa gauge (ADR-0044).
+    pub pressure: f64,
+    /// Power the contact force lost to sliding this substep, W (ADR-0044).
+    pub sliding_power: f64,
+    /// Mean heat flows of this substep, W (ADR-0044).
+    pub heat_flows: TireThermalFlows,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -585,6 +600,7 @@ impl FourWheelVehicle {
         self.assist_telemetry = AssistTelemetry::default();
         for (i, w) in self.wheels.iter_mut().enumerate() {
             let g = self.geometry[i];
+            let thermal_start = thermal::start(&self.def.axles[i / 2].thermal, &self.def.tire_heat);
             *w = WheelState {
                 in_contact: true,
                 load: g.static_load,
@@ -595,6 +611,12 @@ impl FourWheelVehicle {
                     0.0
                 },
                 surface_grip: 1.0,
+                thermal: thermal_start,
+                pressure: thermal::pressure(
+                    &self.def.axles[i / 2].thermal,
+                    self.def.tire_heat.ambient_c,
+                    thermal_start.gas_c,
+                ),
                 ..WheelState::default()
             };
         }
@@ -730,6 +752,19 @@ impl FourWheelVehicle {
         let down = orient.rotate(Vec3::new(0.0, 0.0, -1.0));
         let up = -down;
         let vb = self.vel_body();
+
+        // Tire temperature and pressure (ADR-0044): what this substep's
+        // temperatures do to each tire, from the state alone so a restored
+        // snapshot sees the same.
+        if self.def.tire_heat.enabled {
+            for (i, w) in self.wheels.iter_mut().enumerate() {
+                w.thermal_effects = thermal::effects_at(
+                    &self.def.axles[i / 2].thermal,
+                    &self.def.tire_heat,
+                    &w.thermal,
+                );
+            }
+        }
 
         // --- steering ----------------------------------------------------
         // Positive input steers right (toward −y): a negative angle about +z.
@@ -916,7 +951,11 @@ impl FourWheelVehicle {
                     continue;
                 }
                 w.tire_force = m::max(
-                    g.tire_rate * (w.tire_deflection + g.tire_static_deflection)
+                    // Inflation pressure stiffens the tire (ADR-0044), with
+                    // the last substep's pressure.
+                    g.tire_rate
+                        * w.thermal_effects.vertical_stiffness
+                        * (w.tire_deflection + g.tire_static_deflection)
                         + g.tire_damping * w.tire_deflection_rate,
                     0.0,
                 );
@@ -1114,8 +1153,15 @@ impl FourWheelVehicle {
             // Contact-patch deflection transient (ADR-0010), bounded at
             // standstill by the force peak or the floored kinematic slip.
             let at = tire.at_load(shape, w.load);
+            // Tire temperature and pressure (ADR-0044) scale the grip and the
+            // cornering stiffness, and the relaxation length with it.
+            let cornering = w.thermal_effects.cornering_stiffness;
             // ADR-0038: the lateral length may follow the load.
-            let sigma_y = at.relaxation_length_lat();
+            let sigma_y = if cornering != 1.0 && tire.relaxation_follows_stiffness() {
+                at.relaxation_length_lat() * cornering
+            } else {
+                at.relaxation_length_lat()
+            };
             let (kappa_peak, tan_alpha_peak) = tire.static_slip_bounds_in(shape);
             let slip_vx = w.omega * radius - wx;
             w.transient.update(
@@ -1157,10 +1203,15 @@ impl FourWheelVehicle {
                         slip_angle: mirror * w.transient.slip_angle,
                         camber: mirror * w.camber,
                         vx: wx,
-                        grip: surface.grip,
+                        grip: if self.def.tire_heat.enabled {
+                            surface.grip * w.thermal_effects.grip
+                        } else {
+                            surface.grip
+                        },
                         rolling_resistance: surface.rolling_resistance,
                         peak_slip_scale: surface.grip,
                         slide_scale: surface.slide_scale(),
+                        cornering_scale: cornering,
                     },
                 );
                 o.fy *= mirror;
@@ -1235,6 +1286,26 @@ impl FourWheelVehicle {
                 axle,
                 ..WheelDyn::default()
             };
+            // Tire heat (ADR-0044): the power the contact force loses to
+            // sliding, and the rolling-resistance moment at the wheel's
+            // speed. The surface's extra rolling resistance is work done on
+            // the ground, not in the tire.
+            if self.def.tire_heat.enabled {
+                w.sliding_power = m::max(out.fx * slip_vx - out.fy * wy, 0.0);
+                let heat = TireThermalInput {
+                    sliding_power: w.sliding_power,
+                    rolling_power: m::abs(out.my * w.omega)
+                        / m::max(surface.rolling_resistance, 1.0),
+                    speed: m::hypot(wx, wy),
+                    load: if w.in_contact { w.load } else { 0.0 },
+                    ambient_c: self.def.tire_heat.ambient_c,
+                    road_c: self.def.tire_heat.road_c,
+                };
+                let rated = adef.thermal.rated_load_for(tire.nominal_load());
+                w.heat_flows = thermal::step(&adef.thermal, rated, &heat, dt, &mut w.thermal);
+                w.pressure =
+                    thermal::pressure(&adef.thermal, self.def.tire_heat.ambient_c, w.thermal.gas_c);
+            }
             // Ploughing drag of the surface (ADR-0014): on the chassis at
             // the contact, against the contact-patch motion in the plane.
             // A sliding tread digs in further (ADR-0043).
@@ -1560,7 +1631,9 @@ impl FourWheelVehicle {
             // this corner.
             let inv = 1.0 / mu + sprung.corner_inv_mass[i];
             let damp = dt * (c * inv + g.tire_damping * n_up / mu);
-            let stiff = dt * dt * (k * inv + g.tire_rate * n_up / mu);
+            let stiff = dt
+                * dt
+                * (k * inv + g.tire_rate * w.thermal_effects.vertical_stiffness * n_up / mu);
             let d_rate = dt * accel / (1.0 + damp + stiff);
             w.hub_rate += d_rate;
             w.hub_travel += dt * w.hub_rate;
@@ -1637,7 +1710,8 @@ impl FourWheelVehicle {
             } else {
                 s.rebound_damping
             };
-            tire[a] = dt * g.tire_damping * n_up + dt * dt * g.tire_rate * n_up;
+            tire[a] = dt * g.tire_damping * n_up
+                + dt * dt * g.tire_rate * w.thermal_effects.vertical_stiffness * n_up;
         }
         // The strut's impulse change per unit rate change: `dt (C + dt K)`.
         let mut strut = [[0.0; 2]; 2];
@@ -1767,6 +1841,14 @@ impl FourWheelVehicle {
             rec[t::SPIN_ANGLE_FL + i] = w.spin_angle;
             rec[t::SURFACE_ID_FL + i] = w.surface_id as f64;
             rec[t::SURFACE_GRIP_FL + i] = w.surface_grip;
+            let (tread, carcass, pressure) = if self.def.tire_heat.enabled {
+                (w.thermal.tread_c, w.thermal.carcass_c, w.pressure)
+            } else {
+                (0.0, 0.0, 0.0)
+            };
+            rec[t::TREAD_TEMP_FL + i] = tread;
+            rec[t::CARCASS_TEMP_FL + i] = carcass;
+            rec[t::TIRE_PRESSURE_FL + i] = pressure;
             rec[t::TOE_FL + i] = w.toe;
             rec[t::COMPLIANCE_STEER_FL + i] = w.compliance_steer;
             rec[t::TIRE_DEFLECTION_FL + i] = if self.geometry[i].unsprung_mass > 0.0 {
@@ -1893,11 +1975,25 @@ pub const HUB_STATE_LEN: usize = 2;
 /// those angles are primed.
 pub const TWIST_STATE_LEN: usize = 2 * WHEEL_COUNT + 1;
 
+/// Values appended to the snapshot when tire heat is on (ADR-0044): each
+/// wheel's tread, carcass and inside-air temperatures.
+pub const THERMAL_STATE_LEN: usize = 3 * WHEEL_COUNT;
+
 /// Snapshot length of a four-wheel vehicle with this definition: the
 /// massless layout is unchanged, unsprung mass appends each wheel's
 /// travel and rate after it, and the parking twist its own state after
 /// that.
 pub fn state_len(def: &VehicleDefinition) -> usize {
+    twist_state_end(def)
+        + if def.tire_heat.enabled {
+            THERMAL_STATE_LEN
+        } else {
+            0
+        }
+}
+
+/// Where the tire temperatures' snapshot values start.
+fn twist_state_end(def: &VehicleDefinition) -> usize {
     hub_state_end(def)
         + if def.has_patch_twist() {
             TWIST_STATE_LEN
@@ -1965,6 +2061,14 @@ impl Snapshottable for FourWheelVehicle {
             }
             out[o + 2 * WHEEL_COUNT] = if self.twist_primed { 1.0 } else { 0.0 };
         }
+        if self.def.tire_heat.enabled {
+            let o = twist_state_end(&self.def);
+            for (i, w) in self.wheels.iter().enumerate() {
+                out[o + 3 * i] = w.thermal.tread_c;
+                out[o + 3 * i + 1] = w.thermal.carcass_c;
+                out[o + 3 * i + 2] = w.thermal.gas_c;
+            }
+        }
     }
 
     fn read_state(&mut self, v: &[f64]) {
@@ -2000,6 +2104,21 @@ impl Snapshottable for FourWheelVehicle {
                 w.steer = v[o + 2 * i + 1];
             }
             self.twist_primed = v[o + 2 * WHEEL_COUNT] != 0.0;
+        }
+        if self.def.tire_heat.enabled {
+            let o = twist_state_end(&self.def);
+            for (i, w) in self.wheels.iter_mut().enumerate() {
+                w.thermal = TireThermalState {
+                    tread_c: v[o + 3 * i],
+                    carcass_c: v[o + 3 * i + 1],
+                    gas_c: v[o + 3 * i + 2],
+                };
+                w.pressure = thermal::pressure(
+                    &self.def.axles[i / 2].thermal,
+                    self.def.tire_heat.ambient_c,
+                    w.thermal.gas_c,
+                );
+            }
         }
     }
 }

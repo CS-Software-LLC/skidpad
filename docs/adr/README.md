@@ -50,3 +50,4 @@ Rejected.
 | [0041](0041-measured-tire-camber-side-and-floors.md)   | Measured tires: camber sign, tire side and load floors                  | Proposed                  |
 | [0042](0042-road-presets-fitted-to-road-tests.md)      | Road presets fitted to road tests                                       | Proposed                  |
 | [0043](0043-grip-by-surface.md)                        | Grip by surface                                                         | Proposed                  |
+| [0044](0044-tire-temperature-and-pressure.md)          | Tire temperature and pressure                                           | Proposed                  |
