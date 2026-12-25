@@ -25,8 +25,19 @@ const STEPS: Array<[WheelSetupStep, string, string]> = [
   ["clutch", "Press the clutch all the way, then let go. Skip it if you have none.", "Skip"],
   ["shiftUp", "Press the paddle or button for shift up.", "Skip"],
   ["shiftDown", "Press the paddle or button for shift down.", "Skip"],
+  ["gear", "", "Skip"],
   ["review", "Try everything. Save if it follows your hands and feet.", "Save"],
 ];
+
+/** What to do with the H-shifter for the gear asked for. */
+function gearText(gear: number): string {
+  if (gear === 1) {
+    return "H-shifter: put the lever in 1st gear and leave it there. Skip it if you have none.";
+  }
+  if (gear < 0) return "Now reverse, and leave it there.";
+  const name = gear === 2 ? "2nd" : gear === 3 ? "3rd" : `${gear}th`;
+  return `Now ${name} gear, and leave it there. Skip it if there is none.`;
+}
 
 const PROBLEMS: Record<WheelSetupProblem, string> = {
   "wheel-missing":
@@ -65,7 +76,8 @@ export function WheelGuide({
     problem: WheelSetupProblem | undefined;
     profile: WheelProfile | undefined;
     text: string;
-  }>({ step: "straight", problem: undefined, profile: undefined, text: "" });
+    gear: number;
+  }>({ step: "straight", gear: 1, problem: undefined, profile: undefined, text: "" });
 
   useEffect(() => {
     // The rotation is known when a sink has set it; the profile then keeps
@@ -84,7 +96,7 @@ export function WheelGuide({
       setup.update(pads(), (now - last) / 1000, keys.current);
       last = now;
       keys.current = {};
-      const { step, problem, profile } = setup;
+      const { step, problem, profile, gear } = setup;
       if (!setup.running) {
         clearInterval(id);
         if (step === "saved" && profile) keepProfile(sim, profile);
@@ -107,14 +119,19 @@ export function WheelGuide({
         text =
           `Wheel ${trial.status.wheelAngleDeg.toFixed(0)}° · ${pedal("throttle")} · ` +
           `${pedal("brake")} · ${pedal("clutch")} · shift up ${up} · shift down ${down}`;
+        if (profile.hShifter) {
+          const g = f?.gear ?? 0;
+          text += ` · H-shifter ${g < 0 ? "reverse" : g === 0 ? "neutral" : `gear ${g}`}`;
+        }
       }
       setView((v) =>
         v.step === step &&
+        v.gear === gear &&
         v.problem === problem &&
         v.text === text &&
         v.profile?.rotationDeg === profile?.rotationDeg
           ? v
-          : { step, problem, profile, text },
+          : { step, gear, problem, profile, text },
       );
     }, 16);
     return () => {
@@ -124,7 +141,7 @@ export function WheelGuide({
   }, [sim]);
 
   // Enter presses the main button at every step.
-  useEffect(() => next.current?.focus(), [view.step]);
+  useEffect(() => next.current?.focus(), [view.step, view.gear]);
 
   const n = STEPS.findIndex(([s]) => s === view.step);
   const [, text, action] = STEPS[Math.max(n, 0)]!;
@@ -134,7 +151,7 @@ export function WheelGuide({
       <div className="small">
         Step {n + 1} of {STEPS.length} · no force until this ends
       </div>
-      <div className="guide-text">{text}</div>
+      <div className="guide-text">{view.step === "gear" ? gearText(view.gear) : text}</div>
       {view.text && <div>{view.text}</div>}
       {adjustable && view.profile && (
         <div>

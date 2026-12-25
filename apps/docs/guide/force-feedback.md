@@ -90,7 +90,7 @@ const frame = wheel.poll(); // undefined until a known wheel is connected
 `WheelSetup` is the guided setup
 ([ADR-0051](https://github.com/CS-Software-LLC/skidpad/blob/main/docs/adr/0051-guided-wheel-setup.md)).
 Feed it gamepad snapshots and show its `step`: rim straight, a quarter turn
-right, each pedal pressed and let go, each shifter, then a review. It works
+right, each pedal pressed and let go, each paddle, an H-shifter gear by gear, then a review. It works
 out the axes, which way they run, each pedal's travel and the wheel's
 rotation, and `profile` is the result. It needs no list of wheel models.
 
@@ -111,10 +111,16 @@ if (setup.step === "saved") {
 A pedal it found counts only once it has been seen released, so a swapped,
 reversed or unplugged pedal never presses itself. One that is fully pressed
 when first seen stays at zero (`wheel.blocked("throttle")`) until
-`wheel.recheckPedals()` finds it released. A profile holds two devices, the
-wheel and one other. After the setup, `needsDirectionCheck(profile, wheelId)`
+`wheel.recheckPedals()` finds it released. A profile holds the wheel, a
+pedal set and a shifter. After the setup, `needsDirectionCheck(profile, wheelId)`
 says whether to send no force until `sink.checkDirection()` has seen which
 way it turns the wheel: every wheel but a G PRO on its usual steering axis.
+
+An H-shifter ([ADR-0053](https://github.com/CS-Software-LLC/skidpad/blob/main/docs/adr/0053-h-shifter.md))
+works through the wheel base or on its own USB lead. In a slot the lever sets
+the gear; in neutral the paddles still work. The core follows gear numbers
+only with `transmission.mode: "manual"`, so set that while `wheel.hShifter` is
+true, as the sandbox does.
 
 To build another flow, `AxisFinder` reports the axis the player is moving. Pass the axes already assigned to `result(threshold,
 exclude)` so brushing the throttle while finding the brake does not pick the
@@ -187,12 +193,25 @@ car spins. The input package defaults are chosen for that:
 - A watchdog: the force goes to zero when the page is hidden or closed, or
   when no update has arrived for `watchdog` seconds (default 0.25), so a
   paused host cannot leave a force playing.
+- A freeze guard ([ADR-0052](https://github.com/CS-Software-LLC/skidpad/blob/main/docs/adr/0052-freeze-guard.md)):
+  the watchdog is a timer on the page's own thread, so it stops with the
+  page. Pass `guard`, and a worker with its own handle to the wheel zeroes
+  the force about 0.15 s after the page hangs or stops at a breakpoint.
+  `sink.guardState` says whether it is on, and `sink.testGuard()` hangs the
+  page on purpose to check it. It does not outlive a crash of the browser.
+
+  ```ts
+  // force-guard.worker.ts holds one line: import "@skidpad/input/force-guard";
+  new LogitechWebHidSink({
+    guard: () =>
+      new Worker(new URL("./force-guard.worker.ts", import.meta.url), { type: "module" }),
+  });
+  ```
+
 - Stop on stall (`forceTimeout`, seconds; 0, the default, is off): the
-  watchdog is a timer on the page's own thread, so it stops with the page.
-  A page paused at a breakpoint, hung or crashed would leave the last
-  force on the wheel. With `forceTimeout` set (the sandbox uses 0.25),
-  every HID++ constant-force report carries that lifetime and renews it,
-  and the wheel's firmware ends the force by itself when the reports stop.
+  same protection from the wheel itself, which also covers a crash. With
+  `forceTimeout` set (the sandbox uses 0.25), every HID++ constant-force
+  report carries that lifetime and renews it, and the wheel's firmware ends the force by itself when the reports stop.
   Whether a firmware honours the lifetime has to be checked on the wheel:
   `measureLoop()` does, and reports it as `timeoutExpires` and
   `timeoutRenews`. Turn it on only when both are true.

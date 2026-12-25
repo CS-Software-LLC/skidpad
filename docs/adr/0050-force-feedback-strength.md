@@ -56,6 +56,7 @@ so that margin matters. The line is half assist at speed, as in Contact Patch.
 - The page's watchdog is a timer on the page's own thread, and the G PRO
   ignores a force's lifetime. If the page hangs, the last force stays on the
   wheel until it recovers, and that force can now be 6.6 N·m, or 11 at full
-  strength, instead of 4.4. A watchdog in a worker would close this.
+  strength, instead of 4.4. A watchdog in a worker closes this
+  (ADR-0052).
 - Tests: `packages/input/test/strength.test.ts`, `ffbLoop.test.ts` and
   docs/validation/ffb-hands-off.md.

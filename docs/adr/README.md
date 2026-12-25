@@ -58,3 +58,5 @@ Rejected.
 | [0049](0049-test-cars.md)                               | Test cars, and the cup roadster                                         | Proposed                  |
 | [0050](0050-force-feedback-strength.md)                 | Force-feedback strength by wheel and car                                | Proposed                  |
 | [0051](0051-guided-wheel-setup.md)                      | Guided wheel setup, and when a pedal counts                             | Proposed                  |
+| [0052](0052-freeze-guard.md)                            | A worker zeroes the wheel when the page hangs                           | Proposed                  |
+| [0053](0053-h-shifter.md)                               | H-shifters                                                              | Proposed                  |

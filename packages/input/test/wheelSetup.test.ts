@@ -118,6 +118,8 @@ describe("guided wheel setup", () => {
     r.tap(r.wheel, 12); // the same button does not count twice
     expect(r.setup.step).toBe("shiftDown");
     r.tap(r.pedals, 3);
+    expect(r.setup.step).toBe("gear");
+    r.confirm(); // no H-shifter
     expect(r.setup.step).toBe("review");
     r.confirm();
     expect(r.setup.step).toBe("saved");
@@ -286,7 +288,7 @@ describe("guided wheel setup", () => {
   it("leaves skipped controls off", () => {
     const r = new Rig();
     r.steer(900);
-    for (let i = 0; i < 6; i++) r.confirm(); // three pedals, two buttons, save
+    for (let i = 0; i < 7; i++) r.confirm(); // three pedals, two buttons, H-shifter, save
     expect(r.setup.step).toBe("saved");
     r.wheel.axes.fill(1);
     r.wheel.buttons = r.wheel.buttons.map(() => ({ value: 1, pressed: true }));
@@ -330,6 +332,131 @@ describe("guided wheel setup", () => {
     read(w, r.pads);
     r.wheel.buttons[4] = { value: 1, pressed: true };
     expect(read(w, r.pads).gear).toBe(1);
+  });
+});
+
+describe("H-shifter (ADR-0053)", () => {
+  /** Lever out of any slot, then into `button`'s (or left in neutral), and rest there. */
+  const lever = (r: Rig, p: Pad, button?: number) => {
+    p.buttons.forEach((b) => ((b.pressed = false), (b.value = 0)));
+    r.frames(6);
+    if (button !== undefined) p.buttons[button] = { value: 1, pressed: true };
+    r.frames(25);
+  };
+  /** A setup that has got as far as the H-shifter, with paddles on 4 and 5. */
+  const atGears = (id = OTHER) => {
+    const r = new Rig(id);
+    r.steer(900);
+    for (let i = 0; i < 3; i++) r.confirm();
+    r.tap(r.wheel, 4);
+    r.tap(r.wheel, 5);
+    expect(r.setup.step).toBe("gear");
+    expect(r.setup.gear).toBe(1);
+    return r;
+  };
+
+  it("finds a six-speed on the wheel base, and the lever sets the gear", () => {
+    const r = atGears(G_PRO);
+    [8, 9, 10, 11, 12, 13].forEach((b, i) => {
+      expect(r.setup.gear).toBe(i + 1);
+      lever(r, r.wheel, b);
+    });
+    expect(r.setup.gear).toBe(7);
+    r.confirm(); // there is no seventh
+    expect(r.setup.gear).toBe(-1);
+    lever(r, r.wheel, 3); // the G PRO profile's own handbrake button
+    expect(r.setup.step).toBe("review");
+    const p = r.setup.profile!;
+    expect(p.match.shifter).toBeUndefined();
+    expect(p.handbrake).toBeUndefined();
+    expect(p.hShifter!.map((s) => s.gear)).toEqual([1, 2, 3, 4, 5, 6, -1]);
+
+    lever(r, r.wheel);
+    const w = r.reader();
+    const gear = () => read(w, r.pads).gear;
+    expect(w.match(r.pads).profile?.configured).toBe(true);
+    expect(w.hShifter).toBe(true);
+    expect(gear()).toBe(0);
+    for (const [button, want] of [
+      [8, 1],
+      [9, 2],
+      [13, 6],
+      [3, -1],
+    ] as const) {
+      lever(r, r.wheel, button);
+      expect(gear()).toBe(want);
+      expect(gear()).toBe(want);
+      // The paddles can't take it out of the slot.
+      r.wheel.buttons[4] = { value: 1, pressed: true };
+      expect(gear()).toBe(want);
+      r.wheel.buttons[4] = { value: 0, pressed: false };
+      lever(r, r.wheel);
+      expect(gear()).toBe(0);
+    }
+    // In neutral they shift as before.
+    r.wheel.buttons[4] = { value: 1, pressed: true };
+    expect(gear()).toBe(1);
+    expect(gear()).toBe(1);
+  });
+
+  it("finds a seven-speed on its own USB lead next to separate pedals", () => {
+    const r = new Rig();
+    const shifter = pad(2, "RS H-Shifter (Vendor: 046d Product: 0000)", 0);
+    r.pads = [r.wheel, r.pedals, shifter];
+    r.steer(900);
+    r.press(r.pedals, 0, 0, 1);
+    for (let i = 0; i < 4; i++) r.confirm();
+    for (let b = 0; b < 8; b++) lever(r, shifter, b);
+    expect(r.setup.step).toBe("review");
+    const p = r.setup.profile!;
+    expect(p.hShifter).toHaveLength(8);
+    expect(p.hShifter![7]).toEqual({ gear: -1, device: "shifter", button: 7 });
+    expect(p.throttle?.device).toBe("pedals");
+
+    const store = new Map<string, string>();
+    saveProfiles(
+      {
+        getItem: (k) => store.get(k) ?? null,
+        setItem: (k, v) => void store.set(k, v),
+        removeItem: (k) => void store.delete(k),
+      },
+      [p],
+    );
+    const w = new WheelInput({ profiles: JSON.parse([...store.values()][0]!).profiles });
+    lever(r, shifter, 2);
+    expect(read(w, r.pads).gear).toBe(3);
+    // Pulled out in third: neutral, and never the wheel's buttons in its place.
+    r.wheel.buttons[4] = { value: 1, pressed: true };
+    expect(read(w, [r.wheel, r.pedals]).gear).toBe(0);
+    expect(w.hShifter).toBe(false);
+  });
+
+  it("does not take a paddle, a knock or a slot twice for the next gear", () => {
+    const r = atGears();
+    lever(r, r.wheel, 4); // the shift-up paddle, held
+    expect(r.setup.gear).toBe(1);
+    r.tap(r.wheel, 8); // passed over
+    expect(r.setup.gear).toBe(1);
+    lever(r, r.wheel, 8);
+    expect(r.setup.gear).toBe(2);
+    r.frames(60); // still in first
+    lever(r, r.wheel, 8);
+    expect(r.setup.gear).toBe(2);
+    lever(r, r.wheel, 9);
+    expect(r.setup.gear).toBe(3);
+  });
+
+  it("keeps the gear drive or reverse in a car that shifts itself", () => {
+    const r = atGears();
+    [8, 9].forEach((b) => lever(r, r.wheel, b));
+    r.confirm();
+    lever(r, r.wheel, 10);
+    const w = r.reader();
+    w.gears.mode = "automatic";
+    lever(r, r.wheel, 9);
+    expect(read(w, r.pads).gear).toBe(0);
+    lever(r, r.wheel, 10);
+    expect(read(w, r.pads).gear).toBe(-1);
   });
 });
 

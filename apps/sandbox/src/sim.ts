@@ -86,6 +86,9 @@ export function isCircuitMap(kind: MapKind): kind is "circuit" | "scanned" {
   return kind !== "provingGround";
 }
 
+/** Forward speed above which an H-shifter's reverse is refused, m/s. */
+const REVERSE_LOCKOUT_SPEED = 2;
+
 /** What the renderer needs: body pose in three.js terms plus per-wheel state. */
 export interface SimSnapshot {
   /** Core-frame position (x forward, y left, z up). */
@@ -208,6 +211,16 @@ export class Sim {
   });
   /** The guided wheel setup is on: no force, and the car does not listen to the wheel. */
   wheelGuide = false;
+  /**
+   * Give a car with several gears a manual gearbox while an H-shifter is
+   * connected (ADR-0053), as an automatic takes only drive and reverse from
+   * it. Off leaves every car as it ships.
+   */
+  hShifterDrives = true;
+  /** Whether the lever drives the gearbox now. */
+  private leverOn = false;
+  /** Called when the definition changed without a panel asking for it. */
+  onDefinitionChange: (() => void) | undefined;
   /** The profile `awaitingDirection` was worked out for. */
   private directionFor: WheelProfile | undefined;
   private awaitingDirection = false;
@@ -379,7 +392,22 @@ export class Sim {
         latAccelLimit: this.steeringLimitAccel,
       },
     };
+    const gearbox = def.drivetrain.transmission;
+    if (this.leverOn && gearbox.gears.length > 1) gearbox.mode = "manual";
     return def;
+  }
+
+  /** Hand the gearbox to the H-shifter, or back, when one comes or goes. */
+  private syncGearbox(): void {
+    const on = this.hShifterDrives && this.wheel.hShifter;
+    if (on === this.leverOn) return;
+    this.leverOn = on;
+    const { mode } = this.presetDefinition(this.carId).drivetrain.transmission;
+    if (mode === this.definition.drivetrain.transmission.mode) return;
+    const def = structuredClone(this.definition);
+    def.drivetrain.transmission.mode = mode;
+    this.applyDefinition(def);
+    this.onDefinitionChange?.();
   }
 
   setPreset(id: CarId): void {
@@ -838,6 +866,7 @@ export class Sim {
     this.last = nowMs;
     this.accumulator += dt;
     this.stepsThisFrame = 0;
+    this.syncGearbox();
     const hostDt = this.hostDt;
     const every = Math.round(HOST_DT / hostDt);
     let timed = false;
@@ -962,8 +991,13 @@ export class Sim {
     if (wheel) {
       this.inputSource = "wheel";
       this.padDriving = false;
-      // The keyboard can still shift and reset alongside a wheel.
-      if (keys.gear !== 0 && wheel.gear === 0) wheel.gear = keys.gear;
+      if (this.wheel.hShifter) {
+        // Rolling forward, the gate's lockout: reverse is neutral.
+        if (wheel.gear < 0 && this.read("Speed") > REVERSE_LOCKOUT_SPEED) wheel.gear = 0;
+      } else if (keys.gear !== 0 && wheel.gear === 0) {
+        // The keyboard can still shift alongside a wheel.
+        wheel.gear = keys.gear;
+      }
       return wheel;
     }
     this.gamepad.speed = this.read("Speed");

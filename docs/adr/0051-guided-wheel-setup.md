@@ -57,7 +57,7 @@ its direction is known, and there a left turn in step 2 is refused.
 - A driver who opens the page with a foot on a pedal must let go and press
   **Check again**.
 - A profile holds the wheel and one other device. A separate shifter as well
-  as separate pedals is not supported.
+  as separate pedals is not supported (it is since ADR-0053).
 - On a wheel other than a G PRO, the direction check is needed after every
   page load, as the sandbox does not remember **invert**.
 - `WheelProfile.throttle` and `brake` can now be missing.

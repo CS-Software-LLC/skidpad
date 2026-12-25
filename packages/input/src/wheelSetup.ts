@@ -12,6 +12,7 @@ import {
   type AxisBinding,
   type ButtonBinding,
   type DeviceRole,
+  type GearSlot,
   type WheelProfile,
 } from "./calibration.js";
 import { matches, type GamepadLike } from "./wheel.js";
@@ -28,6 +29,12 @@ export type WheelSetupStep =
   /** Press the button or paddle (confirm skips). */
   | "shiftUp"
   | "shiftDown"
+  /**
+   * Put the H-shifter in the gear `WheelSetup.gear` and leave it there; asked
+   * for each gear in turn, then reverse. Confirm skips: at first gear the
+   * whole shifter, later the forward gears that are left.
+   */
+  | "gear"
   /** Try it; confirm saves, adjust changes the rotation. */
   | "review"
   | "saved"
@@ -87,6 +94,10 @@ const UNREAD_BAND = 0.02;
 const JUMP = 0.5;
 /** Fraction of a pedal's travel, at the pressed end, that reads as fully pressed. */
 const END_SLACK = 0.03;
+/** How long a lever must stay in a slot, s; a paddle or a knock does not. */
+const SLOT_TIME = 0.3;
+/** The most forward gears an H-shifter has. */
+const MAX_SLOTS = 7;
 /** Fraction of its travel at rest that reads as released. */
 const PEDAL_DEADZONE = 0.03;
 
@@ -155,6 +166,7 @@ interface Found {
   clutch?: AxisBinding;
   shiftUp?: ButtonBinding;
   shiftDown?: ButtonBinding;
+  slots: GearSlot[];
 }
 
 const NEXT: Partial<Record<WheelSetupStep, WheelSetupStep>> = {
@@ -162,16 +174,20 @@ const NEXT: Partial<Record<WheelSetupStep, WheelSetupStep>> = {
   brake: "clutch",
   clutch: "shiftUp",
   shiftUp: "shiftDown",
-  shiftDown: "review",
+  shiftDown: "gear",
 };
 
 export class WheelSetup {
   private now: WheelSetupStep = "straight";
   private trouble: WheelSetupProblem | undefined;
-  private found: Found = { steerAxis: 0, reversed: false, rotationDeg: 900 };
-  /** The wheel's and the pedals' ids and gamepad slots, once found. */
+  private found: Found = { steerAxis: 0, reversed: false, rotationDeg: 900, slots: [] };
+  private gearValue = 1;
+  /** Buttons pressed since the step began and still down, and for how long, s. */
+  private readonly staying = new Map<string, number>();
+  /** The ids and gamepad slots of the wheel, the pedals and a shifter, once found. */
   private wheel: { id: string; index: number } | undefined;
   private pedals: { id: string; index: number } | undefined;
+  private shifter: { id: string; index: number } | undefined;
   private readonly tracks = new Map<string, Track>();
   /** Each axis where the rim was straight, and at the last sample. */
   private readonly straight = new Map<string, number>();
@@ -187,6 +203,11 @@ export class WheelSetup {
     return this.now;
   }
 
+  /** The gear asked for in the `gear` step: 1 … 7, or −1 for reverse. */
+  get gear(): number {
+    return this.gearValue;
+  }
+
   get running(): boolean {
     return this.now !== "saved" && this.now !== "cancelled";
   }
@@ -197,17 +218,23 @@ export class WheelSetup {
 
   /** The profile so far; undefined until the steering has been found. */
   get profile(): WheelProfile | undefined {
-    const { wheel, pedals, found: f } = this;
+    const { wheel, pedals, shifter, found: f } = this;
     if (!wheel || this.now === "turn" || this.now === "straight") return undefined;
     const known = knownProfile(wheel.id);
     const taken = (b: ButtonBinding): boolean =>
-      [f.shiftUp, f.shiftDown].some((s) => s?.device === b.device && s.button === b.button);
+      [f.shiftUp, f.shiftDown, ...f.slots].some(
+        (s) => s?.device === b.device && s.button === b.button,
+      );
     // The setup does not ask for these, so a known wheel keeps its own.
     const keep = (b: ButtonBinding | undefined): boolean => b !== undefined && !taken(b);
     return {
       id: `setup:${wheel.id}`,
       name: wheel.id.replace(/\s*\(.*$/, "") || wheel.id,
-      match: { wheel: exactly(wheel.id), ...(pedals && { pedals: exactly(pedals.id) }) },
+      match: {
+        wheel: exactly(wheel.id),
+        ...(pedals && { pedals: exactly(pedals.id) }),
+        ...(shifter && { shifter: exactly(shifter.id) }),
+      },
       configured: true,
       rotationDeg: this.options.profileRotationDeg ?? f.rotationDeg,
       steer: {
@@ -227,6 +254,7 @@ export class WheelSetup {
       ...(f.clutch && { clutch: f.clutch }),
       ...(f.shiftUp && { shiftUp: f.shiftUp }),
       ...(f.shiftDown && { shiftDown: f.shiftDown }),
+      ...(f.slots.length > 0 && { hShifter: f.slots.map((s) => ({ ...s })) }),
       ...(keep(known?.handbrake) && { handbrake: known!.handbrake! }),
       ...(keep(known?.reverse) && { reverse: known!.reverse! }),
     };
@@ -297,6 +325,19 @@ export class WheelSetup {
         if (button || confirm) this.enter(NEXT[this.now]!, list);
         break;
       }
+      case "gear": {
+        const slot = this.findSlot(list, step);
+        if (slot) this.found.slots.push({ gear: this.gearValue, ...slot });
+        if (!slot && !confirm) break;
+        const last = this.gearValue < 0 || this.found.slots.length === 0;
+        if (last) {
+          this.enter("review", list);
+        } else {
+          this.gearValue = slot && this.gearValue < MAX_SLOTS ? this.gearValue + 1 : -1;
+          this.enter("gear", list);
+        }
+        break;
+      }
       case "review": {
         const by = Math.sign(keys.adjust ?? 0);
         if (by !== 0 && this.options.profileRotationDeg === undefined) {
@@ -317,6 +358,7 @@ export class WheelSetup {
       this.tracks.set(k, new Track(v));
       this.last.set(k, v);
     });
+    this.staying.clear();
     this.held.clear();
     for (const p of list) {
       for (let b = 0; b < p.buttons.length; b++) this.held.set(key(p, b), p.buttons[b]!.pressed);
@@ -361,6 +403,7 @@ export class WheelSetup {
     }
     this.wheel = { id: pad.id, index: pad.index };
     this.found = {
+      slots: [],
       steerAxis: axis,
       reversed: most < 0,
       rotationDeg: this.options.rotationDeg ?? nearestRotation((2 * TURN_DEG) / Math.abs(most)),
@@ -368,20 +411,25 @@ export class WheelSetup {
     this.enter("throttle", list);
   }
 
-  /** The device's role, or undefined for a third device, which a profile cannot hold. */
-  private role(p: GamepadLike): DeviceRole | undefined {
+  /**
+   * The device's role: `other` for one not used yet, or undefined when the
+   * profile already holds another device in that role.
+   */
+  private role(p: GamepadLike, other: "pedals" | "shifter"): DeviceRole | undefined {
     if (p.index === this.wheel!.index) return "wheel";
-    return !this.pedals || this.pedals.index === p.index ? "pedals" : undefined;
+    if (p.index === this.pedals?.index) return "pedals";
+    if (p.index === this.shifter?.index) return "shifter";
+    return this[other] ? undefined : other;
   }
 
-  private bindDevice(p: GamepadLike): void {
-    if (p.index !== this.wheel!.index) this.pedals ??= { id: p.id, index: p.index };
+  private bindDevice(p: GamepadLike, role: DeviceRole): void {
+    if (role !== "wheel") this[role] ??= { id: p.id, index: p.index };
   }
 
   private findPedal(list: readonly GamepadLike[], dt: number): AxisBinding | undefined {
     let best: { travel: number; pad: GamepadLike; binding: AxisBinding } | undefined;
     this.eachAxis(list, (k, v, pad, axis) => {
-      const device = this.role(pad);
+      const device = this.role(pad, "pedals");
       if (!device) return;
       let t = this.tracks.get(k);
       if (!t) this.tracks.set(k, (t = new Track(v)));
@@ -405,7 +453,7 @@ export class WheelSetup {
         best = { travel: t.max - t.min, pad, binding };
       }
     });
-    if (best) this.bindDevice(best.pad);
+    if (best) this.bindDevice(best.pad, best.binding.device);
     return best?.binding;
   }
 
@@ -421,7 +469,7 @@ export class WheelSetup {
   private findButton(list: readonly GamepadLike[]): ButtonBinding | undefined {
     let found: ButtonBinding | undefined;
     for (const p of list) {
-      const device = this.role(p);
+      const device = this.role(p, "shifter");
       if (!device) continue;
       for (let button = 0; button < p.buttons.length; button++) {
         const k = key(p, button);
@@ -432,11 +480,38 @@ export class WheelSetup {
         const same = this.now === "shiftDown" && up?.device === device && up.button === button;
         if (pressed && !same && !found) {
           found = { device, button };
-          this.bindDevice(p);
+          this.bindDevice(p, device);
         }
       }
     }
     return found;
+  }
+
+  /** The slot the lever was put in and left in; not one already used. */
+  private findSlot(list: readonly GamepadLike[], dt: number): ButtonBinding | undefined {
+    const { shiftUp, shiftDown, slots } = this.found;
+    for (const p of list) {
+      const device = this.role(p, "shifter");
+      if (!device) continue;
+      for (let button = 0; button < p.buttons.length; button++) {
+        const k = key(p, button);
+        const down = p.buttons[button]!.pressed;
+        const pressed = down && !(this.held.get(k) ?? false);
+        this.held.set(k, down);
+        if (!down) this.staying.delete(k);
+        else if (pressed) this.staying.set(k, 0);
+        const since = this.staying.get(k);
+        if (since === undefined) continue;
+        this.staying.set(k, since + dt);
+        const used = [shiftUp, shiftDown, ...slots].some(
+          (s) => s?.device === device && s.button === button,
+        );
+        if (used || since + dt < SLOT_TIME) continue;
+        this.bindDevice(p, device);
+        return { device, button };
+      }
+    }
+    return undefined;
   }
 }
 

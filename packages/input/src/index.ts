@@ -31,6 +31,8 @@ export * from "./wheel.js";
 export * from "./touch.js";
 export * from "./ffb.js";
 export * from "./logitech.js";
+export * from "./forceGuard.js";
+export { serveForceGuard } from "./forceGuardWorker.js";
 export * from "./strength.js";
 export * from "./wheelSetup.js";
 export * from "./gears.js";

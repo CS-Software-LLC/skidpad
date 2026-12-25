@@ -38,6 +38,10 @@ interface Status {
   profile: string;
   wheel: string;
   pedals: string;
+  /** What the H-shifter is doing, when the profile has one. */
+  shifter: string | undefined;
+  /** Whether a worker zeroes the wheel if the page hangs. */
+  guard: LogitechWebHidSink["guardState"] | undefined;
   angle: number;
   ffb: string;
   clip: number;
@@ -118,6 +122,7 @@ export function WheelPanel({
   // Stop on stall: each force report carries a lifetime, so the wheel ends
   // the force by itself when the page stops sending. Off until Measure
   // loop has shown this wheel's firmware honours it.
+  const [hShifterDrives, setHShifterDrives] = useState(sim.hShifterDrives);
   const [stopOnStall, setStopOnStall] = useState(false);
   const [log, setLog] = useState<string[]>([]);
   const [assists, setAssists] = useState(() => currentAssists(sim));
@@ -153,6 +158,8 @@ export function WheelPanel({
         profile: w.profile?.name ?? "none matched",
         wheel: w.wheel?.id ?? "no wheel",
         pedals: w.pedals?.id ?? (w.wheel ? "on the wheel base" : "none"),
+        shifter: w.profile?.hShifter && (sim.wheel.hShifter ? leverText(sim) : "not connected"),
+        guard: sink.current?.ready ? sink.current.guardState : undefined,
         angle: w.wheelAngleDeg,
         ffb: s ? `${s.name}${s.connected ? "" : " (not connected)"}` : "off",
         clip: s?.scaler?.clipFraction ?? 0,
@@ -275,6 +282,8 @@ export function WheelPanel({
         smoothing: smoothingMs / 1000,
         playoutRate: playout ? playoutRate : 0,
         forceTimeout: stopOnStall ? STALL_TIMEOUT : 0,
+        guard: () =>
+          new Worker(new URL("./forceGuard.worker.ts", import.meta.url), { type: "module" }),
         ...(damperRate !== undefined && { damperRate }),
       });
       // Keep the sink even when the force path fails, so its diagnostics
@@ -339,6 +348,26 @@ export function WheelPanel({
         way === "right"
           ? "The force turns the wheel the right way. Drive."
           : "The force turned the wheel left, so invert was switched. If the car steers the wrong way, run the guided setup again.",
+      );
+    } finally {
+      setMeasuring(false);
+    }
+  };
+
+  /** Freeze this page on purpose: does the wheel stop pushing? */
+  const testFreeze = async () => {
+    const s = sink.current;
+    if (!s?.ready) return;
+    setMeasuring(true);
+    setMessage("Hands off: the wheel turns slowly, then this page freezes for a moment.");
+    try {
+      const result = await s.testGuard(() => sim.wheel.readAngleDeg());
+      setMessage(
+        result === "stopped"
+          ? "The page froze and the wheel stopped pushing. The freeze guard works."
+          : result === "kept"
+            ? "The page froze and the wheel KEPT pushing. The freeze guard does not work here: copy the log into an issue."
+            : "The wheel was not seen to turn. Take your hands off it and try again.",
       );
     } finally {
       setMeasuring(false);
@@ -427,7 +456,28 @@ export function WheelPanel({
             wheel: {status.wheel}
             <br />
             pedals: {status.pedals}
+            {status.shifter && (
+              <>
+                <br />
+                H-shifter: {status.shifter}
+              </>
+            )}
           </div>
+          {status.shifter && (
+            <div className="row">
+              <label title="An automatic takes only drive and reverse from the lever. On, a car with more than one gear gets a manual gearbox while the H-shifter is connected. The clutch works itself, so a clutch pedal is optional">
+                <input
+                  type="checkbox"
+                  checked={hShifterDrives}
+                  onChange={(e) => {
+                    sim.hShifterDrives = e.target.checked;
+                    setHShifterDrives(e.target.checked);
+                  }}
+                />
+                Shift with the H-shifter (manual gearbox)
+              </label>
+            </div>
+          )}
           <div className="row">
             Hand wheel {status.angle.toFixed(0)}° · torque {status.torque.toFixed(2)} N·m
           </div>
@@ -509,8 +559,24 @@ export function WheelPanel({
             >
               {measuring ? "Measuring…" : "Measure loop"}
             </button>
+            <button
+              onClick={() => void testFreeze()}
+              disabled={
+                status.guard?.state !== "on" || protocol === "classic" || measuring || guiding
+              }
+              title="Hands off: turns the wheel slowly, freezes this page for 0.7 s, and checks that the wheel stopped being pushed"
+            >
+              Test freeze guard
+            </button>
             <button onClick={disconnect}>Off</button>
           </div>
+          {status.guard && (
+            <div className={`row ${status.guard.state === "on" ? "small" : "message"}`}>
+              {status.guard.state === "on"
+                ? "Freeze guard on: if this page hangs, the wheel lets go."
+                : `No freeze guard: if this page hangs, the wheel keeps its last force. ${status.guard.reason ?? ""}`}
+            </div>
+          )}
           {status.held && !guiding && sink.current?.ready && (
             <div className="row message">{CHECK_FIRST}</div>
           )}
@@ -788,7 +854,9 @@ export function WheelPanel({
             the sign is wrong or the car spins. Keep your hands clear for the first test, start with
             low gain and max output, and press Test pulse first: it turns the wheel gently to the
             right and sets invert by itself if the wheel goes left. The force stops if the wheel
-            runs away under force, if the tab is hidden and if the simulation stops.
+            runs away under force, if the tab is hidden, if the simulation stops and, with the
+            freeze guard on, if this page hangs. It can&apos;t stop if the whole browser crashes:
+            then switch the wheel off.
           </div>
           {log.length > 0 && (
             <div className="row">
@@ -839,6 +907,12 @@ function currentAssists(sim: Sim): Record<(typeof ASSISTS)[number][0], boolean> 
     stabilityControl: a.stabilityControl.enabled,
     steeringAssist: a.steeringAssist.enabled,
   };
+}
+
+function leverText(sim: Sim): string {
+  const gear = sim.wheel.gear;
+  if (gear === 0) return "neutral";
+  return gear < 0 ? "reverse" : `gear ${gear}`;
 }
 
 const CHECK_FIRST =

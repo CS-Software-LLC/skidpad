@@ -9,13 +9,19 @@
     "directory": "packages/input"
   },
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/forceGuardEntry.js"
+  ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./force-guard": {
+      "types": "./dist/forceGuardEntry.d.ts",
+      "import": "./dist/forceGuardEntry.js"
     },
     "./package.json": "./package.json"
   },

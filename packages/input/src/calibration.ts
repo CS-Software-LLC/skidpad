@@ -130,8 +130,12 @@ export class AxisCalibrator {
   }
 }
 
-/** Where an axis or button lives: on the wheel base or on a separate pedal set. */
-export type DeviceRole = "wheel" | "pedals";
+/**
+ * Where an axis or button lives: on the wheel base, on a separate pedal set,
+ * or on a shifter with its own USB lead. A shifter plugged into the wheel
+ * base may show up as more buttons on the wheel, and is then `wheel`.
+ */
+export type DeviceRole = "wheel" | "pedals" | "shifter";
 
 export interface AxisBinding {
   device: DeviceRole;
@@ -142,6 +146,12 @@ export interface AxisBinding {
 export interface ButtonBinding {
   device: DeviceRole;
   button: number;
+}
+
+/** A slot of an H-shifter's gate: a switch held for as long as the lever is in it. */
+export interface GearSlot extends ButtonBinding {
+  /** −1 reverse, 1 … n. */
+  gear: number;
 }
 
 /** A wheel (and optionally separate pedals) mapped onto the input frame. */
@@ -155,7 +165,7 @@ export interface WheelProfile {
    * standard gamepad mapping are not considered unless `WheelInput` is
    * told to (`matchStandardPads`).
    */
-  match: { wheel: string; pedals?: string };
+  match: { wheel: string; pedals?: string; shifter?: string };
   /** Physical rotation of the wheel, lock to lock, degrees. */
   rotationDeg: number;
   /**
@@ -174,6 +184,11 @@ export interface WheelProfile {
   shiftDown?: ButtonBinding;
   /** Toggles between drive and reverse (for sequential paddles with no reverse). */
   reverse?: ButtonBinding;
+  /**
+   * An H-shifter's slots (ADR-0053). The lever then sets the gear, and
+   * between slots is neutral.
+   */
+  hShifter?: GearSlot[];
 }
 
 export const PROFILE_FORMAT = 1;
