@@ -7,6 +7,7 @@ import {
   presetIds,
   hostKinds,
   mapKinds,
+  isCircuitMap,
   type HostKind,
   type MapKind,
   type PresetId,
@@ -217,7 +218,7 @@ export function App() {
         canvasRef={canvasRef}
       />
       <Hud sim={sim} />
-      {mapKind === "circuit" && <LapPanel sim={sim} />}
+      {isCircuitMap(mapKind) && <LapPanel sim={sim} />}
       <div className="right">
         <div className="panels">
           <WheelPanel sim={sim} revision={revision} onAssistChanged={bump} />
@@ -283,7 +284,11 @@ export function App() {
           >
             {mapKinds.map((k) => (
               <option key={k} value={k}>
-                {k === "circuit" ? "Map: circuit (Rapier)" : "Map: proving ground"}
+                {k === "circuit"
+                  ? "Map: circuit (Rapier)"
+                  : k === "scanned"
+                    ? "Map: Hollowmere Park, scanned (Rapier)"
+                    : "Map: proving ground"}
               </option>
             ))}
           </select>
@@ -306,7 +311,7 @@ export function App() {
               <option key={k} value={k}>
                 {k === "builtin"
                   ? "Host: built-in (flat ground)"
-                  : mapKind === "circuit"
+                  : isCircuitMap(mapKind)
                     ? "Host: Rapier"
                     : "Host: Rapier (bumps, ramp, kerb)"}
               </option>
@@ -343,7 +348,7 @@ export function App() {
             </label>
           )}
           <button onClick={() => sim.reset()}>Reset (R)</button>
-          {mapKind === "circuit" && (
+          {isCircuitMap(mapKind) && (
             <>
               <button onClick={() => sim.toGrid()}>Back to the grid (G)</button>
               <button

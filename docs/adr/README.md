@@ -54,3 +54,4 @@ Rejected.
 | [0045](0045-five-road-checks-per-tire.md)               | Five road checks per tire                                               | Proposed                  |
 | [0046](0046-validation-scenarios-in-their-own-build.md) | Validation scenarios in their own build                                 | Proposed                  |
 | [0047](0047-cars-from-figures.md)                       | Cars from figures, and setup checks                                     | Proposed                  |
+| [0048](0048-scanned-track.md)                           | A scanned track in the sandbox, under a made-up name                    | Proposed                  |

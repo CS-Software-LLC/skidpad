@@ -43,10 +43,12 @@ import {
   SHOULDER,
   yawPitchQuat,
   type CircuitGeometry,
+  type SurfaceMesh,
   type SpawnPose,
   type SurfaceKind,
 } from "./circuit/geometry.js";
 import { CIRCUIT } from "./circuit/layout.js";
+import type { TrackData } from "./scanned/geometry.js";
 import { LapTimer, type TimerState } from "./circuit/timing.js";
 import { FfbTrace } from "./ffbTrace.js";
 import { clearBest, loadBest, saveBest } from "./circuit/store.js";
@@ -64,8 +66,13 @@ const FAST_LOOP_TICK_MS = 4;
 export type HostKind = "builtin" | "rapier";
 export const hostKinds: HostKind[] = ["builtin", "rapier"];
 
-export type MapKind = "provingGround" | "circuit";
-export const mapKinds: MapKind[] = ["provingGround", "circuit"];
+export type MapKind = "provingGround" | "circuit" | "scanned";
+export const mapKinds: MapKind[] = ["provingGround", "circuit", "scanned"];
+
+/** Maps with a lap: the made-up circuit and the scanned one (ADR-0048). */
+export function isCircuitMap(kind: MapKind): kind is "circuit" | "scanned" {
+  return kind !== "provingGround";
+}
 
 /** What the renderer needs: body pose in three.js terms plus per-wheel state. */
 export interface SimSnapshot {
@@ -141,11 +148,37 @@ const KERB_SURFACE = surfaceId("kerb");
 const GRASS_SURFACE = surfaceId("grass");
 const GRAVEL_SURFACE = surfaceId("gravel");
 
-/** The circuit's geometry, built once on first use. */
-let circuitGeometry: CircuitGeometry | undefined;
-export function circuitGeometryOnce(): CircuitGeometry {
-  circuitGeometry ??= buildCircuit(CIRCUIT);
-  return circuitGeometry;
+/** A circuit map's geometry, with render-only paint where it has its own. */
+export type MapGeometry = CircuitGeometry & { paint?: SurfaceMesh };
+
+/** Each circuit map's geometry, built once on first use. */
+const circuitGeometries = new Map<"circuit" | "scanned", MapGeometry>();
+
+/**
+ * A circuit map's geometry. The scanned track's data (300 KB) is loaded on
+ * first use, so call {@link loadMapGeometry} before this for it.
+ */
+export function circuitGeometryOnce(kind: "circuit" | "scanned" = "circuit"): MapGeometry {
+  let g = circuitGeometries.get(kind);
+  if (!g) {
+    if (kind === "scanned")
+      throw new Error("the scanned track is not loaded: await loadMapGeometry first");
+    g = buildCircuit(CIRCUIT);
+    circuitGeometries.set(kind, g);
+  }
+  return g;
+}
+
+/** Load and build a circuit map's geometry. */
+export async function loadMapGeometry(kind: "circuit" | "scanned"): Promise<MapGeometry> {
+  if (kind === "scanned" && !circuitGeometries.has(kind)) {
+    const [{ buildScannedCircuit }, data] = await Promise.all([
+      import("./scanned/geometry.js"),
+      import("./scanned/track-data.json"),
+    ]);
+    circuitGeometries.set(kind, buildScannedCircuit(data.default as TrackData));
+  }
+  return circuitGeometryOnce(kind);
 }
 
 export class Sim {
@@ -255,6 +288,12 @@ export class Sim {
   private readonly channel = new Map<string, number>();
   // Circuit.
   mapKind: MapKind = "provingGround";
+
+  /** The current circuit map's geometry; only on a circuit map. */
+  get geometry(): MapGeometry {
+    if (!isCircuitMap(this.mapKind)) throw new Error("not on a circuit map");
+    return circuitGeometryOnce(this.mapKind);
+  }
   /** What each circuit collider is, by handle. */
   private readonly circuitKinds = new Map<number, SurfaceKind>();
   private projector: Projector | undefined;
@@ -340,7 +379,7 @@ export class Sim {
     this.audio.setDefinition(this.definition);
     this.recorder.clear();
     this.syncPoses();
-    if (this.mapKind === "circuit") this.enterCircuit();
+    if (isCircuitMap(this.mapKind)) this.enterCircuit();
   }
 
   /**
@@ -403,7 +442,7 @@ export class Sim {
       this.buildScene();
       this.rebuildRapierBody();
     } else {
-      if (this.mapKind === "circuit") this.leaveCircuit();
+      if (isCircuitMap(this.mapKind)) this.leaveCircuit();
       this.host?.detach();
       this.host = undefined;
       this.body = undefined;
@@ -420,7 +459,9 @@ export class Sim {
   /** Switch maps. The circuit loads Rapier if it is not the host already. */
   async setMap(kind: MapKind): Promise<void> {
     if (kind === this.mapKind) return;
-    if (kind === "circuit") {
+    if (isCircuitMap(kind)) {
+      await loadMapGeometry(kind);
+      if (isCircuitMap(this.mapKind)) this.leaveCircuit();
       this.mapKind = kind;
       if (this.hostKind !== "rapier") await this.setHost("rapier");
       else this.rebuildRapierScene();
@@ -443,7 +484,7 @@ export class Sim {
   }
 
   private enterCircuit(): void {
-    const g = circuitGeometryOnce();
+    const g = this.geometry;
     this.projector = new Projector(g.samples, g.length);
     this.wheelProjector = new Projector(g.samples, g.length);
     this.timer = new LapTimer(g.gates, g.length, HOST_DT);
@@ -466,7 +507,7 @@ export class Sim {
 
   /** The key a preset's best lap is stored under. */
   private get bestKey(): string {
-    return `${CIRCUIT.name}.${this.presetId}`;
+    return `${this.geometry.description.name}.${this.presetId}`;
   }
 
   private async loadBest(): Promise<void> {
@@ -514,8 +555,8 @@ export class Sim {
 
   /** Back to the grid behind the start/finish line; the clock stops until the line. */
   toGrid(): void {
-    if (this.mapKind !== "circuit") return;
-    this.placeAt(circuitGeometryOnce().grid);
+    if (!isCircuitMap(this.mapKind)) return;
+    this.placeAt(this.geometry.grid);
     this.timer?.stop();
     this.projector?.reset();
     this.wheelProjector?.reset();
@@ -543,7 +584,7 @@ export class Sim {
   /** Whether every wheel in contact is outside the track's limits (asphalt and kerbs). */
   private allWheelsOff(): boolean {
     const proj = this.wheelProjector!;
-    const samples = circuitGeometryOnce().samples;
+    const samples = this.geometry.samples;
     const w = this.world.wheelPositionsView(this.vehicle);
     const stride = this.sp.hostOutWheelStride;
     let contact = false;
@@ -588,9 +629,9 @@ export class Sim {
     const ground = scene.createRigidBody(R.RigidBodyDesc.fixed());
     this.kerbHandles.clear();
     this.circuitKinds.clear();
-    if (this.mapKind === "circuit") {
+    if (isCircuitMap(this.mapKind)) {
       this.groundHandle = -1;
-      const g = circuitGeometryOnce();
+      const g = this.geometry;
       const flags = R.TriMeshFlags.FIX_INTERNAL_EDGES;
       for (const m of g.surfaces) {
         const c = scene.createCollider(
@@ -648,7 +689,7 @@ export class Sim {
       // of a barrier block would lift the wheel 0.8 m in one step. The
       // chassis collider meets the barriers instead.
       filterPredicate: (collider) =>
-        this.mapKind !== "circuit" || this.circuitKinds.has(collider.handle),
+        !isCircuitMap(this.mapKind) || this.circuitKinds.has(collider.handle),
       // Proving ground: the ground plane is whatever surface the sandbox
       // selected; the kerb obstacle is painted concrete; bumps and the ramp
       // are the reference. Circuit: the asphalt takes the selected surface,
@@ -678,9 +719,9 @@ export class Sim {
    * nearest point, facing along the lap, and the lap no longer counts.
    */
   reset(): void {
-    if (this.mapKind === "circuit" && this.projector) {
+    if (isCircuitMap(this.mapKind) && this.projector) {
       const proj = this.projector.project(this.currPose.x, -this.currPose.y);
-      this.placeAt(poseAt(circuitGeometryOnce().samples, proj.index));
+      this.placeAt(poseAt(this.geometry.samples, proj.index));
       this.timer?.invalidate();
       this.projector.reset();
       this.wheelProjector?.reset();

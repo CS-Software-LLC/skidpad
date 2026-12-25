@@ -17,7 +17,7 @@ import {
   SRGBColorSpace,
   Vector3,
 } from "three";
-import { SHOULDER, type CircuitGeometry, type Sample } from "./geometry.js";
+import { SHOULDER, type CircuitGeometry, type Sample, type SurfaceMesh } from "./geometry.js";
 
 function useDisposable<T extends { dispose(): void }>(make: () => T, deps: unknown[]): T {
   const value = useMemo(make, deps);
@@ -417,15 +417,44 @@ function Trees({ geometry }: { geometry: CircuitGeometry }) {
   );
 }
 
-export function CircuitScene({ geometry }: { geometry: CircuitGeometry }) {
+/** Render-only markings 1 cm above the road (the scanned track's edge and start lines). */
+function Paint({ mesh }: { mesh: SurfaceMesh }) {
+  const g = useDisposable(() => {
+    const g = new BufferGeometry();
+    g.setAttribute("position", new BufferAttribute(mesh.positions, 3));
+    g.setIndex(new BufferAttribute(mesh.indices, 1));
+    g.computeVertexNormals();
+    return g;
+  }, [mesh]);
+  return (
+    <mesh geometry={g} receiveShadow name="circuit-paint">
+      <meshStandardMaterial
+        color="#dcdcd8"
+        roughness={0.8}
+        polygonOffset
+        polygonOffsetFactor={-2}
+        polygonOffsetUnits={-2}
+      />
+    </mesh>
+  );
+}
+
+export function CircuitScene({
+  geometry,
+}: {
+  geometry: CircuitGeometry & { paint?: SurfaceMesh };
+}) {
+  // The braking boards stand at the made-up circuit's own corners.
+  const boards = geometry.description.points.length > 0;
   return (
     <group name="circuit">
       <Terrain geometry={geometry} />
       <Surfaces geometry={geometry} />
+      {geometry.paint && <Paint mesh={geometry.paint} />}
       <Barriers geometry={geometry} />
       <StartFinish geometry={geometry} />
       <SectorLines geometry={geometry} />
-      <BrakingBoards geometry={geometry} />
+      {boards && <BrakingBoards geometry={geometry} />}
       <Trees geometry={geometry} />
     </group>
   );
