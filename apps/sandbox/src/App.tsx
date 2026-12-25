@@ -4,13 +4,14 @@ import { Graph } from "./Graph.js";
 import { surfaceId, surfaces, type SurfaceId } from "@skidpad/presets";
 import {
   Sim,
-  presetIds,
+  carIds,
+  isTestCar,
   hostKinds,
   mapKinds,
   isCircuitMap,
   type HostKind,
   type MapKind,
-  type PresetId,
+  type CarId,
 } from "./sim.js";
 import { ClipRecorder, download } from "./record.js";
 import { WheelPanel } from "./WheelPanel.js";
@@ -90,7 +91,7 @@ function readStoredCockpitFov(): number {
 export function App() {
   const [sim, setSim] = useState<Sim | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [presetId, setPresetId] = useState<PresetId>("hatchbackFwd");
+  const [carId, setCarId] = useState<CarId>("hatchbackFwd");
   const [hostKind, setHostKind] = useState<HostKind>("builtin");
   const [mapKind, setMapKind] = useState<MapKind>("provingGround");
   const [ghost, setGhost] = useState(true);
@@ -227,17 +228,17 @@ export function App() {
         <div className="controls">
           <select
             aria-label="Vehicle preset"
-            value={presetId}
+            value={carId}
             onChange={(e) => {
-              const id = e.target.value as PresetId;
-              setPresetId(id);
+              const id = e.target.value as CarId;
+              setCarId(id);
               sim.setPreset(id);
               bump();
             }}
           >
-            {presetIds.map((id) => (
+            {carIds.map((id) => (
               <option key={id} value={id}>
-                {id}
+                {isTestCar(id) ? `${id} (test car, manual: E/Q to shift)` : id}
               </option>
             ))}
           </select>
@@ -362,8 +363,7 @@ export function App() {
               </button>
               <button
                 onClick={() => {
-                  if (window.confirm(`Forget the best lap and ghost of ${presetId}?`))
-                    sim.clearBest();
+                  if (window.confirm(`Forget the best lap and ghost of ${carId}?`)) sim.clearBest();
                 }}
               >
                 Clear best lap
@@ -373,7 +373,7 @@ export function App() {
           <button
             onClick={() => {
               const csv = sim.recorder.toCSV();
-              download(new Blob([csv], { type: "text/csv" }), `skidpad-${presetId}.csv`);
+              download(new Blob([csv], { type: "text/csv" }), `skidpad-${carId}.csv`);
             }}
           >
             Export telemetry CSV
@@ -442,7 +442,7 @@ export function App() {
               if (!canvasRef.current) return;
               if (clip.current.recording) {
                 const blob = await clip.current.stop();
-                download(blob, `skidpad-${presetId}.webm`);
+                download(blob, `skidpad-${carId}.webm`);
                 setRecording(false);
               } else {
                 clip.current.start(canvasRef.current);

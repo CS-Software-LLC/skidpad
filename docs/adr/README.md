@@ -55,3 +55,4 @@ Rejected.
 | [0046](0046-validation-scenarios-in-their-own-build.md) | Validation scenarios in their own build                                 | Proposed                  |
 | [0047](0047-cars-from-figures.md)                       | Cars from figures, and setup checks                                     | Proposed                  |
 | [0048](0048-scanned-track.md)                           | A scanned track in the sandbox, under a made-up name                    | Proposed                  |
+| [0049](0049-test-cars.md)                               | Test cars, and the cup roadster                                         | Proposed                  |

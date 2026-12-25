@@ -1,0 +1,252 @@
+{
+  "formatVersion": 1,
+  "name": "Cup roadster",
+  "dataSheet": {
+    "description": "A test car: a club racing roadster on slicks, built from published figures of one real car (see docs/validation/cup-roadster.md for every value, its source and how sure it is). No maker's name or likeness. Ported from Contact Patch's test car.",
+    "sources": [
+      "R: series technical regulations 2026 (mass, wheelbase, tracks, power, body size)",
+      "H: vehicle homologation Rev 14, 2022 (springs, bar, gearbox, differential)",
+      "G: builder's user guide, 2020 (alignment, ABS)",
+      "B: slick maker's care and feeding guide, 2017 (tire size, vertical stiffness, pressure, temperature)",
+      "M: road car maker's 2019 specifications (weight split, torque, gear ratios, steering)",
+      "E: EPA 2019 Test Car List, road car coast-down (drag, rolling resistance)",
+      "S, T, W, D: magazine track tests (cornering grip, balance, no stability aids)",
+      "K: race tire specifications 2018 (tread width of a near-identical slick)",
+      "A: magazine article on the road car's suspension (motion ratios)",
+      "P: brake package article (disc size)",
+      "C: series website (rev limit)"
+    ],
+    "notes": "Estimates: centre-of-mass height, inertias, dampers, travels, roll centres, bars at the wheel, differential settings, tire curve shape, gear ratios (the road car's). Peak friction 1.56 is fitted to 1.35 g steady cornering. Tire heat off: the heat model was fitted to a road tire."
+  },
+  "chassis": {
+    "mass": 1140,
+    "wheelbase": 2.31,
+    "trackWidth": 1.5,
+    "cgToFrontAxle": 1.1088,
+    "cgHeight": 0.43,
+    "yawInertia": 1480,
+    "pitchInertia": 1340,
+    "rollInertia": 365
+  },
+  "axles": [
+    {
+      "tire": {
+        "model": "feel",
+        "radius": 0.305,
+        "verticalStiffness": 309900,
+        "verticalDamping": 500,
+        "nominalLoad": 2800,
+        "peakFriction": 1.56,
+        "longitudinalFrictionRatio": 1.0,
+        "loadSensitivity": 0.12,
+        "corneringStiffness": 26,
+        "stiffnessPeakLoad": 5600,
+        "longitudinalStiffness": 28,
+        "peakSlipAngleDeg": 6.0,
+        "peakSlipRatio": 0.1,
+        "falloffLat": 0.88,
+        "falloffLong": 0.85,
+        "pneumaticTrail": 0.028,
+        "relaxationLengthLat": 0.25,
+        "lateralRelaxationFollowsLoad": true,
+        "relaxationLengthLong": 0.18,
+        "rollingResistance": 0.0115,
+        "rollingResistanceSpeed": 0.0032
+      },
+      "tireWidth": 0.19,
+      "thermal": {
+        "coldPressure": 179000,
+        "nominalColdPressure": 179000,
+        "warmTreadC": 88,
+        "warmCarcassC": 88
+      },
+      "driven": false,
+      "steered": true,
+      "trackWidth": 1.495,
+      "wheelInertia": 1.15,
+      "staticCamberDeg": -2.8,
+      "staticToeDeg": -0.2,
+      "lateralComplianceSteerDeg": 0.1,
+      "maxBrakeTorque": 4600,
+      "suspension": {
+        "kind": "independent",
+        "springRate": 34750,
+        "antiRollStiffness": 25000,
+        "bumpDamping": 3000,
+        "reboundDamping": 4200,
+        "travelBump": 0.06,
+        "travelDroop": 0.07,
+        "bumpStopStiffness": 400000,
+        "unsprungMass": 32,
+        "rollCenterHeight": 0.035,
+        "kinematics": {
+          "rollCenterHeight": [
+            [-0.07, 0.105],
+            [0, 0],
+            [0.06, -0.09]
+          ],
+          "camberDeg": [
+            [-0.07, 1.05],
+            [0, 0],
+            [0.06, -0.9]
+          ]
+        }
+      }
+    },
+    {
+      "tire": {
+        "model": "feel",
+        "radius": 0.305,
+        "verticalStiffness": 309900,
+        "verticalDamping": 500,
+        "nominalLoad": 2800,
+        "peakFriction": 1.56,
+        "longitudinalFrictionRatio": 1.0,
+        "loadSensitivity": 0.12,
+        "corneringStiffness": 26,
+        "stiffnessPeakLoad": 5600,
+        "longitudinalStiffness": 28,
+        "peakSlipAngleDeg": 6.0,
+        "peakSlipRatio": 0.1,
+        "falloffLat": 0.88,
+        "falloffLong": 0.85,
+        "pneumaticTrail": 0.028,
+        "relaxationLengthLat": 0.25,
+        "lateralRelaxationFollowsLoad": true,
+        "relaxationLengthLong": 0.18,
+        "rollingResistance": 0.0115,
+        "rollingResistanceSpeed": 0.0032
+      },
+      "tireWidth": 0.19,
+      "thermal": {
+        "coldPressure": 179000,
+        "nominalColdPressure": 179000,
+        "warmTreadC": 88,
+        "warmCarcassC": 88
+      },
+      "driven": true,
+      "steered": false,
+      "trackWidth": 1.505,
+      "wheelInertia": 1.1,
+      "staticCamberDeg": -3.0,
+      "staticToeDeg": 0.13,
+      "lateralComplianceSteerDeg": 0.03,
+      "maxBrakeTorque": 1400,
+      "suspension": {
+        "kind": "independent",
+        "springRate": 52540,
+        "antiRollStiffness": 2000,
+        "bumpDamping": 3500,
+        "reboundDamping": 4900,
+        "travelBump": 0.065,
+        "travelDroop": 0.07,
+        "bumpStopStiffness": 400000,
+        "unsprungMass": 31,
+        "rollCenterHeight": 0.085,
+        "kinematics": {
+          "rollCenterHeight": [
+            [-0.07, 0.105],
+            [0, 0],
+            [0.065, -0.0975]
+          ],
+          "camberDeg": [
+            [-0.07, 0.7],
+            [0, 0],
+            [0.065, -0.65]
+          ]
+        }
+      }
+    }
+  ],
+  "brakes": {
+    "handbrakeTorque": 1200
+  },
+  "steering": {
+    "ratio": 15.5,
+    "maxWheelAngleDeg": 31.354838709677423,
+    "ackermann": 0.8,
+    "casterDeg": 7,
+    "kingpinInclinationDeg": 9,
+    "mechanicalTrail": 0.015,
+    "scrubRadius": 0.012,
+    "steeringArm": 0.12,
+    "alignTorqueComplianceDeg": 2.0,
+    "powerAssist": 0.5,
+    "powerAssistOnset": 1.0,
+    "powerAssistOnCentre": 0.9,
+    "powerAssistAtSpeed": 0.5,
+    "powerAssistFadeStart": 4,
+    "powerAssistFadeEnd": 28,
+    "columnFriction": 0.3,
+    "columnDamping": 0.05,
+    "columnDampingAtSpeed": 0.42,
+    "columnDampingSpeed": 20
+  },
+  "aero": {
+    "frontalArea": 1.8,
+    "dragCoefficient": 0.354,
+    "liftCoefficientFront": 0.05,
+    "liftCoefficientRear": 0.05,
+    "dragHeightAboveCg": 0.08
+  },
+  "drivetrain": {
+    "powerUnit": {
+      "kind": "combustion",
+      "torqueCurve": [
+        [1000, 140],
+        [2000, 180],
+        [3000, 197],
+        [4000, 204.7],
+        [5000, 202],
+        [6000, 196],
+        [6500, 191],
+        [7000, 184.1],
+        [7500, 168]
+      ],
+      "idleRpm": 900,
+      "idleTorqueMax": 60,
+      "redlineRpm": 7500,
+      "inertia": 0.13,
+      "engineBrakingIdle": 14,
+      "engineBrakingRedline": 50
+    },
+    "transmission": {
+      "gears": [5.087, 2.991, 2.035, 1.594, 1.286, 1.0],
+      "reverse": 4.696,
+      "finalDrive": 2.866,
+      "mode": "manual",
+      "shiftTime": 0.06,
+      "clutchEngageTime": 0.05,
+      "clutchMaxTorque": 450,
+      "clutchBiteRpm": 2500,
+      "shiftHold": 0.3,
+      "shiftUpAt": 0.97,
+      "shiftDownAt": 0.5,
+      "inputInertia": 0.02,
+      "outputInertia": 0.03
+    },
+    "rear": {
+      "kind": "lsd",
+      "preload": 40,
+      "biasDrive": 2.0,
+      "biasCoast": 1.5
+    }
+  },
+  "assists": {
+    "abs": {
+      "enabled": true
+    },
+    "tractionControl": {
+      "enabled": false
+    },
+    "stabilityControl": {
+      "enabled": false
+    }
+  },
+  "tireHeat": {
+    "enabled": false
+  },
+  "tireContact": {
+    "fivePoints": true
+  }
+}

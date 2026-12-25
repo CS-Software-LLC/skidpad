@@ -31,6 +31,15 @@ import {
 } from "@skidpad/input";
 import { TelemetryRecorder } from "@skidpad/telemetry";
 import { preset, presetIds, surfaceId, surfaceTable, type PresetId } from "@skidpad/presets";
+import { TEST_CARS, TEST_CAR_IDS, type TestCarId } from "./cars/index.js";
+
+/** A car the sandbox can drive: a class preset or a test car (ADR-0049). */
+export type CarId = PresetId | TestCarId;
+export const carIds: readonly CarId[] = [...presetIds, ...TEST_CAR_IDS];
+export const isTestCar = (id: CarId): id is TestCarId =>
+  (TEST_CAR_IDS as readonly string[]).includes(id);
+/** The class model a car is drawn with: a test car borrows the closest preset's. */
+const MODEL_OF: Record<TestCarId, PresetId> = { cupRoadster: "sportsRwd" };
 import { createChassisBody, RapierVehicle } from "@skidpad/rapier";
 import type RAPIER from "@dimforge/rapier3d-compat";
 import { GhostPlayer, GhostRecorder, ghostQuaternion, type GhostPose } from "@skidpad/replay";
@@ -222,6 +231,9 @@ export class Sim {
   inputSource: "touch" | "wheel" | "gamepad" | "keyboard" = "keyboard";
   /** Synthesised engine and tire-slip sound; off until the user enables it. */
   readonly audio = new SandboxAudio();
+  /** The car being driven. */
+  carId: CarId = "hatchbackFwd";
+  /** The class model the car is drawn with (the preset itself, or a test car's stand-in). */
   presetId: PresetId = "hatchbackFwd";
   hostKind: HostKind = "builtin";
   /** Surface id (index into the preset surface table) of the ground the car drives on. */
@@ -320,7 +332,7 @@ export class Sim {
     this.recorder = new TelemetryRecorder({ channels: this.sp.telemetryLayout, capacity: 60 * 60 });
     this.world = this.sp.createWorld(1);
     this.world.setSurfaces(surfaceTable({ texture: this.roadTexture }));
-    this.setPreset(this.presetId);
+    this.setPreset(this.carId);
     this.detach = this.keyboard.attach(globalThis.window);
   }
 
@@ -343,12 +355,12 @@ export class Sim {
   }
 
   /**
-   * A preset as the sandbox runs it. Presets leave `assists` at the core
+   * A preset or test car as the sandbox runs it. Presets leave `assists` at the core
    * defaults; the block is filled in so the panels can toggle each one, and
    * the steering limit is set.
    */
-  presetDefinition(id: PresetId): VehicleDefinition {
-    const def = this.sp.completeDefinition(preset(id));
+  presetDefinition(id: CarId): VehicleDefinition {
+    const def = this.sp.completeDefinition(isTestCar(id) ? TEST_CARS[id] : preset(id));
     const defaults = this.sp.defaultDefinition().assists;
     const given = (def as { assists?: Partial<typeof defaults> }).assists ?? {};
     def.assists = {
@@ -364,8 +376,9 @@ export class Sim {
     return def;
   }
 
-  setPreset(id: PresetId): void {
-    this.presetId = id;
+  setPreset(id: CarId): void {
+    this.carId = id;
+    this.presetId = isTestCar(id) ? MODEL_OF[id] : id;
     this.definition = this.presetDefinition(id);
     this.syncSteeringLock();
     if (this.world.vehicleCount === 0) {
@@ -507,7 +520,7 @@ export class Sim {
 
   /** The key a preset's best lap is stored under. */
   private get bestKey(): string {
-    return `${this.geometry.description.name}.${this.presetId}`;
+    return `${this.geometry.description.name}.${this.carId}`;
   }
 
   private async loadBest(): Promise<void> {
@@ -613,7 +626,7 @@ export class Sim {
     }
     if (r.completed?.valid && timer.state.best === r.completed) {
       const ghost = rec.finish();
-      ghost.meta = { preset: this.presetId, time: r.completed.time };
+      ghost.meta = { preset: this.carId, time: r.completed.time };
       this.ghostPlayer = new GhostPlayer(ghost);
       void saveBest(this.bestKey, r.completed, ghost);
       this.onBestChanged?.();
