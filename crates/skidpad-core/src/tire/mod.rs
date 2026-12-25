@@ -5,6 +5,7 @@
 //! positive when the contact patch moves toward +y and gives *negative* `fy`.
 //! Aligning moment is positive about +z.
 
+pub mod envelope;
 pub mod feel;
 pub mod magic_formula;
 pub mod thermal;

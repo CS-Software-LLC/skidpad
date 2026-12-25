@@ -35,8 +35,12 @@ use crate::drivetrain::{Drivetrain, WheelDyn};
 use crate::geom::{Quat, Vec3};
 use crate::input::VehicleInput;
 use crate::snapshot::Snapshottable;
-use crate::surface::{SurfaceTable, Texture};
+use crate::surface::{Surface, SurfaceTable, Texture};
 use crate::telemetry as t;
+use crate::tire::envelope::{
+    TireEnvelope, TireEnvelopeInput, TireEnvelopeResult, TirePoint, TirePointHit, TIRE_POINT_ASIDE,
+    TIRE_POINT_COUNT, TIRE_POINT_EXTRA_REACH, TIRE_POINT_REACH,
+};
 use crate::tire::thermal::{
     self, TireThermalEffects, TireThermalFlows, TireThermalInput, TireThermalState,
 };
@@ -342,6 +346,12 @@ pub struct WheelState {
     /// How much the air cools this tire, from its speed when last
     /// refreshed (ADR-0044); 0 until the first substep.
     pub air_factor: f64,
+    /// The round tire on the five road checks this substep (ADR-0045);
+    /// unchanged ground with one check.
+    pub envelope: TireEnvelopeResult,
+    /// Push from an edge being rolled over, along the wheel's heading, N
+    /// (ADR-0045). Zero with one check.
+    pub edge_force: f64,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -430,6 +440,15 @@ pub struct FourWheelVehicle {
     /// gravity, so the slope is ignored in external mode. Not part of the
     /// definition or the snapshot.
     pub ground_slope: [f64; 2],
+    /// Each tire's five road checks (ADR-0045): this host step's hits and
+    /// the remembered ground. Not in the snapshot; a restore forgets it.
+    pub envelopes: [TireEnvelope; WHEEL_COUNT],
+    /// Whether this host step's contacts came as five per tire and the
+    /// definition asks for them (ADR-0045).
+    pub five_points_live: bool,
+    /// Surface ids under each tire's left, middle and right strips this
+    /// host step (ADR-0045); all the contact's with one check.
+    pub strip_surfaces: [[u32; 3]; WHEEL_COUNT],
 }
 
 impl FourWheelVehicle {
@@ -467,6 +486,9 @@ impl FourWheelVehicle {
             twist_primed: false,
             builtin_surface_ids: [0; WHEEL_COUNT],
             ground_slope: [0.0, 0.0],
+            envelopes: [TireEnvelope::default(); WHEEL_COUNT],
+            five_points_live: false,
+            strip_surfaces: [[0; 3]; WHEEL_COUNT],
         };
         v.compute_geometry();
         v.reset(0.0, 0.0, 0.0);
@@ -601,6 +623,8 @@ impl FourWheelVehicle {
         self.kingpin_prev = 0.0;
         self.twist_primed = false;
         self.assist_telemetry = AssistTelemetry::default();
+        self.envelopes = [TireEnvelope::default(); WHEEL_COUNT];
+        self.five_points_live = false;
         for (i, w) in self.wheels.iter_mut().enumerate() {
             let g = self.geometry[i];
             let thermal_start = thermal::start(&self.def.axles[i / 2].thermal, &self.def.tire_heat);
@@ -674,6 +698,65 @@ impl FourWheelVehicle {
     #[inline]
     pub fn yaw_rate(&self) -> f64 {
         self.omega.z
+    }
+
+    /// One of a tire's five road-check rays (ADR-0045) in the body frame:
+    /// `(origin, direction, length)`. The centre ray is the wheel's own;
+    /// the others follow the wheel's steer angle, so ask for them each
+    /// host step.
+    pub fn contact_ray(&self, i: usize, point: TirePoint) -> (Vec3, Vec3, f64) {
+        let g = &self.geometry[i];
+        let (ahead, left) = match point {
+            TirePoint::Centre => return (g.ray_origin, g.ray_direction, g.ray_length),
+            TirePoint::Ahead => (TIRE_POINT_REACH * g.radius, 0.0),
+            TirePoint::Behind => (-TIRE_POINT_REACH * g.radius, 0.0),
+            TirePoint::Left => (0.0, TIRE_POINT_ASIDE * self.def.axles[i / 2].tire_width),
+            TirePoint::Right => (0.0, -TIRE_POINT_ASIDE * self.def.axles[i / 2].tire_width),
+        };
+        let (sd, cd) = (m::sin(self.wheels[i].steer), m::cos(self.wheels[i].steer));
+        let origin = g.ray_origin + Vec3::new(ahead * cd - left * sd, ahead * sd + left * cd, 0.0);
+        let length = g.ray_length + TIRE_POINT_EXTRA_REACH * (m::abs(ahead) + m::abs(left));
+        (origin, g.ray_direction, length)
+    }
+
+    /// This host step's five contacts per tire, indexed by [`TirePoint`]
+    /// (ADR-0045). Sets each wheel's reference contact, its strips'
+    /// surfaces and the remembered ground. Without `tireContact.fivePoints`
+    /// only the centre contact is used, as with one check.
+    pub fn set_contact_points(&mut self, sets: &[[WheelContact; TIRE_POINT_COUNT]; WHEEL_COUNT]) {
+        self.five_points_live = self.def.tire_contact.five_points;
+        let leading = if self.vel_body().x < 0.0 {
+            TirePoint::Behind
+        } else {
+            TirePoint::Ahead
+        };
+        for (i, set) in sets.iter().enumerate() {
+            self.contacts[i] = set[0];
+            if !self.five_points_live {
+                self.strip_surfaces[i] = [set[0].surface_id; 3];
+                continue;
+            }
+            let hits = set.map(|c| TirePointHit {
+                hit: c.hit,
+                moving: c.surface_velocity.length() > 0.0,
+                point: c.point,
+                normal: c.normal,
+            });
+            self.envelopes[i].update(&hits, leading, self.geometry[i].radius);
+            if let Some(r) = self.envelopes[i].reference() {
+                self.contacts[i] = set[r];
+            }
+            let mid = self.contacts[i].surface_id;
+            let side = |p: TirePoint| {
+                let c = set[p as usize];
+                if c.hit {
+                    c.surface_id
+                } else {
+                    mid
+                }
+            };
+            self.strip_surfaces[i] = [side(TirePoint::Left), mid, side(TirePoint::Right)];
+        }
     }
 
     /// Hand the proxy the host body's state at the start of a host step and
@@ -845,12 +928,45 @@ impl FourWheelVehicle {
             // inclination do; the spring sees it as compression. It follows
             // the steering angle only: static toe is set at ride height.
             let jack = g.side * steer * self.def.steering.jacking_rate;
+            // Five road checks (ADR-0045): the round tire on the ground
+            // around the hub, as one height, slope and side shift. On any
+            // single plane it is unchanged, so all below is as with one ray.
+            w.envelope = TireEnvelopeResult::default();
+            let mut env_forward = Vec3::ZERO;
+            let mut env_left = Vec3::ZERO;
+            let mut on_ray = matches!(hit_t, Some(tt) if tt >= 0.0 && tt <= g.ray_length);
+            if let (true, Some(tt)) = (self.five_points_live, hit_t) {
+                let (sd, cd) = (m::sin(w.steer), m::cos(w.steer));
+                let heading = orient.rotate(Vec3::new(cd, sd, 0.0));
+                env_forward = (heading - c.normal * heading.dot(c.normal)).normalized();
+                env_left = c.normal.cross(env_forward);
+                let s = &self.def.axles[i / 2].suspension;
+                // Without a wheel mass the tire is rigid here; the strips
+                // then share the load as at the static deflection.
+                let deflection = if g.unsprung_mass > 0.0 {
+                    g.ray_length - s.travel_droop - tt + jack - w.hub_travel
+                } else {
+                    g.static_load / m::max(g.tire_rate, 1.0)
+                };
+                w.envelope = self.envelopes[i].evaluate(&TireEnvelopeInput {
+                    base: origin + down * tt,
+                    normal: c.normal,
+                    incidence: -dn,
+                    forward: env_forward,
+                    left: env_left,
+                    radius: g.radius,
+                    width: self.def.axles[i / 2].tire_width,
+                    deflection,
+                });
+                on_ray = tt >= 0.0 && tt - w.envelope.rise <= g.ray_length;
+            }
+            let env = w.envelope;
             match hit_t {
                 // A ray is a finite forward segment, not an infinite line.
                 // Behind-origin hits during rollover otherwise acquire an
                 // unbounded lever arm as the strut becomes parallel to the
                 // plane (ADR-0024).
-                Some(tt) if tt >= 0.0 && tt <= g.ray_length && g.unsprung_mass > 0.0 => {
+                Some(tt) if on_ray && g.unsprung_mass > 0.0 => {
                     // A wheel with its own mass (ADR-0028): the ray hit
                     // sets how far the tire is pressed in, the wheel's own
                     // state the suspension travel.
@@ -869,6 +985,12 @@ impl FourWheelVehicle {
                     w.tire_deflection_rate = ground_rate - w.hub_rate;
                     w.contact_point = origin + down * tt;
                     w.hub = origin + down * (s.travel_bump - w.hub_travel);
+                    if env.changed {
+                        w.tire_deflection = env.deflection - g.tire_static_deflection;
+                        w.tire_deflection_rate = env.active * (ground_rate - w.hub_rate)
+                            + env.climb * (v_origin - c.surface_velocity).dot(env_forward);
+                        w.contact_point = w.contact_point - down * env.rise + env_left * env.shift;
+                    }
                 }
                 _ if g.unsprung_mass > 0.0 => {
                     w.in_contact = false;
@@ -880,7 +1002,7 @@ impl FourWheelVehicle {
                     w.hub = origin + down * (s.travel_bump - w.hub_travel);
                     w.contact_point = w.hub + down * g.radius;
                 }
-                Some(tt) if tt >= 0.0 && tt <= g.ray_length => {
+                Some(tt) if on_ray => {
                     w.in_contact = true;
                     // At the static position the hit is one bump travel plus
                     // one radius down the ray; shorter hits are compression.
@@ -893,6 +1015,14 @@ impl FourWheelVehicle {
                     }
                     w.contact_point = origin + down * tt;
                     w.hub = origin + down * (tt - g.radius);
+                    if env.changed {
+                        let rise = env.deflection - g.static_load / m::max(g.tire_rate, 1.0);
+                        w.travel += rise;
+                        w.travel_rate +=
+                            env.climb * (v_origin - c.surface_velocity).dot(env_forward);
+                        w.contact_point = w.contact_point - down * rise + env_left * env.shift;
+                        w.hub = w.hub - down * rise;
+                    }
                 }
                 _ => {
                     w.in_contact = false;
@@ -1101,7 +1231,23 @@ impl FourWheelVehicle {
             let floor = tire.low_speed_floor();
             let (sigma_x, _) = tire.relaxation_lengths();
             let c = self.contacts[i];
-            let surface = surfaces.get(c.surface_id);
+            // The surface under each strip, by the load it carries
+            // (ADR-0045).
+            let blended;
+            let surface = if self.five_points_live {
+                let ids = self.strip_surfaces[i];
+                blended = Surface::blend(
+                    [
+                        surfaces.get(ids[0]),
+                        surfaces.get(ids[1]),
+                        surfaces.get(ids[2]),
+                    ],
+                    self.wheels[i].envelope.share,
+                );
+                &blended
+            } else {
+                surfaces.get(c.surface_id)
+            };
             let w = &mut self.wheels[i];
             w.surface_id = c.surface_id;
             w.surface_grip = surface.grip;
@@ -1351,6 +1497,19 @@ impl FourWheelVehicle {
                 w.texture_fx = -w.load * slope;
                 f_tire = f_tire + fwd * w.texture_fx;
             }
+            // Rolling over an edge (ADR-0045): the tire pushes from the edge
+            // toward the hub, so the vertical force comes with a horizontal
+            // one, Fx = −Fz × slope, which does the same work as the lift.
+            w.edge_force = 0.0;
+            if w.in_contact && w.envelope.slope != 0.0 {
+                let fz = if g.unsprung_mass > 0.0 {
+                    w.tire_force
+                } else {
+                    w.load
+                };
+                w.edge_force = -fz * w.envelope.slope;
+                f_tire = f_tire + fwd * w.edge_force;
+            }
             // Lateral force of the axle in the body frame, for the roll
             // centre of the next substep.
             let f_body = orient.inverse_rotate(f_tire);
@@ -1568,9 +1727,9 @@ impl FourWheelVehicle {
                 // lever about the kingpin is the scrub radius plus the
                 // axis's inboard lean over one wheel radius; it counts with
                 // the scrub-radius share.
-                if w.texture_fx != 0.0 {
+                if w.texture_fx != 0.0 || w.edge_force != 0.0 {
                     let lever = st.scrub_radius + g.radius * self.derived.kpi_tan;
-                    let kick = -g.side * lever * w.texture_fx;
+                    let kick = -g.side * lever * (w.texture_fx + w.edge_force);
                     kingpin += kick;
                     parts[2] += kick;
                 }
@@ -2091,6 +2250,9 @@ impl Snapshottable for FourWheelVehicle {
     }
 
     fn read_state(&mut self, v: &[f64]) {
+        // The remembered ground is the host's world, not the car's state
+        // (ADR-0045): a restore starts it afresh.
+        self.envelopes = [TireEnvelope::default(); WHEEL_COUNT];
         self.time = v[0];
         self.pos = Vec3::new(v[1], v[2], v[3]);
         self.orient = Quat::new(v[4], v[5], v[6], v[7]);

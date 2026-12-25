@@ -9,6 +9,7 @@ use crate::input::VehicleInput;
 use crate::snapshot::{SnapshotError, Snapshottable};
 use crate::surface::{Surface, SurfaceTable};
 use crate::telemetry;
+use crate::tire::envelope::{TIRE_POINTS, TIRE_POINT_COUNT};
 use crate::vehicle::{HostMode, VehicleModel, WheelContact, WHEEL_COUNT};
 use skidpad_math as m;
 
@@ -22,7 +23,16 @@ pub const HOST_IN_BODY_LEN: usize = 13;
 /// Per-wheel contact record inside the host-sync input:
 /// `[hit, point xyz, normal xyz, surface velocity xyz, surface id]`.
 pub const HOST_CONTACT_STRIDE: usize = 11;
-pub const HOST_IN_STRIDE: usize = HOST_IN_BODY_LEN + WHEEL_COUNT * HOST_CONTACT_STRIDE;
+/// Where the five road checks' block starts (ADR-0045): one flag, 1 when
+/// the host cast every tire's other four rays this step, then
+/// [`HOST_CONTACT_STRIDE`] values for each wheel's ahead, behind, left and
+/// right point in turn. The core clears the flag once it has read the
+/// block, so a host that stops casting them falls back to one check.
+pub const HOST_POINTS_OFFSET: usize = HOST_IN_BODY_LEN + WHEEL_COUNT * HOST_CONTACT_STRIDE;
+/// Extra points per wheel in that block.
+pub const HOST_EXTRA_POINTS: usize = TIRE_POINT_COUNT - 1;
+pub const HOST_IN_STRIDE: usize =
+    HOST_POINTS_OFFSET + 1 + WHEEL_COUNT * HOST_EXTRA_POINTS * HOST_CONTACT_STRIDE;
 /// Host-sync output record, one per vehicle: `[impulse xyz, angular impulse
 /// xyz]` (world frame, over the last host step) followed by
 /// `[hub xyz, contact xyz]` per wheel in world coordinates.
@@ -445,6 +455,36 @@ impl World {
         Ok(need)
     }
 
+    /// The five road-check rays of every wheel (ADR-0045), body frame:
+    /// `WHEEL_COUNT × TIRE_POINT_COUNT × WHEEL_RAY_STRIDE` values, wheel by
+    /// wheel in [`crate::tire::envelope::TirePoint`] order. They follow the
+    /// steer angle, so a host casts them afresh each step.
+    pub fn contact_rays(&self, i: usize, out: &mut [f64]) -> Result<usize, WorldError> {
+        let v = self.vehicles.get(i).ok_or(WorldError::NoSuchVehicle(i))?;
+        let four = v.model.as_four_wheel().ok_or(WorldError::WrongModel(i))?;
+        let need = WHEEL_COUNT * TIRE_POINT_COUNT * WHEEL_RAY_STRIDE;
+        if out.len() < need {
+            return Ok(need);
+        }
+        for w in 0..WHEEL_COUNT {
+            for (p, point) in TIRE_POINTS.iter().enumerate() {
+                let (origin, dir, length) = four.contact_ray(w, *point);
+                let o = (w * TIRE_POINT_COUNT + p) * WHEEL_RAY_STRIDE;
+                out[o..o + WHEEL_RAY_STRIDE].copy_from_slice(&[
+                    origin.x,
+                    origin.y,
+                    origin.z,
+                    dir.x,
+                    dir.y,
+                    dir.z,
+                    length,
+                    four.geometry()[w].radius,
+                ]);
+            }
+        }
+        Ok(need)
+    }
+
     /// Advance every vehicle by one host step of `dt` seconds.
     // Kept out of line so `step_many` and the WASM exports share one copy
     // of the whole substep pipeline (the WASM size budget).
@@ -467,7 +507,7 @@ impl World {
                 continue;
             }
             if external {
-                let rec = &self.host_in[i * HOST_IN_STRIDE..(i + 1) * HOST_IN_STRIDE];
+                let rec = &mut self.host_in[i * HOST_IN_STRIDE..(i + 1) * HOST_IN_STRIDE];
                 if let Some(f) = v.model.as_four_wheel_mut() {
                     read_host_in(f, rec);
                 }
@@ -857,32 +897,49 @@ fn first_bad_channel(rec: &[f64]) -> Option<usize> {
         .or_else(|| past_limits(rec))
 }
 
-fn read_host_in(f: &mut crate::vehicle::FourWheelVehicle, rec: &[f64]) {
+fn read_contact(rec: &[f64], o: usize) -> WheelContact {
+    let normal = Vec3::new(rec[o + 4], rec[o + 5], rec[o + 6]).normalized();
+    let point = Vec3::new(rec[o + 1], rec[o + 2], rec[o + 3]);
+    let surface_velocity = Vec3::new(rec[o + 7], rec[o + 8], rec[o + 9]);
+    let hit =
+        rec[o] > 0.5 && normal.length() > 0.5 && point.is_finite() && surface_velocity.is_finite();
+    if hit {
+        WheelContact {
+            hit: true,
+            point,
+            normal,
+            surface_velocity,
+            surface_id: m::max(rec[o + 10], 0.0) as u32,
+        }
+    } else {
+        WheelContact::none()
+    }
+}
+
+fn read_host_in(f: &mut crate::vehicle::FourWheelVehicle, rec: &mut [f64]) {
     let pos = Vec3::new(rec[0], rec[1], rec[2]);
     let orient = Quat::new(rec[3], rec[4], rec[5], rec[6]);
     let vel = Vec3::new(rec[7], rec[8], rec[9]);
     let angvel = Vec3::new(rec[10], rec[11], rec[12]);
     f.begin_host_step(pos, orient, vel, angvel);
-    for w in 0..WHEEL_COUNT {
-        let o = HOST_IN_BODY_LEN + w * HOST_CONTACT_STRIDE;
-        let normal = Vec3::new(rec[o + 4], rec[o + 5], rec[o + 6]).normalized();
-        let point = Vec3::new(rec[o + 1], rec[o + 2], rec[o + 3]);
-        let surface_velocity = Vec3::new(rec[o + 7], rec[o + 8], rec[o + 9]);
-        let hit = rec[o] > 0.5
-            && normal.length() > 0.5
-            && point.is_finite()
-            && surface_velocity.is_finite();
-        f.contacts[w] = if hit {
-            WheelContact {
-                hit: true,
-                point,
-                normal,
-                surface_velocity,
-                surface_id: m::max(rec[o + 10], 0.0) as u32,
+    if rec[HOST_POINTS_OFFSET] > 0.5 {
+        // Five road checks per tire (ADR-0045).
+        rec[HOST_POINTS_OFFSET] = 0.0;
+        let mut sets = [[WheelContact::none(); TIRE_POINT_COUNT]; WHEEL_COUNT];
+        for (w, set) in sets.iter_mut().enumerate() {
+            set[0] = read_contact(rec, HOST_IN_BODY_LEN + w * HOST_CONTACT_STRIDE);
+            for (p, c) in set.iter_mut().enumerate().skip(1) {
+                let o =
+                    HOST_POINTS_OFFSET + 1 + (w * HOST_EXTRA_POINTS + p - 1) * HOST_CONTACT_STRIDE;
+                *c = read_contact(rec, o);
             }
-        } else {
-            WheelContact::none()
-        };
+        }
+        f.set_contact_points(&sets);
+    } else {
+        f.five_points_live = false;
+        for w in 0..WHEEL_COUNT {
+            f.contacts[w] = read_contact(rec, HOST_IN_BODY_LEN + w * HOST_CONTACT_STRIDE);
+        }
     }
 }
 

@@ -7,12 +7,16 @@ use crate::assists::AssistsDef;
 use crate::drivetrain::DrivetrainDef;
 use crate::geom::Vec3;
 use crate::kinematics::KinematicsDef;
+use crate::tire::envelope::TireContactDef;
 use crate::tire::thermal::{TireHeatDef, TireThermalParams};
 use crate::tire::TireModel;
 use skidpad_math as m;
 
 /// Current `formatVersion`.
 pub const FORMAT_VERSION: u32 = 1;
+
+/// Tread width an axle gets unless it sets one, m (ADR-0045).
+pub const DEFAULT_TIRE_WIDTH: f64 = 0.225;
 
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
@@ -33,6 +37,9 @@ pub struct VehicleDefinition {
     /// Tire temperature and pressure (ADR-0044), off by default. Four-wheel
     /// model only.
     pub tire_heat: TireHeatDef,
+    /// Road checks per tire (ADR-0045): one by default. Four-wheel model
+    /// under an external host only.
+    pub tire_contact: TireContactDef,
     pub aero: AeroDef,
     pub simulation: SimulationDef,
 }
@@ -49,6 +56,7 @@ impl Default for VehicleDefinition {
             drivetrain: DrivetrainDef::default(),
             assists: AssistsDef::default(),
             tire_heat: TireHeatDef::default(),
+            tire_contact: TireContactDef::default(),
             aero: AeroDef::default(),
             simulation: SimulationDef::default(),
         }
@@ -127,6 +135,10 @@ pub struct AxleDef {
     /// Track width of this axle, m, between the contact patches. Zero (the
     /// default) uses `chassis.trackWidth`. Four-wheel model only.
     pub track_width: f64,
+    /// Tread width of this axle's tires, m, 0.05 to 1. Default 0.225. Used
+    /// by the five road checks (ADR-0045): a wider tire reaches a ledge
+    /// beside it sooner and moves its load further across.
+    pub tire_width: f64,
     /// Independent suspension at each wheel of this axle. Four-wheel model
     /// only.
     pub suspension: SuspensionDef,
@@ -424,6 +436,7 @@ impl AxleDef {
             static_toe_deg: 0.0,
             lateral_compliance_steer_deg: 0.0,
             track_width: 0.0,
+            tire_width: DEFAULT_TIRE_WIDTH,
             suspension: SuspensionDef::front_default(),
             thermal: TireThermalParams::default(),
         }
@@ -440,6 +453,7 @@ impl AxleDef {
             static_toe_deg: 0.0,
             lateral_compliance_steer_deg: 0.0,
             track_width: 0.0,
+            tire_width: DEFAULT_TIRE_WIDTH,
             suspension: SuspensionDef::rear_default(),
             thermal: TireThermalParams::default(),
         }
@@ -748,6 +762,12 @@ impl VehicleDefinition {
                 e.push(format!(
                     "axles[{i}] ({name}).trackWidth must be zero (use chassis.trackWidth) or positive (got {})",
                     a.track_width
+                ));
+            }
+            if !(0.05..=1.0).contains(&a.tire_width) {
+                e.push(format!(
+                    "axles[{i}] ({name}).tireWidth must be between 0.05 and 1 m (got {})",
+                    a.tire_width
                 ));
             }
             if !a.static_toe_deg.is_finite() || m::abs(a.static_toe_deg) > MAX_STATIC_TOE_DEG {
