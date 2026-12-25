@@ -209,7 +209,8 @@ been driven again:
 
 The web has no standard force-feedback channel. The Gamepad API only
 vibrates, so `GamepadRumbleSink` maps torque magnitude to the strong motor
-as a fallback. Real force feedback goes through **WebHID**, which Chromium
+as a fallback; the sandbox turns it on by itself while a gamepad drives. (On a
+Mac, Xbox controllers rumble over Bluetooth only: macOS drops it over USB.) Real force feedback goes through **WebHID**, which Chromium
 (Chrome, Edge, Opera, Brave) exposes and Firefox and Safari do not. A page
 asks for the device with `requestDevice()` from a click, the browser shows a
 chooser, and from then on the page can send the wheel its own reports.

@@ -9,7 +9,6 @@ import {
   AxisCalibrator,
   AxisFinder,
   DIRECT_DRIVE_SCALER,
-  GamepadRumbleSink,
   LogitechWebHidSink,
   builtinProfiles,
   saveProfiles,
@@ -120,7 +119,7 @@ export function WheelPanel({
   useEffect(() => {
     const id = setInterval(() => {
       const w = sim.wheel.status;
-      const s = sim.ffbSink;
+      const s = sim.output;
       setStatus({
         source: sim.inputSource,
         profile: w.profile?.name ?? "none matched",
@@ -346,19 +345,6 @@ export function WheelPanel({
     }
   };
 
-  const rumble = () => {
-    const s = new GamepadRumbleSink(() => {
-      const pads = navigator.getGamepads?.() ?? [];
-      for (const p of pads) {
-        const act = (p as { vibrationActuator?: unknown } | null)?.vibrationActuator;
-        if (act) return act as never;
-      }
-      return undefined;
-    });
-    sim.ffbSink = s;
-    setMessage("Rumble fallback: torque magnitude on the strong motor.");
-  };
-
   const disconnect = async () => {
     await sink.current?.disconnect();
     await sim.ffbSink?.stop();
@@ -418,7 +404,6 @@ export function WheelPanel({
               <option value="recreate">update: recreate effect</option>
             </select>
             <button onClick={connect}>Connect wheel</button>
-            <button onClick={rumble}>Use gamepad rumble</button>
             <button onClick={() => void sink.current?.pulse()} disabled={!sink.current}>
               Test pulse
             </button>
@@ -527,7 +512,7 @@ export function WheelPanel({
               </span>
             )}
           </div>
-          {sim.ffbSink?.scaler && (
+          {sim.output?.scaler && (
             <div className="row">
               <FfbGraph trace={sim.ffbTrace} />
             </div>

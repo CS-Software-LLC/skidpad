@@ -13,6 +13,7 @@ import {
 } from "./sim.js";
 import { ClipRecorder, download } from "./record.js";
 import { WheelPanel } from "./WheelPanel.js";
+import { connectedPadIds, needsBluetoothForRumble } from "./rumbleNote.js";
 import { TuningPanel } from "./TuningPanel.js";
 
 interface WheelHud {
@@ -56,6 +57,7 @@ const SOUND_KEY = "skidpad.sandbox.sound";
 const VOLUME_KEY = "skidpad.sandbox.volume";
 const PAD_STEER_TIME_KEY = "skidpad.sandbox.padSteerTime";
 const PAD_SPEED_HALF_KEY = "skidpad.sandbox.padSpeedHalf";
+const PAD_RUMBLE_KEY = "skidpad.sandbox.padRumble";
 const COCKPIT_FOV_KEY = "skidpad.sandbox.cockpitFov";
 
 function readStoredVolume(): number {
@@ -99,6 +101,7 @@ export function App() {
   const [volume, setVolume] = useState(() => readStoredVolume());
   const [padSteerTime, setPadSteerTime] = useState(() => readStoredPadSteerTime());
   const [padSpeedHalf, setPadSpeedHalf] = useState(() => readStoredPadSpeedHalf());
+  const [padRumble, setPadRumble] = useState(() => localStorage.getItem(PAD_RUMBLE_KEY) !== "off");
   const [surface, setSurface] = useState<SurfaceId>("asphaltDry");
   const [roadTexture, setRoadTexture] = useState(true);
   // Counts definition changes (preset switches, tuning edits) so the parts
@@ -176,6 +179,11 @@ export function App() {
     if (sim) sim.gamepad.steerSpeedHalf = padSpeedHalf / 3.6;
     localStorage.setItem(PAD_SPEED_HALF_KEY, String(padSpeedHalf));
   }, [sim, padSpeedHalf]);
+
+  useEffect(() => {
+    if (sim) sim.rumble = padRumble;
+    localStorage.setItem(PAD_RUMBLE_KEY, padRumble ? "on" : "off");
+  }, [sim, padRumble]);
 
   useEffect(() => {
     localStorage.setItem(COCKPIT_FOV_KEY, String(cockpitFov));
@@ -415,6 +423,15 @@ export function App() {
             />
             {padSpeedHalf} km/h
           </label>
+          <label title="Rumble the gamepad with the steering torque while you drive with it and no wheel is connected">
+            <input
+              type="checkbox"
+              checked={padRumble}
+              onChange={(e) => setPadRumble(e.target.checked)}
+            />
+            Pad rumble
+          </label>
+          {padRumble && <RumbleNote />}
           <button
             onClick={async () => {
               if (!canvasRef.current) return;
@@ -444,6 +461,27 @@ export function App() {
       </div>
       <Graph recorder={sim.recorder} />
     </>
+  );
+}
+
+/** Tells a Mac user with an Xbox pad why a cable gives no rumble. */
+function RumbleNote() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const check = () => setShow(needsBluetoothForRumble(navigator.platform, connectedPadIds()));
+    check();
+    window.addEventListener("gamepadconnected", check);
+    window.addEventListener("gamepaddisconnected", check);
+    return () => {
+      window.removeEventListener("gamepadconnected", check);
+      window.removeEventListener("gamepaddisconnected", check);
+    };
+  }, []);
+  if (!show) return null;
+  return (
+    <span className="note">
+      On a Mac, Xbox controllers rumble over Bluetooth only, not over USB.
+    </span>
   );
 }
 
