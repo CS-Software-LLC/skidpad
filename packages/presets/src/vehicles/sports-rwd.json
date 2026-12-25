@@ -51,6 +51,7 @@
         "verticalDamping": 600
       },
       "wheelInertia": 1.8,
+      "tireWidth": 0.255,
       "driven": false,
       "steered": true,
       "maxBrakeTorque": 4200,
@@ -100,6 +101,7 @@
         "verticalDamping": 600
       },
       "wheelInertia": 2.6,
+      "tireWidth": 0.275,
       "driven": true,
       "steered": false,
       "maxBrakeTorque": 2600,
@@ -155,6 +157,9 @@
   },
   "brakes": {
     "handbrakeTorque": 1500
+  },
+  "tireContact": {
+    "fivePoints": true
   },
   "tireHeat": {
     "enabled": true

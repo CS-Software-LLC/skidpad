@@ -18,6 +18,11 @@ skidpad-math = { path = "../skidpad-math" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 
+[features]
+# The validation scenarios (ADR-0046): about 35 KB gzipped that a game never
+# runs, so the shipped core leaves them out and a second build has them.
+validation = []
+
 [lints.clippy]
 disallowed_methods = "deny"
 disallowed_types = "deny"

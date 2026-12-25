@@ -12,6 +12,7 @@ import {
   smoothWave,
 } from "../src/index.js";
 import { init as initCompat } from "../src/compat.js";
+import { init as initValidation } from "../src/validation.js";
 
 const pinnedHash = readFileSync(
   fileURLToPath(new URL("../../../crates/skidpad-math/selftest.hash", import.meta.url)),
@@ -273,6 +274,31 @@ describe("tire", () => {
 });
 
 describe("scenarios", () => {
+  // Only the validation build runs them (ADR-0046).
+  let sp: Skidpad;
+  beforeAll(async () => {
+    sp = await initValidation();
+  });
+
+  it("the main entry's core says where the scenarios are", async () => {
+    const lean = await init();
+    expect(() => lean.runScenario({ scenario: "straightLine", definition: {} })).toThrow(
+      /@skidpad\/core\/validation/,
+    );
+  });
+
+  it("both builds simulate the same", async () => {
+    const lean = await init();
+    const run = (core: Skidpad) => {
+      const world = core.createWorld(1);
+      const car = world.addVehicle({});
+      world.setInput(car, { throttle: 1, steer: 0.2, gear: 1 });
+      for (let k = 0; k < 120; k++) world.step(1 / 60);
+      return world.read(car, "PosX") + world.read(car, "PosY") * 1e3;
+    };
+    expect(run(lean)).toBe(run(sp));
+  });
+
   it("runs the understeer gradient scenario", () => {
     const r = sp.runScenario({
       scenario: "understeerGradient",

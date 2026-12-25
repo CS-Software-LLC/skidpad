@@ -48,6 +48,7 @@
  * ```
  */
 import type {
+  WheelContact,
   ChassisDefinition,
   HostImpulse,
   PartialVehicleDefinition,
@@ -164,6 +165,13 @@ export interface RapierVehicleOptions<C extends RapierColliderLike = RapierColli
    * platforms. Default true.
    */
   surfaceVelocity?: boolean;
+  /**
+   * Cast five rays per tire, so kerbs, steps and ledges are met where a
+   * round tire meets them (ADR-0045). The core uses them only when the
+   * definition's `tireContact.fivePoints` is on, so turn this off for such
+   * cars to cast a quarter of the rays. Default true.
+   */
+  fivePoints?: boolean;
 }
 
 export interface ChassisBodyOptions {
@@ -340,6 +348,10 @@ export class RapierVehicle<
   private readonly rays: WheelRay[];
   private readonly ray: RapierRayLike;
   private readonly surfaceVelocity: boolean;
+  private readonly fivePoints: boolean;
+  private readonly pointRays = new Float64Array(160);
+  private readonly o3: [number, number, number] = [0, 0, 0];
+  private readonly d3: [number, number, number] = [0, 0, 0];
   private readonly filterGroups: number | undefined;
   private readonly filterPredicate: ((collider: C) => boolean) | undefined;
   private readonly surfaceId: ((collider: C) => number) | undefined;
@@ -368,6 +380,7 @@ export class RapierVehicle<
   ) {
     this.frame = new Frame(options.up ?? "y");
     this.surfaceVelocity = options.surfaceVelocity ?? true;
+    this.fivePoints = options.fivePoints ?? true;
     this.filterGroups = options.filterGroups;
     this.filterPredicate = options.filterPredicate;
     this.surfaceId = options.surfaceId;
@@ -417,71 +430,102 @@ export class RapierVehicle<
       ang[2],
     );
 
-    for (let w = 0; w < this.rays.length; w++) {
-      const ray = this.rays[w]!;
-      // Ray origin and direction in the core's world frame, then the scene's.
-      const o = rotate(q, ray.origin, this.v3);
-      o[0] += pos[0];
-      o[1] += pos[1];
-      o[2] += pos[2];
-      const d = rotate(q, ray.direction, this.v1);
-      const os = f.vecToScene(o, this.v2);
-      this.ray.origin.x = os[0];
-      this.ray.origin.y = os[1];
-      this.ray.origin.z = os[2];
-      const ds = f.vecToScene(d, this.v3);
-      this.ray.dir.x = ds[0];
-      this.ray.dir.y = ds[1];
-      this.ray.dir.z = ds[2];
-      const hit = this.scene.castRayAndGetNormal(
-        this.ray as never,
-        ray.length,
-        true,
-        undefined,
-        this.filterGroups,
-        undefined,
-        this.body,
-        this.filterPredicate,
-      );
-      if (!hit) {
-        this.world.clearWheelContact(this.vehicle, w);
-        continue;
-      }
-      const toi = hit.timeOfImpact;
-      const c = this.contact;
-      // Hit point and normal back in the core frame.
-      const ps: Vec3 = [os[0] + ds[0] * toi, os[1] + ds[1] * toi, os[2] + ds[2] * toi];
-      f.vecToCore(ps, c.point);
-      f.vecToCore([hit.normal.x, hit.normal.y, hit.normal.z], c.normal);
-      // Rapier reports the surface normal; make sure it faces the ray.
-      if (c.normal[0] * d[0] + c.normal[1] * d[1] + c.normal[2] * d[2] > 0) {
-        c.normal[0] = -c.normal[0];
-        c.normal[1] = -c.normal[1];
-        c.normal[2] = -c.normal[2];
-      }
-      c.surfaceVelocity[0] = 0;
-      c.surfaceVelocity[1] = 0;
-      c.surfaceVelocity[2] = 0;
-      if (this.surfaceVelocity) {
-        const parent = hit.collider.parent();
-        if (parent && !parent.isFixed()) {
-          const pv = parent.linvel();
-          const pw = parent.angvel();
-          const pt = parent.translation();
-          const rx = ps[0] - pt.x;
-          const ry = ps[1] - pt.y;
-          const rz = ps[2] - pt.z;
-          const sv: Vec3 = [
-            pv.x + (pw.y * rz - pw.z * ry),
-            pv.y + (pw.z * rx - pw.x * rz),
-            pv.z + (pw.x * ry - pw.y * rx),
-          ];
-          f.vecToCore(sv, c.surfaceVelocity);
+    if (this.fivePoints) {
+      // Five road checks per tire (ADR-0045), from the pose at the start
+      // of the step; they follow the steer angle, so they are read afresh.
+      const r = this.world.contactRays(this.vehicle, this.pointRays);
+      for (let w = 0; w < 4; w++) {
+        for (let p = 0; p < 5; p++) {
+          const o = (w * 5 + p) * 8;
+          this.o3[0] = r[o]!;
+          this.o3[1] = r[o + 1]!;
+          this.o3[2] = r[o + 2]!;
+          this.d3[0] = r[o + 3]!;
+          this.d3[1] = r[o + 4]!;
+          this.d3[2] = r[o + 5]!;
+          const c = this.cast(this.o3, this.d3, r[o + 6]!, pos, q);
+          this.world.writeWheelContactPoint(this.vehicle, w, p, c);
         }
       }
-      c.surfaceId = this.surfaceId ? this.surfaceId(hit.collider) : 0;
-      this.world.writeWheelContact(this.vehicle, w, c);
+      this.world.commitContactPoints(this.vehicle);
+      return;
     }
+    for (let w = 0; w < this.rays.length; w++) {
+      const ray = this.rays[w]!;
+      const c = this.cast(ray.origin, ray.direction, ray.length, pos, q);
+      if (c) this.world.writeWheelContact(this.vehicle, w, c);
+      else this.world.clearWheelContact(this.vehicle, w);
+    }
+  }
+
+  /** Cast one body-frame ray into the scene; the hit in the core's frame, or null. */
+  private cast(
+    origin: Vec3,
+    direction: Vec3,
+    length: number,
+    pos: Vec3,
+    q: Quat,
+  ): WheelContact | null {
+    const f = this.frame;
+    // Ray origin and direction in the core's world frame, then the scene's.
+    const o = rotate(q, origin, this.v3);
+    o[0] += pos[0];
+    o[1] += pos[1];
+    o[2] += pos[2];
+    const d = rotate(q, direction, this.v1);
+    const os = f.vecToScene(o, this.v2);
+    this.ray.origin.x = os[0];
+    this.ray.origin.y = os[1];
+    this.ray.origin.z = os[2];
+    const ds = f.vecToScene(d, this.v3);
+    this.ray.dir.x = ds[0];
+    this.ray.dir.y = ds[1];
+    this.ray.dir.z = ds[2];
+    const hit = this.scene.castRayAndGetNormal(
+      this.ray as never,
+      length,
+      true,
+      undefined,
+      this.filterGroups,
+      undefined,
+      this.body,
+      this.filterPredicate,
+    );
+    if (!hit) return null;
+    const toi = hit.timeOfImpact;
+    const c = this.contact;
+    // Hit point and normal back in the core frame.
+    const ps: Vec3 = [os[0] + ds[0] * toi, os[1] + ds[1] * toi, os[2] + ds[2] * toi];
+    f.vecToCore(ps, c.point);
+    f.vecToCore([hit.normal.x, hit.normal.y, hit.normal.z], c.normal);
+    // Rapier reports the surface normal; make sure it faces the ray.
+    if (c.normal[0] * d[0] + c.normal[1] * d[1] + c.normal[2] * d[2] > 0) {
+      c.normal[0] = -c.normal[0];
+      c.normal[1] = -c.normal[1];
+      c.normal[2] = -c.normal[2];
+    }
+    c.surfaceVelocity[0] = 0;
+    c.surfaceVelocity[1] = 0;
+    c.surfaceVelocity[2] = 0;
+    if (this.surfaceVelocity) {
+      const parent = hit.collider.parent();
+      if (parent && !parent.isFixed()) {
+        const pv = parent.linvel();
+        const pw = parent.angvel();
+        const pt = parent.translation();
+        const rx = ps[0] - pt.x;
+        const ry = ps[1] - pt.y;
+        const rz = ps[2] - pt.z;
+        const sv: Vec3 = [
+          pv.x + (pw.y * rz - pw.z * ry),
+          pv.y + (pw.z * rx - pw.x * rz),
+          pv.z + (pw.x * ry - pw.y * rx),
+        ];
+        f.vecToCore(sv, c.surfaceVelocity);
+      }
+    }
+    c.surfaceId = this.surfaceId ? this.surfaceId(hit.collider) : 0;
+    return c;
   }
 
   /**

@@ -1,7 +1,10 @@
 # Validation
 
 Every merge runs the standard manoeuvres for each reference vehicle and
-compares them against golden results with tolerances. Physics-visible changes
+compares them against golden results with tolerances. The manoeuvres run in
+the core's validation build: load it with `import { init } from
+"@skidpad/core/validation"` and call `runScenario`. The main entry's core
+leaves them out to keep a game's download small (ADR-0046). Physics-visible changes
 must update the golden file in the same pull request and say so in a
 `physics:` changeset line.
 

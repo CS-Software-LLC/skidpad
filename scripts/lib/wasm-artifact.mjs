@@ -6,15 +6,21 @@ import { fileURLToPath } from "node:url";
 
 export const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const wasmOut = join(root, "packages", "core", "wasm", "skidpad.wasm");
+export const validationOut = join(root, "packages", "core", "wasm", "skidpad-validation.wasm");
 export const inlineOut = join(root, "packages", "core", "src", "generated", "wasm-inline.ts");
 export const prebuiltDir = join(root, "prebuilt");
 export const prebuiltWasm = join(prebuiltDir, "skidpad.wasm");
+export const prebuiltValidationWasm = join(prebuiltDir, "skidpad-validation.wasm");
 export const prebuiltManifest = join(prebuiltDir, "manifest.json");
 
-/** Write the .wasm next to the core package and the base64 inline module. */
-export function installWasm(bytes) {
+/**
+ * Write the .wasm next to the core package and the base64 inline module,
+ * and the validation build beside it (ADR-0046).
+ */
+export function installWasm(bytes, validationBytes) {
   mkdirSync(dirname(wasmOut), { recursive: true });
   writeFileSync(wasmOut, bytes);
+  writeFileSync(validationOut, validationBytes);
   mkdirSync(dirname(inlineOut), { recursive: true });
   writeFileSync(
     inlineOut,

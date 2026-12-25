@@ -12,7 +12,9 @@
 use skidpad_core::ai::AiConfig;
 use skidpad_core::input::VehicleInput;
 use skidpad_core::telemetry;
+use skidpad_core::tire::envelope::TIRE_POINT_COUNT;
 use skidpad_core::tire::{tir, TireInput, TireModel};
+#[cfg(feature = "validation")]
 use skidpad_core::validation::{
     coast_down, lane_change, parked, sine_with_dwell, step_steer, straight_line, timestep_sweep,
     understeer, weave,
@@ -414,6 +416,42 @@ pub unsafe extern "C" fn sp_world_wheel_rays(
     let buf = std::slice::from_raw_parts_mut(out, cap);
     unwrap_code(
         with_world(handle, |w| w.wheel_rays(vehicle as usize, buf)),
+        |r| match r {
+            Ok(n) => n as i32,
+            Err(e) => world_error_code(e),
+        },
+    )
+}
+
+/// Write the five road-check rays of every wheel (ADR-0045; body frame,
+/// `sp_wheel_count() × 5 × sp_wheel_ray_stride()` values, wheel by wheel in
+/// centre, ahead, behind, left, right order) into `out`. They follow the
+/// steer angle, so a host asks for them each step. Returns the number of
+/// values written.
+///
+/// # Safety
+/// `out` must point to at least `cap` writable f64 values.
+#[no_mangle]
+pub unsafe extern "C" fn sp_world_contact_rays(
+    handle: u32,
+    vehicle: u32,
+    out: *mut f64,
+    cap: usize,
+) -> i32 {
+    if out.is_null() {
+        set_error("null output buffer");
+        return ERR_BUFFER_TOO_SMALL;
+    }
+    let need = WHEEL_COUNT * TIRE_POINT_COUNT * WHEEL_RAY_STRIDE;
+    if cap < need {
+        set_error(format!(
+            "contact rays need {need} values, buffer holds {cap}"
+        ));
+        return ERR_BUFFER_TOO_SMALL;
+    }
+    let buf = std::slice::from_raw_parts_mut(out, cap);
+    unwrap_code(
+        with_world(handle, |w| w.contact_rays(vehicle as usize, buf)),
         |r| match r {
             Ok(n) => n as i32,
             Err(e) => world_error_code(e),
@@ -1004,6 +1042,7 @@ pub unsafe extern "C" fn sp_tir_import(ptr: *const u8, len: usize) -> i32 {
 // `scenario`: serde buffers a tagged enum's content before reading it, which
 // compiles the whole definition's deserializer a second time and cost
 // about a fifth of the binary.
+#[cfg(feature = "validation")]
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 enum ScenarioKind {
@@ -1018,11 +1057,13 @@ enum ScenarioKind {
     SineWithDwell,
 }
 
+#[cfg(feature = "validation")]
 #[derive(serde::Deserialize)]
 struct ScenarioHeader {
     scenario: ScenarioKind,
 }
 
+#[cfg(feature = "validation")]
 #[derive(serde::Deserialize)]
 struct ScenarioBody<C> {
     definition: VehicleDefinition,
@@ -1030,6 +1071,7 @@ struct ScenarioBody<C> {
     config: C,
 }
 
+#[cfg(feature = "validation")]
 /// Read the definition and the config of one scenario and run it. The outer
 /// error is a request that does not parse; the inner one the scenario's.
 fn run_scenario<C, R>(
@@ -1045,10 +1087,13 @@ where
 }
 
 /// Run a validation scenario described by JSON. The result JSON is available
-/// via `sp_result_*`.
+/// via `sp_result_*`. Only in the validation build (`--features
+/// validation`, `@skidpad/core/validation`); the lean core that games ship
+/// answers with an error, which keeps its export list and ABI the same.
 ///
 /// # Safety
 /// See `str_from`.
+#[cfg(feature = "validation")]
 #[no_mangle]
 pub unsafe extern "C" fn sp_run_scenario(ptr: *const u8, len: usize) -> i32 {
     let text = match str_from(ptr, len) {
@@ -1087,6 +1132,19 @@ pub unsafe extern "C" fn sp_run_scenario(ptr: *const u8, len: usize) -> i32 {
             ERR_SCENARIO
         }
     }
+}
+
+/// The lean core's answer: no scenarios here.
+///
+/// # Safety
+/// Reads nothing.
+#[cfg(not(feature = "validation"))]
+#[no_mangle]
+pub unsafe extern "C" fn sp_run_scenario(_ptr: *const u8, _len: usize) -> i32 {
+    set_error(String::from(
+        "this core is built without the validation scenarios; load @skidpad/core/validation",
+    ));
+    ERR_SCENARIO
 }
 
 /// Write the default vehicle definition as JSON to the result buffer, so the

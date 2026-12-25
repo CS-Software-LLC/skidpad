@@ -382,6 +382,37 @@ impl Surface {
         t
     }
 
+    /// The ground under a tire whose tread is on several surfaces: the
+    /// left, middle and right strips' surfaces (ADR-0045), each by the
+    /// share of the load it carries (Contact Patch ADR-0023). The middle's
+    /// road texture is kept.
+    pub fn blend(strips: [&Surface; 3], share: [f64; 3]) -> Surface {
+        let total = share[0] + share[1] + share[2];
+        let middle = *strips[1];
+        if (strips[0] == strips[1] && strips[2] == strips[1]) || !(total > 0.0) {
+            return middle;
+        }
+        let mut out = Surface {
+            grip: 0.0,
+            rolling_resistance: 0.0,
+            slide_grip: Some(0.0),
+            drag: 0.0,
+            locked_drag: 0.0,
+            ..middle
+        };
+        let mut slide = 0.0;
+        for (k, strip) in strips.iter().enumerate() {
+            let f = share[k] / total;
+            out.grip += f * strip.grip;
+            slide += f * strip.slide();
+            out.rolling_resistance += f * strip.rolling_resistance;
+            out.drag += f * strip.drag;
+            out.locked_drag += f * strip.locked_drag;
+        }
+        out.slide_grip = Some(slide);
+        out
+    }
+
     /// Sliding grip scale: `slide_grip`, or `grip` when it is not set.
     #[inline]
     pub fn slide(&self) -> f64 {

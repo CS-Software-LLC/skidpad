@@ -38,6 +38,7 @@
  */
 import type JoltNs from "jolt-physics";
 import type {
+  WheelContact,
   ChassisDefinition,
   HostImpulse,
   PartialVehicleDefinition,
@@ -67,6 +68,13 @@ export interface JoltVehicleOptions {
   surfaceId?: (bodyId: JoltNs.BodyID, bodyInterface: JoltNs.BodyInterface) => number;
   /** Read the velocity of the hit body so the car rides moving platforms. Default true. */
   surfaceVelocity?: boolean;
+  /**
+   * Cast five rays per tire, so kerbs, steps and ledges are met where a
+   * round tire meets them (ADR-0045). The core uses them only when the
+   * definition's `tireContact.fivePoints` is on, so turn this off for such
+   * cars to cast a quarter of the rays. Default true.
+   */
+  fivePoints?: boolean;
 }
 
 export interface ChassisBodyOptions {
@@ -238,6 +246,10 @@ export class JoltVehicle {
   readonly frame: Frame;
   private readonly rays: WheelRay[];
   private readonly surfaceVelocity: boolean;
+  private readonly fivePoints: boolean;
+  private readonly pointRays = new Float64Array(160);
+  private readonly o3: Vec3 = [0, 0, 0];
+  private readonly d3: Vec3 = [0, 0, 0];
   private readonly surfaceId: JoltVehicleOptions["surfaceId"];
   private readonly impulse: HostImpulse = { impulse: [0, 0, 0], angularImpulse: [0, 0, 0] };
   private readonly bodies: JoltNs.BodyInterface;
@@ -281,6 +293,7 @@ export class JoltVehicle {
   ) {
     this.frame = new Frame(options.up ?? "y");
     this.surfaceVelocity = options.surfaceVelocity ?? true;
+    this.fivePoints = options.fivePoints ?? true;
     this.surfaceId = options.surfaceId;
     this.rays = world.wheelRays(vehicle);
     const system = jolt.GetPhysicsSystem();
@@ -349,63 +362,96 @@ export class JoltVehicle {
     const py = pos[1];
     const pz = pos[2];
 
+    if (this.fivePoints) {
+      // Five road checks per tire (ADR-0045), from the pose at the start
+      // of the step; they follow the steer angle, so they are read afresh.
+      const r = this.world.contactRays(this.vehicle, this.pointRays);
+      for (let w = 0; w < 4; w++) {
+        for (let p = 0; p < 5; p++) {
+          const o = (w * 5 + p) * 8;
+          this.o3[0] = r[o]!;
+          this.o3[1] = r[o + 1]!;
+          this.o3[2] = r[o + 2]!;
+          this.d3[0] = r[o + 3]!;
+          this.d3[1] = r[o + 4]!;
+          this.d3[2] = r[o + 5]!;
+          const c = this.cast(this.o3, this.d3, r[o + 6]!, q, px, py, pz);
+          this.world.writeWheelContactPoint(this.vehicle, w, p, c);
+        }
+      }
+      this.world.commitContactPoints(this.vehicle);
+      return;
+    }
     for (let w = 0; w < this.rays.length; w++) {
       const ray = this.rays[w]!;
-      const o = rotate(q, ray.origin, this.v3);
-      o[0] += px;
-      o[1] += py;
-      o[2] += pz;
-      const d = rotate(q, ray.direction, this.v1);
-      const os = f.vecToScene(o, this.v2);
-      const ox = os[0];
-      const oy = os[1];
-      const oz = os[2];
-      const ds = f.vecToScene(d, this.v3);
-      // Jolt's ray direction carries the length.
-      this.jOrigin.Set(ox, oy, oz);
-      this.jDir.Set(ds[0] * ray.length, ds[1] * ray.length, ds[2] * ray.length);
-      this.jRay.mOrigin = this.jOrigin;
-      this.jRay.mDirection = this.jDir;
-      this.collector.Reset();
-      this.query.CastRay(
-        this.jRay,
-        this.settings,
-        this.collector,
-        this.bpFilter,
-        this.objFilter,
-        this.bodyFilter,
-        this.shapeFilter,
-      );
-      if (!this.collector.HadHit()) {
-        this.world.clearWheelContact(this.vehicle, w);
-        continue;
-      }
-      const hit = this.collector.mHit;
-      const toi = hit.mFraction * ray.length;
-      const hx = ox + ds[0] * toi;
-      const hy = oy + ds[1] * toi;
-      const hz = oz + ds[2] * toi;
-      const c = this.contact;
-      f.vecToCore([hx, hy, hz], c.point);
-      this.jPoint.Set(hx, hy, hz);
-      const hitBody = this.locks.TryGetBody(hit.mBodyID);
-      const n = hitBody.GetWorldSpaceSurfaceNormal(hit.mSubShapeID2, this.jPoint);
-      f.vecToCore([n.GetX(), n.GetY(), n.GetZ()], c.normal);
-      if (c.normal[0] * d[0] + c.normal[1] * d[1] + c.normal[2] * d[2] > 0) {
-        c.normal[0] = -c.normal[0];
-        c.normal[1] = -c.normal[1];
-        c.normal[2] = -c.normal[2];
-      }
-      c.surfaceVelocity[0] = 0;
-      c.surfaceVelocity[1] = 0;
-      c.surfaceVelocity[2] = 0;
-      if (this.surfaceVelocity && !hitBody.IsStatic()) {
-        const sv = this.bodies.GetPointVelocity(hit.mBodyID, this.jPoint);
-        f.vecToCore([sv.GetX(), sv.GetY(), sv.GetZ()], c.surfaceVelocity);
-      }
-      c.surfaceId = this.surfaceId ? this.surfaceId(hit.mBodyID, this.bodies) : 0;
-      this.world.writeWheelContact(this.vehicle, w, c);
+      const c = this.cast(ray.origin, ray.direction, ray.length, q, px, py, pz);
+      if (c) this.world.writeWheelContact(this.vehicle, w, c);
+      else this.world.clearWheelContact(this.vehicle, w);
     }
+  }
+
+  /** Cast one body-frame ray into the scene; the hit in the core's frame, or null. */
+  private cast(
+    origin: Vec3,
+    direction: Vec3,
+    length: number,
+    q: Quat,
+    px: number,
+    py: number,
+    pz: number,
+  ): WheelContact | null {
+    const f = this.frame;
+    const o = rotate(q, origin, this.v3);
+    o[0] += px;
+    o[1] += py;
+    o[2] += pz;
+    const d = rotate(q, direction, this.v1);
+    const os = f.vecToScene(o, this.v2);
+    const ox = os[0];
+    const oy = os[1];
+    const oz = os[2];
+    const ds = f.vecToScene(d, this.v3);
+    // Jolt's ray direction carries the length.
+    this.jOrigin.Set(ox, oy, oz);
+    this.jDir.Set(ds[0] * length, ds[1] * length, ds[2] * length);
+    this.jRay.mOrigin = this.jOrigin;
+    this.jRay.mDirection = this.jDir;
+    this.collector.Reset();
+    this.query.CastRay(
+      this.jRay,
+      this.settings,
+      this.collector,
+      this.bpFilter,
+      this.objFilter,
+      this.bodyFilter,
+      this.shapeFilter,
+    );
+    if (!this.collector.HadHit()) return null;
+    const hit = this.collector.mHit;
+    const toi = hit.mFraction * length;
+    const hx = ox + ds[0] * toi;
+    const hy = oy + ds[1] * toi;
+    const hz = oz + ds[2] * toi;
+    const c = this.contact;
+    f.vecToCore([hx, hy, hz], c.point);
+    this.jPoint.Set(hx, hy, hz);
+    const hitBody = this.locks.TryGetBody(hit.mBodyID);
+    const n = hitBody.GetWorldSpaceSurfaceNormal(hit.mSubShapeID2, this.jPoint);
+    f.vecToCore([n.GetX(), n.GetY(), n.GetZ()], c.normal);
+    if (c.normal[0] * d[0] + c.normal[1] * d[1] + c.normal[2] * d[2] > 0) {
+      c.normal[0] = -c.normal[0];
+      c.normal[1] = -c.normal[1];
+      c.normal[2] = -c.normal[2];
+    }
+    c.surfaceVelocity[0] = 0;
+    c.surfaceVelocity[1] = 0;
+    c.surfaceVelocity[2] = 0;
+    if (this.surfaceVelocity && !hitBody.IsStatic()) {
+      const sv = this.bodies.GetPointVelocity(hit.mBodyID, this.jPoint);
+      f.vecToCore([sv.GetX(), sv.GetY(), sv.GetZ()], c.surfaceVelocity);
+    }
+    c.surfaceId = this.surfaceId ? this.surfaceId(hit.mBodyID, this.bodies) : 0;
+    return c;
   }
 
   /**

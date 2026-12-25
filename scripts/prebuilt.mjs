@@ -14,9 +14,11 @@ import {
   installWasm,
   prebuiltDir,
   prebuiltManifest,
+  prebuiltValidationWasm,
   prebuiltWasm,
   root,
   sourceHash,
+  validationOut,
   wasmOut,
 } from "./lib/wasm-artifact.mjs";
 
@@ -24,7 +26,12 @@ const mode = process.argv[2];
 const log = (m) => console.log(`[prebuilt] ${m}`);
 
 function readManifest() {
-  if (!existsSync(prebuiltManifest) || !existsSync(prebuiltWasm)) return null;
+  if (
+    !existsSync(prebuiltManifest) ||
+    !existsSync(prebuiltWasm) ||
+    !existsSync(prebuiltValidationWasm)
+  )
+    return null;
   return JSON.parse(readFileSync(prebuiltManifest, "utf8"));
 }
 
@@ -38,8 +45,10 @@ if (mode === "--update") {
     },
   );
   const bytes = readFileSync(wasmOut);
+  const validation = readFileSync(validationOut);
   mkdirSync(prebuiltDir, { recursive: true });
   writeFileSync(prebuiltWasm, bytes);
+  writeFileSync(prebuiltValidationWasm, validation);
   const version = JSON.parse(
     readFileSync(new URL("../packages/core/package.json", import.meta.url), "utf8"),
   ).version;
@@ -48,6 +57,8 @@ if (mode === "--update") {
     coreVersion: version,
     bytes: bytes.length,
     gzipBytes: gzipSync(bytes).length,
+    validationBytes: validation.length,
+    validationGzipBytes: gzipSync(validation).length,
     builtAt: new Date().toISOString(),
   };
   writeFileSync(prebuiltManifest, JSON.stringify(manifest, null, 2) + "\n");
@@ -66,7 +77,7 @@ if (mode === "--update") {
       "[prebuilt] warning: the Rust sources changed since prebuilt/ was refreshed; the prebuilt core may be stale. Rebuild with `pnpm prebuilt:update` on a machine with Rust.",
     );
   }
-  installWasm(readFileSync(prebuiltWasm));
+  installWasm(readFileSync(prebuiltWasm), readFileSync(prebuiltValidationWasm));
   log(`installed prebuilt core ${m.coreVersion} (${m.bytes} bytes) into packages/core`);
 } else if (mode === "--check") {
   const m = readManifest();

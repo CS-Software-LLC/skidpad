@@ -639,6 +639,18 @@
       },
       "additionalProperties": false
     },
+    "tireContact": {
+      "type": "object",
+      "description": "How each tire finds the road (ADR-0045). Four-wheel model under an external host only.",
+      "properties": {
+        "fivePoints": {
+          "type": "boolean",
+          "default": false,
+          "description": "Five road checks per tire instead of one, so kerbs, steps and ledges are met where a round tire meets them. Used only when the host casts all five rays (World.contactRays); otherwise one check, as before."
+        }
+      },
+      "additionalProperties": false
+    },
     "tireHeat": {
       "type": "object",
       "description": "Tire temperature and pressure (ADR-0044). Three temperatures per tire, tread, carcass and inside air; grip peaks at a warm tread, cornering stiffness falls as the carcass warms, pressure follows the gas law. Off by default; four-wheel model only.",
@@ -804,6 +816,13 @@
           "minimum": 0,
           "default": 0,
           "description": "Track width of this axle, m, between the contact patches. 0 uses chassis.trackWidth"
+        },
+        "tireWidth": {
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 1,
+          "default": 0.225,
+          "description": "Tread width of this axle's tires, m (ADR-0045): the first number of a tire size, 0.255 for 255/40R19. Used by the five road checks: a wider tire meets a ledge beside it sooner and moves its load further across."
         },
         "suspension": {
           "$ref": "#/$defs/suspension"

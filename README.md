@@ -190,7 +190,7 @@ step, release build, CI on 2026-10-23:
 
 Targets: under 0.2 ms for one car and under 3 ms for twenty on M1-class
 hardware (not yet measured there); under 2 ms for two hundred traffic cars; core WASM under 224 KB
-gzipped (currently 193.5 KB). Every pull request runs `pnpm bench:compare`,
+gzipped (currently 196.6 KB; the validation scenarios ship separately in `@skidpad/core/validation`, ADR-0046). Every pull request runs `pnpm bench:compare`,
 which times the base branch's core and the pull request's back to back on the
 same runner and fails above 1.15× in any case. `apps/bench/baseline` holds the
 numbers above, for reference across machines.

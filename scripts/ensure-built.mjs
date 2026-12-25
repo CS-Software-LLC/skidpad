@@ -59,7 +59,8 @@ log(cargo ? cargo : "cargo not found  <- fine for TypeScript work; the prebuilt 
 const wasm = join(root, "packages", "core", "wasm", "skidpad.wasm");
 const inline = join(root, "packages", "core", "src", "generated", "wasm-inline.ts");
 const prebuilt = join(root, "prebuilt", "skidpad.wasm");
-const wasmMissing = !existsSync(wasm) || !existsSync(inline);
+const validationWasm = join(root, "packages", "core", "wasm", "skidpad-validation.wasm");
+const wasmMissing = !existsSync(wasm) || !existsSync(inline) || !existsSync(validationWasm);
 // Stale: with Rust, the crates changed after the last build; without it, the
 // committed prebuilt core is newer (or a different size) than the installed one.
 const wasmStale =

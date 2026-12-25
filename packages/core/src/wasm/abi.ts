@@ -55,6 +55,7 @@ export interface CpExports {
   sp_world_set_surface(handle: number, vehicle: number, wheel: number, surface: number): number;
   sp_world_set_step_count(handle: number, count: number): number;
   sp_world_wheel_rays(handle: number, vehicle: number, out: number, cap: number): number;
+  sp_world_contact_rays(handle: number, vehicle: number, out: number, cap: number): number;
   sp_world_step(handle: number, dt: number): number;
   sp_world_step_many(handle: number, dt: number, count: number): number;
   sp_world_set_lod(handle: number, vehicle: number, lod: number, substepRateHz: number): number;

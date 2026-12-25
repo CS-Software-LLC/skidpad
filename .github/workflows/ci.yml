@@ -30,6 +30,8 @@ jobs:
       - run: cargo test --workspace
       - name: Clippy on the WASM target
         run: cargo clippy -p skidpad-wasm --target wasm32-unknown-unknown -- -D warnings
+      - name: Clippy on the WASM target, validation build
+        run: cargo clippy -p skidpad-wasm --target wasm32-unknown-unknown --features validation -- -D warnings
 
   typescript:
     name: WASM build, TypeScript, validation, benchmark
@@ -73,7 +75,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: skidpad-wasm
-          path: packages/core/wasm/skidpad.wasm
+          path: |
+            packages/core/wasm/skidpad.wasm
+            packages/core/wasm/skidpad-validation.wasm
       - name: Upload benchmark result
         uses: actions/upload-artifact@v4
         with:

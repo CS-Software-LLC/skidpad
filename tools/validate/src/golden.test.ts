@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { init } from "@skidpad/core";
+import { init } from "@skidpad/core/validation";
 import { preset, surfaces, type PresetId } from "@skidpad/presets";
 import { compare, DEFAULT_TOLERANCE, runAll, type ValidationReport } from "./scenarios.js";
 

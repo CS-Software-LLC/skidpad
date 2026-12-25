@@ -6,7 +6,9 @@
  * docs/validation/ffb-hands-off.md (set FFB_REPORT=1 to print it).
  */
 import { beforeAll, describe, expect, it } from "vitest";
-import { init, type Skidpad } from "@skidpad/core";
+import RAPIER from "@dimforge/rapier3d-compat";
+import { init, type Skidpad, type VehicleDefinition, type World } from "@skidpad/core";
+import { createChassisBody, RapierVehicle } from "@skidpad/rapier";
 import { DIRECT_DRIVE_SCALER } from "@skidpad/input";
 import { preset, presetIds } from "@skidpad/presets";
 import {
@@ -15,12 +17,59 @@ import {
   halfCyclePeaks,
   releaseVerdict,
   releaseWheel,
+  type HarnessHost,
 } from "./ffbLoop.js";
 
 let sp: Skidpad;
 beforeAll(async () => {
   sp = await init();
+  await RAPIER.init();
 });
+
+/**
+ * Flat Rapier ground with, from the moment the wheel is let go, a block
+ * `height` m high and 1 m long under the left wheels `ahead` m in front
+ * of the car (ADR-0045). Rapier's frame is y up: core (x, y, z) is
+ * (x, z, −y) there.
+ */
+const kerbHost =
+  (height: number, ahead: number) =>
+  (world: World, car: number, def: VehicleDefinition): HarnessHost => {
+    const dt = 1 / 240;
+    const scene = new RAPIER.World({ x: 0, y: -9.80665, z: 0 });
+    scene.timestep = dt;
+    const fixed = scene.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+    scene.createCollider(
+      RAPIER.ColliderDesc.cuboid(5000, 0.5, 50).setTranslation(2500, -0.5, 0),
+      fixed,
+    );
+    const body = createChassisBody(RAPIER, scene, def, { up: "y" });
+    body.setTranslation({ x: 0, y: def.chassis.cgHeight + 0.02, z: 0 }, true);
+    const host = new RapierVehicle(RAPIER, world, car, body, scene, { up: "y" });
+    return {
+      before: () => host.beforeStep(),
+      after: (step) => {
+        host.afterStep(step);
+        scene.timestep = step;
+        scene.step();
+      },
+      release: () => {
+        const x = world.read(car, "PosX") + ahead;
+        scene.createCollider(
+          RAPIER.ColliderDesc.cuboid(0.5, height / 2, 0.95).setTranslation(
+            x + 0.5,
+            height / 2,
+            -1.05,
+          ),
+          fixed,
+        );
+      },
+      free: () => {
+        host.detach();
+        scene.free();
+      },
+    };
+  };
 
 const deg = (d: number) => (d * Math.PI) / 180;
 
@@ -216,6 +265,43 @@ describe("hands-off force feedback", () => {
       expect(swing(old, kmh, deg(30), FAST_WHEEL_LOOP), id).toBeLessThan(deg(2));
     }
   });
+
+  it("keeps a released wheel quiet over a one-sided kerb with five road checks", () => {
+    // Contact Patch's approved check (ADR-0022), on Rapier ground: in the
+    // fast wheel loop of the G PRO, the left wheels hit a 5 cm block one
+    // second after the release from straight ahead. The swing over the
+    // last second stays under 2°, as on flat ground. No force limit or
+    // safety check is changed. Every preset is run with five checks.
+    const o = { seconds: 4, columnScale: 2, scaler: DIRECT_DRIVE_SCALER, ...G_PRO_LOOP };
+    const rows: string[] = [];
+    for (const id of presetIds) {
+      for (const kmh of [30, 60, 90]) {
+        const run = (five: boolean) => {
+          const def = { ...preset(id), tireContact: { fivePoints: five } };
+          const tr = releaseWheel(sp, def, {
+            ...o,
+            ...FAST_WHEEL_LOOP,
+            releaseAngle: 0,
+            speed: kmh / 3.6,
+            host: kerbHost(0.05, kmh / 3.6),
+          });
+          const tail = tr.angle.slice(-Math.round(1 / FAST_WHEEL_LOOP.hostDt));
+          return {
+            swing: 0.5 * (Math.max(...tail) - Math.min(...tail)),
+            peak: Math.max(...tr.angle.map(Math.abs)),
+          };
+        };
+        const five = run(true);
+        const one = run(false);
+        const d = (r: number) => ((r * 180) / Math.PI).toFixed(2);
+        rows.push(
+          `${id.padEnd(12)} ${kmh} km/h: swing ${d(five.swing)} deg (one check ${d(one.swing)}); kerb moves the wheel ${d(five.peak)} deg (one check ${d(one.peak)})`,
+        );
+        expect(five.swing, `${id} ${kmh}`).toBeLessThan(deg(2));
+      }
+    }
+    if (process.env.FFB_REPORT) console.log(rows.join("\n"));
+  }, 120_000);
 
   it("does not call a swing under half a degree growing", () => {
     const trace = (peaks: number[]) => {
