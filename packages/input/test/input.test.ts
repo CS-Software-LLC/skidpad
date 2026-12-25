@@ -926,6 +926,32 @@ describe("force feedback", () => {
     expect(constantLevel(last.data)).toBeCloseTo(0);
   }, 20000);
 
+  it("finds which way a force turns the wheel, gently and never past 1.1 N·m", async () => {
+    const { LogitechWebHidSink } = await import("../src/index.js");
+    const torques = (sent: Array<{ id: number; data: number[] }>) =>
+      sent
+        .filter((s) => s.data[1] === 3 && s.data[2]! >> 4 === 2 && s.data[4] === 0)
+        .map((s) => constantLevel(s.data) * 11);
+    for (const [mirrored, want] of [
+      [1, "right"],
+      [-1, "left"],
+      [0, "none"],
+    ] as const) {
+      const { device, sent, read } = fakeRim({ delay: 0.01, inertia: 0.016, expires: false });
+      const sink = new LogitechWebHidSink({ maxOutput: 1 });
+      await sink.attach(device);
+      sent.length = 0;
+      expect(await sink.checkDirection(() => mirrored * read(), { seconds: 0.3 })).toBe(want);
+      const t = torques(sent);
+      expect(Math.max(...t.map(Math.abs))).toBeLessThanOrEqual(1.1 + 1e-3);
+      expect(t.at(-1)).toBeCloseTo(0);
+      sent.length = 0;
+      await sink.pulse(undefined, 5);
+      expect(Math.max(...torques(sent).map(Math.abs))).toBeCloseTo(1.1, 2);
+      await sink.disconnect();
+    }
+  });
+
   it("gives the constant force a lifetime when asked, renewed by every report", async () => {
     const { LogitechWebHidSink } = await import("../src/index.js");
     const { device, sent } = fakeWheel(0xc272);

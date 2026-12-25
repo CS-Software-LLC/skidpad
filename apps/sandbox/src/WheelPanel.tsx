@@ -10,15 +10,18 @@ import {
   AxisFinder,
   DIRECT_DRIVE_SCALER,
   LogitechWebHidSink,
-  builtinProfiles,
-  saveProfiles,
+  MIN_STRENGTH,
+  STANDARD_STRENGTH,
   webHid,
+  wheelForce,
   type AxisBinding,
   type DeviceRole,
   type LogitechProtocol,
+  type LogitechWheelModel,
   type WheelProfile,
 } from "@skidpad/input";
 import { FfbGraph } from "./FfbGraph.js";
+import { WheelGuide, keepProfile } from "./WheelGuide.js";
 import type { Sim } from "./sim.js";
 
 type Control = "steer" | "throttle" | "brake" | "clutch";
@@ -51,6 +54,10 @@ interface Status {
   /** Constant-force reports the wheel took in the last second. */
   reportRate: number;
   loopRate: number;
+  /** No force until Test pulse has seen which way it turns this wheel. */
+  held: boolean;
+  /** Pedals held at zero because they were pressed when first seen. */
+  blocked: string[];
 }
 
 /** Lifetime of each force report with Stop on stall on, s. */
@@ -73,6 +80,13 @@ export function WheelPanel({
   const [message, setMessage] = useState("");
   const [protocol, setProtocol] = useState<LogitechProtocol | "auto">("auto");
   const [updateMode, setUpdateMode] = useState<"modify" | "recreate">("modify");
+  const [guiding, setGuiding] = useState(false);
+  // Strength (ADR-0050): on a wheel driven above the standard 0.4, one
+  // choice sets the gain, limit and slew together, until one of them is
+  // moved by hand. Undefined is the wheel's own default.
+  const [model, setModel] = useState<LogitechWheelModel | undefined>(undefined);
+  const [strength, setStrength] = useState(loadStrength);
+  const [byHand, setByHand] = useState(false);
   // Conservative defaults: this page is public and a direct-drive wheel is
   // strong enough to hurt. Raise them deliberately.
   const [gain, setGain] = useState(0.5);
@@ -115,6 +129,20 @@ export function WheelPanel({
     setAssists(currentAssists(sim));
   }, [sim, revision]);
 
+  const force = model?.strength
+    ? wheelForce(model, {
+        strength,
+        steering: sim.definition?.steering,
+        hostDt: fastLoop ? 1 / 240 : 1 / 60,
+      })
+    : { gain: 0.5, maxOutput: 0.4, slewRate: DIRECT_DRIVE_SCALER.slewRate, capped: undefined };
+  useEffect(() => {
+    if (byHand) return;
+    setGain(force.gain);
+    setMaxOutput(force.maxOutput);
+    setSlewRate(force.slewRate);
+  }, [byHand, force.gain, force.maxOutput, force.slewRate]);
+
   // Live status at 10 Hz.
   useEffect(() => {
     const id = setInterval(() => {
@@ -137,6 +165,8 @@ export function WheelPanel({
         auto: sink.current?.scaler.autoGain(),
         reportRate: sink.current?.reportRate ?? 0,
         loopRate: sim.loopRate,
+        held: sim.forceHeld,
+        blocked: (["throttle", "brake", "clutch"] as const).filter((p) => sim.wheel.blocked(p)),
       });
       if (sink.current) setLog(sink.current.diagnostics.slice(-12));
     }, 100);
@@ -218,9 +248,7 @@ export function WheelPanel({
             calibration: result,
           };
           const profile: WheelProfile = { ...w.profile, [assigning]: binding };
-          const all = [profile, ...builtinProfiles().filter((p) => p.id !== profile.id)];
-          sim.wheel.setProfiles(all);
-          saveProfiles(globalThis.localStorage, [profile]);
+          keepProfile(sim, profile);
           setMessage(
             `${assigning}: ${found.device} axis ${found.axis}, ${result.min.toFixed(2)} … ${result.max.toFixed(2)}${result.invert ? ", inverted" : ""}. Saved.`,
           );
@@ -254,7 +282,8 @@ export function WheelPanel({
       sink.current = s;
       await s.connect(webHid());
       sim.ffbSink = s;
-      setMessage(`Connected: ${s.name}. Drive, or press Test pulse.`);
+      setModel(s.wheel);
+      setMessage(`Connected: ${s.name}.${sim.forceHeld ? "" : " Drive, or press Test pulse."}`);
     } catch (e) {
       setMessage(`Force feedback: ${String(e)}`);
     }
@@ -286,6 +315,35 @@ export function WheelPanel({
     playoutRate,
     damperRate,
   ]);
+
+  /** A gentle push to the right: does the wheel, as the car reads it, turn right? */
+  const testPulse = async () => {
+    const s = sink.current;
+    if (!s?.ready) return;
+    setMeasuring(true);
+    setMessage("Hands off: the wheel turns a little by itself.");
+    try {
+      const way = await s.checkDirection(() => sim.wheel.readAngleDeg());
+      if (way === "none") {
+        setMessage(
+          "The wheel was not seen to turn. Take your hands off it and press Test pulse again.",
+        );
+        return;
+      }
+      if (way === "left") {
+        s.scaler.invert = !s.scaler.invert;
+        setInvert(s.scaler.invert);
+      }
+      sim.directionChecked();
+      setMessage(
+        way === "right"
+          ? "The force turns the wheel the right way. Drive."
+          : "The force turned the wheel left, so invert was switched. If the car steers the wrong way, run the guided setup again.",
+      );
+    } finally {
+      setMeasuring(false);
+    }
+  };
 
   const measureDamping = async () => {
     const s = sink.current;
@@ -350,6 +408,7 @@ export function WheelPanel({
     await sim.ffbSink?.stop();
     sink.current = null;
     sim.ffbSink = undefined;
+    setModel(undefined);
     setMessage("Force feedback off.");
   };
 
@@ -372,11 +431,36 @@ export function WheelPanel({
           <div className="row">
             Hand wheel {status.angle.toFixed(0)}° · torque {status.torque.toFixed(2)} N·m
           </div>
+          {guiding ? (
+            <WheelGuide
+              sim={sim}
+              onDone={(saved) => {
+                setGuiding(false);
+                if (!saved) setMessage("Wheel setup cancelled. Nothing was changed.");
+                else setMessage(`Wheel setup saved for ${saved.name}.`);
+              }}
+            />
+          ) : (
+            <div className="row">
+              <button disabled={assigning !== null || measuring} onClick={() => setGuiding(true)}>
+                Guided setup
+              </button>
+              <span className="small">Works with any wheel and pedals. Takes a minute.</span>
+            </div>
+          )}
+          {status.blocked.length > 0 && (
+            <div className="row message">
+              Not listening to the {status.blocked.join(" and ")}: it was fully pressed when first
+              seen. Take your feet off and press{" "}
+              <button onClick={() => sim.wheel.recheckPedals()}>Check again</button> If that does
+              not help, run the guided setup.
+            </div>
+          )}
           <div className="row">
             {CONTROLS.map((c) => (
               <button
                 key={c}
-                disabled={assigning !== null || !sim.wheel.status.wheel}
+                disabled={assigning !== null || guiding || !sim.wheel.status.wheel}
                 onClick={() => {
                   setMessage(`Move the ${c} fully, end to end, within three seconds…`);
                   setAssigning(c);
@@ -404,25 +488,65 @@ export function WheelPanel({
               <option value="recreate">update: recreate effect</option>
             </select>
             <button onClick={connect}>Connect wheel</button>
-            <button onClick={() => void sink.current?.pulse()} disabled={!sink.current}>
+            <button
+              onClick={() => void testPulse()}
+              disabled={!sink.current || measuring || guiding}
+              title="Hands off: a gentle push to the right that stops once the wheel has moved"
+            >
               Test pulse
             </button>
             <button
               onClick={() => void measureDamping()}
-              disabled={!sink.current || measuring}
+              disabled={!sink.current || measuring || guiding}
               title="Hands off: spins the wheel slowly with the damper on to find its units"
             >
               {measuring ? "Measuring…" : "Measure damping"}
             </button>
             <button
               onClick={() => void measureLoop()}
-              disabled={!sink.current || measuring}
+              disabled={!sink.current || measuring || guiding}
               title="Hands off: short pulses to find the report rate, the delay from torque to seen movement, and whether the wheel ends a force by itself"
             >
               {measuring ? "Measuring…" : "Measure loop"}
             </button>
             <button onClick={disconnect}>Off</button>
           </div>
+          {status.held && !guiding && sink.current?.ready && (
+            <div className="row message">{CHECK_FIRST}</div>
+          )}
+          {model?.strength !== undefined && (
+            <div className="row">
+              <label title="How hard the wheel may push. Sets gain, max output and slew together, so nothing clips sooner and the force never changes faster">
+                Strength
+                <input
+                  type="range"
+                  min={MIN_STRENGTH}
+                  max={1}
+                  step={0.05}
+                  value={strength ?? model.strength}
+                  onChange={(e) => {
+                    const v = Number(e.target.value);
+                    setStrength(v);
+                    saveStrength(v);
+                    setByHand(false);
+                  }}
+                />
+                {(100 * (strength ?? model.strength)).toFixed(0)}% (
+                {(model.peakTorque * (strength ?? model.strength)).toFixed(1)} N·m at most)
+              </label>
+              <span className="small">
+                {byHand
+                  ? "Not in use: gain, max output or slew was set by hand. Move it to go back."
+                  : force.capped === "light-assist"
+                    ? `Held at ${100 * STANDARD_STRENGTH}% in this car: it has little or no power steering, and a released wheel could swing.`
+                    : force.capped === "slow-loop"
+                      ? `Held at ${100 * STANDARD_STRENGTH}% while Fast wheel loop is off.`
+                      : (strength ?? model.strength) > 0.8
+                        ? "Close to the wheel's full force: hold it firmly."
+                        : ""}
+              </span>
+            </div>
+          )}
           <div className="row">
             <label title="Rim N·m per car N·m: 1× is the car's steering torque at true scale">
               Gain
@@ -433,7 +557,10 @@ export function WheelPanel({
                 step={0.05}
                 value={gain}
                 list="ffb-gain-ticks"
-                onChange={(e) => setGain(Number(e.target.value))}
+                onChange={(e) => {
+                  setByHand(true);
+                  setGain(Number(e.target.value));
+                }}
               />
               <datalist id="ffb-gain-ticks">
                 <option value={1} label="true scale" />
@@ -441,9 +568,11 @@ export function WheelPanel({
               {gain.toFixed(2)}× rim N·m per car N·m{gain === 1 ? " (true scale)" : ""}
             </label>
             <button
-              onClick={() =>
-                status.auto !== undefined && setGain(Math.round(status.auto * 100) / 100)
-              }
+              onClick={() => {
+                if (status.auto === undefined) return;
+                setByHand(true);
+                setGain(Math.round(status.auto * 100) / 100);
+              }}
               disabled={status.auto === undefined}
               title={
                 status.auto === undefined
@@ -461,7 +590,10 @@ export function WheelPanel({
                 max={1}
                 step={0.05}
                 value={maxOutput}
-                onChange={(e) => setMaxOutput(Number(e.target.value))}
+                onChange={(e) => {
+                  setByHand(true);
+                  setMaxOutput(Number(e.target.value));
+                }}
               />
               {(100 * maxOutput).toFixed(0)}%
               {sink.current ? ` (${(sink.current.peakTorque * maxOutput).toFixed(1)} N·m)` : ""}
@@ -587,11 +719,14 @@ export function WheelPanel({
                 type="range"
                 min={5}
                 max={100}
-                step={5}
+                step={1}
                 value={slewRate}
-                onChange={(e) => setSlewRate(Number(e.target.value))}
+                onChange={(e) => {
+                  setByHand(true);
+                  setSlewRate(Number(e.target.value));
+                }}
               />
-              {slewRate}/s
+              {Math.round(slewRate)}/s
             </label>
             <label title="First-order smoothing time constant">
               Smoothing
@@ -608,6 +743,7 @@ export function WheelPanel({
             <button
               title="Slew and smoothing for a direct-drive base such as the G PRO"
               onClick={() => {
+                setByHand(true);
                 setSlewRate(DIRECT_DRIVE_SCALER.slewRate);
                 setSmoothingMs(DIRECT_DRIVE_SCALER.smoothing * 1000);
               }}
@@ -616,6 +752,7 @@ export function WheelPanel({
             </button>
             <button
               onClick={() => {
+                setByHand(true);
                 setSlewRate(5);
                 setSmoothingMs(10);
               }}
@@ -649,9 +786,9 @@ export function WheelPanel({
           <div className="row small">
             Safety: a force-feedback wheel is a motor and can spin hard on its own, for example if
             the sign is wrong or the car spins. Keep your hands clear for the first test, start with
-            low gain and max output, and press Test pulse first: it should turn the wheel gently to
-            the right; if it turns left, tick invert. The force stops if the wheel runs away under
-            force, if the tab is hidden and if the simulation stops.
+            low gain and max output, and press Test pulse first: it turns the wheel gently to the
+            right and sets invert by itself if the wheel goes left. The force stops if the wheel
+            runs away under force, if the tab is hidden and if the simulation stops.
           </div>
           {log.length > 0 && (
             <div className="row">
@@ -702,6 +839,29 @@ function currentAssists(sim: Sim): Record<(typeof ASSISTS)[number][0], boolean> 
     stabilityControl: a.stabilityControl.enabled,
     steeringAssist: a.steeringAssist.enabled,
   };
+}
+
+const CHECK_FIRST =
+  "No force yet: take your hands off the wheel and press Test pulse, so the direction of the force is known.";
+
+const STRENGTH_KEY = "skidpad.wheelStrength";
+
+/** The strength chosen on this browser, if any. */
+function loadStrength(): number | undefined {
+  try {
+    const v = Number(globalThis.localStorage?.getItem(STRENGTH_KEY));
+    return v >= MIN_STRENGTH && v <= 1 ? v : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function saveStrength(v: number): void {
+  try {
+    globalThis.localStorage?.setItem(STRENGTH_KEY, String(v));
+  } catch {
+    // Storage blocked: the value lasts for this page only.
+  }
 }
 
 const DAMPER_KEY = "skidpad.damperRate";

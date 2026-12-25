@@ -30,8 +30,9 @@ locks a second (`steerReturnRate`), with less lock as speed rises (set
 `speed` each frame; `steerSpeedHalf`); pass the step to `poll(dt)`.
 
 `WheelInput` reads wheels and pedals through calibrated, plain-JSON profiles;
-`AxisFinder` and `AxisCalibrator` build a setup flow; `TouchInput` is a
-DOM-free touch model. `LogitechWebHidSink` picks its protocol from the
+`WheelSetup` is a guided setup that finds the steering, pedals and shifters
+of any wheel; `TouchInput` is a DOM-free touch model. `wheelForce` gives the
+gain, limit and slew for a wheel at a chosen strength. `LogitechWebHidSink` picks its protocol from the
 wheel's product id and rejects `connect()` when no force path comes up. It
 sends the core's step-averaged steering torque and the car's column
 friction and (speed-sensitive) damping to the wheel's own effects, can

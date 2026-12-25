@@ -87,8 +87,36 @@ const wheel = new WheelInput({
 const frame = wheel.poll(); // undefined until a known wheel is connected
 ```
 
-The setup flow assigns controls with `AxisFinder`, which reports the axis
-the player is moving. Pass the axes already assigned to `result(threshold,
+`WheelSetup` is the guided setup
+([ADR-0051](https://github.com/CS-Software-LLC/skidpad/blob/main/docs/adr/0051-guided-wheel-setup.md)).
+Feed it gamepad snapshots and show its `step`: rim straight, a quarter turn
+right, each pedal pressed and let go, each shifter, then a review. It works
+out the axes, which way they run, each pedal's travel and the wheel's
+rotation, and `profile` is the result. It needs no list of wheel models.
+
+```ts
+import { WheelSetup, loadProfiles, saveProfiles, withBuiltinProfiles } from "@skidpad/input";
+
+const setup = new WheelSetup();
+// each frame, with the wheel's force at zero
+setup.update(navigator.getGamepads(), dt, { confirm: enterPressed });
+if (setup.step === "saved") {
+  const others = loadProfiles(localStorage).filter((p) => p.id !== setup.profile!.id);
+  const saved = [setup.profile!, ...others];
+  saveProfiles(localStorage, saved);
+  wheel.setProfiles(withBuiltinProfiles(saved));
+}
+```
+
+A pedal it found counts only once it has been seen released, so a swapped,
+reversed or unplugged pedal never presses itself. One that is fully pressed
+when first seen stays at zero (`wheel.blocked("throttle")`) until
+`wheel.recheckPedals()` finds it released. A profile holds two devices, the
+wheel and one other. After the setup, `needsDirectionCheck(profile, wheelId)`
+says whether to send no force until `sink.checkDirection()` has seen which
+way it turns the wheel: every wheel but a G PRO on its usual steering axis.
+
+To build another flow, `AxisFinder` reports the axis the player is moving. Pass the axes already assigned to `result(threshold,
 exclude)` so brushing the throttle while finding the brake does not pick the
 throttle again, and `binding(found, centred, rest)` turns the result into a
 calibrated binding. Profile patterns are JavaScript regular expressions
@@ -170,9 +198,27 @@ car spins. The input package defaults are chosen for that:
   `timeoutRenews`. Turn it on only when both are true.
 
 On a new wheel or a new protocol, keep your hands clear, press the
-sandbox's **Test pulse** first (it should turn the wheel gently to the
-right; if it turns left, tick **invert**), and raise gain and max output
-only after that.
+sandbox's **Test pulse** first, and raise gain and max output only after
+that. It runs `sink.checkDirection(readAngleDeg)`: a push to the right that
+rises from nothing to at most 1.1 N·m and stops once the wheel has turned
+3°. If the wheel turns left, the sandbox switches **invert** by itself.
+
+## Strength
+
+`wheelForce(model, { strength, steering, hostDt })` gives the `gain`,
+`maxOutput` and `slewRate` that belong together at a strength, the fraction
+of the wheel's peak torque it may use
+([ADR-0050](https://github.com/CS-Software-LLC/skidpad/blob/main/docs/adr/0050-force-feedback-strength.md)).
+Every wheel gets 0.4 except the Xbox / PC G PRO, whose default is 0.6
+(6.6 N·m, gain 0.75) and which the driver can set from 0.1 to 1 (11 N·m,
+gain 1.25). Gain and limit rise together, so the car's torque clips at the
+same place, and the force never changes faster than 220 N·m/s.
+
+Above 0.4 the released wheel only settles with power steering and a fast
+host loop, so the strength is held at 0.4 (`capped` says why) in a car with
+less than half assist at speed, such as the kart and the open-wheeler, and
+on a host step longer than 5 ms. The sink does not apply any of this by
+itself: its own defaults stay at 0.4 and 0.5.
 
 ## Setting the gain
 
@@ -388,7 +434,8 @@ car with a short lock (the kart), the pulses stop at once and give no fit.
 ## The sandbox's wheel panel
 
 **Wheel setup & assists** in the sandbox is a working example of all of
-the above: assign and calibrate controls, connect the wheel (protocol from
+the above: **Guided setup**, or assign controls one at a time, **Strength**
+on a G PRO, connect the wheel (protocol from
 the model, or forced; update mode), **Test pulse**, **Measure damping**,
 **Measure loop**, **Stop on stall**, **Fast wheel loop** with the live count of
 loop passes per second, the live count of reports sent per second,
@@ -399,8 +446,9 @@ playout** at 250, 360 or 500 Hz, **Slew** and **Smoothing** with
 **Re-enable** after the runaway guard trips, the diagnostics log, and the
 assists.
 
-The panel starts with the settings that were driven on a G PRO: gain 0.5,
-max output 40 %, **Column feel** 2×, **Road detail** 1×,
+The panel starts with gain 0.5 and max output 40 %, or on a G PRO 0.75 and
+60 % (**Strength**, remembered in the browser; moving gain, max output or
+slew by hand takes over from it), **Column feel** 2×, **Road detail** 1×,
 the **Direct drive** slew and smoothing, and **Match rotation to car** on.
 **Fast wheel loop** is on as well (not yet driven on a wheel); turning it
 off goes back to 60 Hz steps with **Sub-frame playout** at 500 Hz.

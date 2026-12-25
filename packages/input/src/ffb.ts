@@ -191,6 +191,14 @@ export function autoGain(
   return Math.max(AUTO_GAIN_MIN, Math.min(AUTO_GAIN_MAX, g));
 }
 
+/**
+ * Torque at the rim from which the runaway guard counts the wheel as pushed,
+ * N·m, or 5 % of full output if that is less: 5 % of the 4.4 N·m a G PRO
+ * gives at 40 %, so a higher limit does not make the guard less sensitive
+ * (ADR-0050).
+ */
+const RUNAWAY_TORQUE = 0.22;
+
 export interface FfbScalerOptions {
   /**
    * Overall gain on the torque, rim N·m per car N·m (default 0.5); 1 is
@@ -363,7 +371,8 @@ export class FfbScaler {
     if (last === undefined || this.trippedReason !== undefined) return;
     const rate = (angle - last) / dt;
     const outward = rate * angle > 0;
-    if (outward && Math.abs(rate) > this.runawayRate && Math.abs(this.output) > 0.05) {
+    const pushed = Math.min(0.05, RUNAWAY_TORQUE / Math.max(this.maxTorque, 1e-6));
+    if (outward && Math.abs(rate) > this.runawayRate && Math.abs(this.output) > pushed) {
       this.runawayFor += dt;
       if (this.runawayFor >= this.runawayTime) {
         this.trippedReason = `wheel ran away at ${Math.round((Math.abs(rate) * 180) / Math.PI)}°/s under force`;

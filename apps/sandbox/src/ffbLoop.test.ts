@@ -9,7 +9,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { init, type Skidpad, type VehicleDefinition, type World } from "@skidpad/core";
 import { createChassisBody, RapierVehicle } from "@skidpad/rapier";
-import { DIRECT_DRIVE_SCALER } from "@skidpad/input";
+import { DIRECT_DRIVE_SCALER, logitechWheel, wheelForce } from "@skidpad/input";
 import { classFigureLimits, classFigures, fromFigures, preset, presetIds } from "@skidpad/presets";
 import {
   FAST_WHEEL_LOOP,
@@ -19,6 +19,7 @@ import {
   releaseWheel,
   type HarnessHost,
 } from "./ffbLoop.js";
+import { selfShifting } from "./cars/index.js";
 
 let sp: Skidpad;
 beforeAll(async () => {
@@ -266,6 +267,46 @@ describe("hands-off force feedback", () => {
     }
   });
 
+  it("settles every car at a G PRO's default and full strength, as the sandbox drives it", () => {
+    // ADR-0050, with the limit of the checks above: under 2° over the last
+    // second, in the fast loop the higher strengths need. The kart and the
+    // open-wheeler have no power assist, so `wheelForce` holds them at 0.4.
+    const cars: Array<[string, Parameters<typeof releaseWheel>[1]]> = [
+      ...presetIds.map((id) => [id, preset(id)] as [string, ReturnType<typeof preset>]),
+      ["cupRoadster", selfShifting()],
+    ];
+    const gPro = logitechWheel(0xc272)!;
+    for (const [id, def] of cars) {
+      const { steering } = sp.completeDefinition(def);
+      for (const strength of [undefined, 1]) {
+        const f = wheelForce(gPro, { strength, steering, hostDt: FAST_WHEEL_LOOP.hostDt });
+        const manual = id === "kart" || id === "openWheeler";
+        expect(f.maxOutput, id).toBe(manual ? 0.4 : (strength ?? 0.6));
+        const base = {
+          columnScale: 2,
+          ...G_PRO_LOOP,
+          ...FAST_WHEEL_LOOP,
+          fullScale: gPro.peakTorque * f.maxOutput,
+          scaler: { ...DIRECT_DRIVE_SCALER, gain: f.gain, slewRate: f.slewRate },
+        };
+        for (const kmh of id === "kart" ? [30, 60, 90] : [60, 100, 140]) {
+          const tr = releaseWheel(sp, def, {
+            ...base,
+            seconds: 5,
+            speed: kmh / 3.6,
+            releaseAngle: deg(id === "kart" ? 20 : 30),
+          });
+          const tail = tr.angle.slice(-Math.round(1 / FAST_WHEEL_LOOP.hostDt));
+          const swing = 0.5 * (Math.max(...tail) - Math.min(...tail));
+          expect(swing, `${id} ${kmh} km/h at ${f.maxOutput}`).toBeLessThan(deg(2));
+        }
+        const parked = releaseWheel(sp, def, { ...base, speed: 0 });
+        expect(releaseVerdict(parked), `${id} parked at ${f.maxOutput}`).toBe("settled");
+        expect(Math.max(...halfCyclePeaks(parked.angle)), id).toBeLessThanOrEqual(deg(90.5));
+      }
+    }
+  }, 60_000);
+
   describe("cars from figures (ADR-0047)", () => {
     // Each class's figures as a spec sheet prints them, and at the lightest
     // and heaviest the class allows, in the loop measured on a G PRO with
@@ -337,11 +378,18 @@ describe("hands-off force feedback", () => {
     const rows: string[] = [];
     for (const id of presetIds) {
       for (const kmh of [30, 60, 90]) {
-        const run = (five: boolean) => {
+        const run = (five: boolean, strength = 0.4) => {
           const def = { ...preset(id), tireContact: { fivePoints: five } };
+          const f = wheelForce(logitechWheel(0xc272), {
+            strength,
+            steering: sp.completeDefinition(def).steering,
+            hostDt: FAST_WHEEL_LOOP.hostDt,
+          });
           const tr = releaseWheel(sp, def, {
             ...o,
             ...FAST_WHEEL_LOOP,
+            fullScale: 11 * f.maxOutput,
+            scaler: { ...DIRECT_DRIVE_SCALER, gain: f.gain, slewRate: f.slewRate },
             releaseAngle: 0,
             speed: kmh / 3.6,
             host: kerbHost(0.05, kmh / 3.6),
@@ -359,6 +407,8 @@ describe("hands-off force feedback", () => {
           `${id.padEnd(12)} ${kmh} km/h: swing ${d(five.swing)} deg (one check ${d(one.swing)}); kerb moves the wheel ${d(five.peak)} deg (one check ${d(one.peak)})`,
         );
         expect(five.swing, `${id} ${kmh}`).toBeLessThan(deg(2));
+        // And at a G PRO's full strength, where the car is given it (ADR-0050).
+        expect(run(true, 1).swing, `${id} ${kmh} full`).toBeLessThan(deg(2));
       }
     }
     if (process.env.FFB_REPORT) console.log(rows.join("\n"));

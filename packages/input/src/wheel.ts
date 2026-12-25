@@ -60,7 +60,27 @@ export interface WheelStatus {
   wheelAngleDeg: number;
 }
 
+export type PedalName = "throttle" | "brake" | "clutch";
+
+/** Fraction of a measured pedal's travel that is near enough released, or pressed. */
+const PEDAL_BAND = 0.15;
+
+/** What is known of a measured pedal since its profile was set or its data stopped. */
+interface PedalState {
+  /** Seen released, so it counts. */
+  armed: boolean;
+  /** Released once with this profile, so its direction is right. */
+  proven: boolean;
+  /** First seen fully pressed: a foot is on it, or it works backwards. */
+  blocked: boolean;
+  /** Raw value that reads zero. */
+  rest: number;
+}
+
 export class WheelInput {
+  private readonly pedalState = new Map<PedalName, PedalState>();
+  private stateFor: WheelProfile | undefined;
+  private settleButtons = false;
   private readonly profiles: WheelProfile[];
   steeringLockDeg: number | undefined;
   /**
@@ -99,6 +119,52 @@ export class WheelInput {
   /** Replace the active profile set (after calibration). */
   setProfiles(profiles: WheelProfile[]): void {
     this.profiles.splice(0, this.profiles.length, ...profiles);
+    this.pedalState.clear();
+    // A paddle still held from the setup is not a shift.
+    this.settleButtons = true;
+  }
+
+  /**
+   * Whether a pedal of a profile from the guided setup is held at zero
+   * because it was fully pressed when first seen. Either a foot is on it, or
+   * it now works backwards and would press itself when let go; the two look
+   * the same, so it stays off until {@link recheckPedals}.
+   */
+  blocked(pedal: PedalName): boolean {
+    return this.pedalState.get(pedal)?.blocked ?? false;
+  }
+
+  /** Look at blocked pedals again, with the feet off them. */
+  recheckPedals(): void {
+    for (const p of this.pedalState.values()) p.blocked = false;
+  }
+
+  /** A pedal of a profile from the guided setup: zero until seen released. */
+  private measuredPedal(name: PedalName, b: AxisBinding): number {
+    let p = this.pedalState.get(name);
+    if (!p)
+      this.pedalState.set(name, (p = { armed: false, proven: false, blocked: false, rest: 0 }));
+    const raw = this.axis(b);
+    if (raw === undefined || !Number.isFinite(raw)) {
+      p.armed = false;
+      return 0;
+    }
+    const c = b.calibration;
+    const [rest, full] = c.invert ? [c.max, c.min] : [c.min, c.max];
+    if (!p.armed) {
+      const pressed = (raw - rest) / (full - rest);
+      p.blocked ||= !p.proven && pressed >= 1 - PEDAL_BAND;
+      p.armed = !p.blocked && Math.abs(pressed) <= PEDAL_BAND;
+      if (!p.armed) return 0;
+      p.proven = true;
+      // Zero where it sits, even a little off its measured rest.
+      p.rest = raw;
+    }
+    // It armed a little pressed and has now come further back.
+    if ((raw - p.rest) * (full - rest) < 0) {
+      p.rest = full > rest ? Math.max(raw, rest) : Math.min(raw, rest);
+    }
+    return calibratePedal(raw, { ...c, min: p.rest, max: full, invert: false });
   }
 
   /** Pick the profile and devices for a set of connected gamepads. */
@@ -126,6 +192,8 @@ export class WheelInput {
   }
 
   private device(role: DeviceRole): GamepadLike | undefined {
+    // Set up on its own device: never read another one's axis in its place.
+    if (role === "pedals" && this.status.profile?.configured) return this.status.pedals;
     // A profile without separate pedals reads them from the wheel base.
     return role === "pedals" ? (this.status.pedals ?? this.status.wheel) : this.status.wheel;
   }
@@ -156,6 +224,10 @@ export class WheelInput {
   map(): InputFrame | undefined {
     const profile = this.status.profile;
     if (!profile || !this.status.wheel) return undefined;
+    if (profile !== this.stateFor) {
+      this.stateFor = profile;
+      this.pedalState.clear();
+    }
     const frame = emptyFrame();
     const steerRaw = this.axis(profile.steer);
     const steerNorm =
@@ -168,17 +240,25 @@ export class WheelInput {
     const carLock = this.steeringLockDeg ?? 0.5 * rotation;
     const lock = this.rotationDeg === undefined ? carLock : Math.min(carLock, 0.5 * rotation);
     frame.steer = clamp(angle / lock, -1, 1);
-    const pedal = (b: AxisBinding | undefined): number => {
+    const pedal = (name: PedalName): number => {
+      const b = profile[name];
+      if (b && profile.configured) return this.measuredPedal(name, b);
       const raw = this.axis(b);
       return raw === undefined || !b ? 0 : calibratePedal(raw, b.calibration);
     };
-    frame.throttle = pedal(profile.throttle);
-    frame.brake = pedal(profile.brake);
-    frame.clutch = pedal(profile.clutch);
+    frame.throttle = pedal("throttle");
+    frame.brake = pedal("brake");
+    frame.clutch = pedal("clutch");
     frame.handbrake = this.pressed(profile.handbrake) ? 1 : 0;
-    if (this.risingEdge("up", profile.shiftUp)) this.gears.up();
-    if (this.risingEdge("down", profile.shiftDown)) this.gears.down();
-    if (this.risingEdge("reverse", profile.reverse)) this.gears.toggleReverse();
+    const up = this.risingEdge("up", profile.shiftUp);
+    const down = this.risingEdge("down", profile.shiftDown);
+    const reverse = this.risingEdge("reverse", profile.reverse);
+    if (!this.settleButtons) {
+      if (up) this.gears.up();
+      if (down) this.gears.down();
+      if (reverse) this.gears.toggleReverse();
+    }
+    this.settleButtons = false;
     frame.gear = this.gears.gear;
     return frame;
   }
@@ -212,7 +292,8 @@ export class WheelInput {
   }
 }
 
-function matches(pattern: string, id: string): boolean {
+/** Whether a profile's `match` pattern takes a `Gamepad.id`. */
+export function matches(pattern: string, id: string): boolean {
   try {
     // A leading `(?i)` asks for case-insensitive matching.
     const insensitive = pattern.startsWith("(?i)");

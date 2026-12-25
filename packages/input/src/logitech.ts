@@ -89,6 +89,12 @@ export interface LogitechWheelModel {
    * `measureDamper()`: the sink's default `damperRate`, rad/s.
    */
   damperRate?: number;
+  /**
+   * Default strength, a fraction of `peakTorque`, for a wheel that has been
+   * driven above the standard 0.4 (`wheelForce`, ADR-0050). The sink itself
+   * does not apply it.
+   */
+  strength?: number;
 }
 
 /**
@@ -137,6 +143,8 @@ export const LOGITECH_WHEELS: readonly LogitechWheelModel[] = [
     directDrive: true,
     // Measured with `measureDamper()` on a G PRO, 2026-10-25 (ADR-0032).
     damperRate: G_PRO_DAMPER_RATE,
+    // Driven at 6.6 N·m and at the full 11 in Contact Patch (ADR-0050).
+    strength: 0.6,
   },
   // [VERIFY] not in the Linux drivers.
   {
@@ -154,6 +162,9 @@ export const LOGITECH_WHEELS: readonly LogitechWheelModel[] = [
 export function logitechWheel(productId: number): LogitechWheelModel | undefined {
   return LOGITECH_WHEELS.find((w) => w.productId === productId);
 }
+
+/** Most torque a test of the wheel's direction uses, N·m: a quarter of a G PRO's 4.4. */
+const PULSE_TORQUE = 1.1;
 
 /** Peak torque assumed for a wheel the table does not know, by protocol. */
 function defaultPeakTorque(protocol: LogitechProtocol): number {
@@ -1612,11 +1623,58 @@ export class LogitechWebHidSink implements FfbSink {
   }
 
   /**
+   * Which way a force to the right turns the wheel, hands off: a torque that
+   * rises from nothing to `torque` (N·m, never past the sink's limit) over
+   * `seconds`, and stops as soon as the rim has turned `turnDeg`.
+   * `readAngleDeg` must read the device afresh on every call, through the
+   * same calibration the car is steered with, so a reversed axis shows up
+   * here as well as a reversed motor. `"right"` is safe to drive; on
+   * `"left"` the force would push the wheel away from the centre: flip the
+   * scaler's `invert`. `"none"` means the rim did not move.
+   */
+  async checkDirection(
+    readAngleDeg: () => number,
+    o: { torque?: number; seconds?: number; turnDeg?: number } = {},
+  ): Promise<"right" | "left" | "none"> {
+    if (!this.ready || this.measuring) return "none";
+    const torque = Math.min(o.torque ?? PULSE_TORQUE, this.maxTorque);
+    const seconds = Math.max(o.seconds ?? 1, 0.05);
+    const turn = o.turnDeg ?? 3;
+    const sign = this.scaler.invert ? -1 : 1;
+    const now = () => performance.now() / 1000;
+    this.stopPlayout();
+    this.measuring = true;
+    let moved = 0;
+    try {
+      const a0 = readAngleDeg();
+      const t0 = now();
+      while (Math.abs(moved) < turn && now() - t0 < seconds) {
+        const level = (torque * (now() - t0)) / seconds / Math.max(this.maxTorque, 1e-6);
+        this.lastUpdate = now();
+        this.lastLevel = sign * level;
+        await this.sendLevel(sign * level, 0);
+        await new Promise((r) => setTimeout(r, 4));
+        moved = readAngleDeg() - a0;
+      }
+    } finally {
+      this.measuring = false;
+      await this.zero();
+    }
+    const way = Math.abs(moved) < turn ? "none" : moved > 0 ? "right" : "left";
+    this.record(`   direction: a force to the right turned the wheel ${way}`);
+    return way;
+  }
+
+  /**
    * Send a short, gentle pulse for the setup panel's "test" button. A
    * positive level should turn the wheel right; if it turns left, set the
-   * scaler's `invert`.
+   * scaler's `invert`. The default is a quarter of the sink's limit, and at
+   * most 1.1 N·m however high that limit is.
    */
-  async pulse(level = 0.25, ms = 250): Promise<void> {
+  async pulse(
+    level = Math.min(0.25, PULSE_TORQUE / Math.max(this.maxTorque, 1e-6)),
+    ms = 250,
+  ): Promise<void> {
     if (!this.ready) return;
     const sign = this.scaler.invert ? -1 : 1;
     this.lastUpdate = performance.now() / 1000;
