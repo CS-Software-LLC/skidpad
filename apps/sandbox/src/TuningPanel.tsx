@@ -115,7 +115,7 @@ export function TuningPanel({
 
   const json = () => JSON.stringify(draft, null, 2);
   const fileName = () =>
-    `${(draft.name || sim.presetId).toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
+    `${(draft.name || sim.carId).toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
 
   return (
     <div className={`panel${open ? " open" : ""}`}>
@@ -125,7 +125,7 @@ export function TuningPanel({
       {open && (
         <div className="panel-body tuning">
           <div className="row">
-            <button onClick={() => replace(sim.presetDefinition(sim.presetId), "Reset to preset.")}>
+            <button onClick={() => replace(sim.presetDefinition(sim.carId), "Reset to preset.")}>
               Reset to preset
             </button>
             <button

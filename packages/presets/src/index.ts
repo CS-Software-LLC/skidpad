@@ -285,3 +285,5 @@ export function surfaceTable(options: { texture?: boolean } = {}): SurfaceDefini
     },
   );
 }
+
+export * from "./figures.js";

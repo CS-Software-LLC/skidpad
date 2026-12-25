@@ -16,6 +16,7 @@ import type { GhostPose } from "@skidpad/replay";
 import type { SurfaceId } from "@skidpad/presets";
 import {
   circuitGeometryOnce,
+  isCircuitMap,
   emptySnapshot,
   type MapKind,
   type Sim,
@@ -488,12 +489,12 @@ export function Scene({
         canvasRef.current = gl.domElement;
       }}
     >
-      {mapKind === "circuit" ? (
+      {isCircuitMap(mapKind) ? (
         <>
           <color attach="background" args={["#8fa9c4"]} />
           <fog attach="fog" args={["#8fa9c4", 250, 1400]} />
           <hemisphereLight args={["#e6efff", "#4a5a3c", 1.5]} />
-          <CircuitScene geometry={circuitGeometryOnce()} />
+          <CircuitScene key={mapKind} geometry={circuitGeometryOnce(mapKind)} />
           <GhostCar key={`ghost:${sim.presetId}:${revision}`} sim={sim} />
         </>
       ) : (
