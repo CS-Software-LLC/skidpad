@@ -1,5 +1,23 @@
 # @skidpad/input
 
+## 0.14.0
+
+### Minor Changes
+
+- a02f084: - Freeze guard (ADR-0052): pass `guard: () => new Worker(...)` to `LogitechWebHidSink`, on a module whose body is `import "@skidpad/input/force-guard"`, and the wheel's force is zeroed about 0.15 s after the page hangs. `guardState` says whether it is on, and `testGuard()` hangs the page to check it.
+  - After any gap in the updates long enough for the force to have been zeroed, it comes back over half a second.
+  - H-shifters (ADR-0053): the guided setup asks for each gear, and `WheelProfile.hShifter` holds the slots. `WheelInput.hShifter` says whether one is connected. `WheelSetupStep` has a new step, `gear`, with the gear asked for in `WheelSetup.gear`. A host that shows the steps must add it.
+  - `DeviceRole` has a third value, `shifter`, for a shifter on its own USB lead.
+- 67646d5: - `WheelSetup`: a guided setup that finds the steering, pedals and shifters of any wheel by having the driver move each one (ADR-0051). `withBuiltinProfiles` and `needsDirectionCheck` go with it. Pedals it found count only once seen released (`WheelInput.blocked`, `recheckPedals`).
+  - `wheelForce(model, options)`: gain, limit and slew for a strength (ADR-0050). An Xbox / PC G PRO defaults to 60 % of its peak and can go to 100 %; every other wheel, cars without power steering and slow host loops stay at 40 %. The sink's own defaults are unchanged.
+  - `LogitechWebHidSink.checkDirection()` finds which way a force turns the wheel. `pulse()` now uses at most 1.1 N·m.
+  - The runaway guard counts the wheel as pushed from 0.22 N·m when that is less than 5 % of full output.
+  - Types: `WheelProfile.throttle` and `brake` are now optional, as a skipped step leaves them out.
+
+### Patch Changes
+
+- 813cc5c: - `GamepadRumbleSink` keeps a steady torque rumbling: a held level is renewed before its effect runs out, where it used to stop after 0.1 s. It also sends at most about 30 effects a second, no longer adds the constant column friction on the weak motor, and ignores a pad that rejects the effect.
+
 ## 0.13.0
 
 ### Minor Changes
