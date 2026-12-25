@@ -423,10 +423,20 @@ export interface RumbleActuatorLike {
   reset?(): Promise<unknown>;
 }
 
+/** How long one rumble effect plays, s. It ends by itself if updates stop. */
+const RUMBLE_DURATION = 0.2;
+/** A held level is sent again this long after the last send, s, before it runs out. */
+const RUMBLE_RENEW = 0.1;
+/** Least time between sends, s, so a changing torque does not flood a Bluetooth pad. */
+const RUMBLE_MIN_INTERVAL = 0.03;
+/** Change of level worth sending early, and the level below which the motor is off. */
+const RUMBLE_STEP = 0.03;
+
 /**
- * Torque to rumble: the fallback for gamepads. Strong motor for the torque
- * magnitude, weak motor for the friction share. Nothing like a wheel, but
- * the grip limit is felt as the torque drops off.
+ * Torque to rumble: the fallback for gamepads, torque magnitude on the strong
+ * motor. Nothing like a wheel, but the grip limit is felt as the torque
+ * drops off. The definition's column friction is left out: it is a constant,
+ * which a motor could only turn into a hum that never stops.
  */
 export class GamepadRumbleSink implements FfbSink {
   readonly name = "gamepad rumble";
@@ -438,7 +448,10 @@ export class GamepadRumbleSink implements FfbSink {
     gain: 1,
     slewRate: Infinity,
   });
+  /** The level last sent; 0 while the motor is off. */
   private last = 0;
+  /** Time since the last send, s. */
+  private since = Infinity;
 
   constructor(private readonly actuator: () => RumbleActuatorLike | undefined) {}
 
@@ -449,21 +462,34 @@ export class GamepadRumbleSink implements FfbSink {
   async update(frame: FfbFrame, dt: number): Promise<void> {
     const act = this.actuator();
     if (!act) return;
-    const level = Math.abs(this.scaler.scale(frame.torque, dt));
-    // Only re-issue the effect when the level moved: the actuator queue is
-    // short and each call restarts the effect.
-    if (Math.abs(level - this.last) < 0.03) return;
+    const wanted = Math.abs(this.scaler.scale(frame.torque, dt));
+    const level = wanted < RUMBLE_STEP ? 0 : wanted;
+    this.since += dt;
+    if (level === 0 && this.last === 0) return;
+    if (this.since < RUMBLE_MIN_INTERVAL) return;
+    const moved = level === 0 || Math.abs(level - this.last) >= RUMBLE_STEP;
+    if (!moved && this.since < RUMBLE_RENEW) return;
     this.last = level;
-    await act.playEffect("dual-rumble", {
-      duration: 100,
-      strongMagnitude: level,
-      weakMagnitude: Math.min(1, frame.friction / 2),
-    });
+    this.since = 0;
+    try {
+      await act.playEffect("dual-rumble", {
+        duration: RUMBLE_DURATION * 1000,
+        strongMagnitude: level,
+        weakMagnitude: 0,
+      });
+    } catch {
+      // A pad unplugged mid-effect, or one that cannot do dual rumble.
+    }
   }
 
   async stop(): Promise<void> {
     const act = this.actuator();
     this.last = 0;
-    await act?.reset?.();
+    this.since = Infinity;
+    try {
+      await act?.reset?.();
+    } catch {
+      // The pad is gone, and its effect with it.
+    }
   }
 }

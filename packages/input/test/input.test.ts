@@ -1235,3 +1235,71 @@ describe("force feedback", () => {
     expect(forced.scaler.maxTorque).toBeCloseTo(4.4);
   });
 });
+
+describe("gamepad rumble", () => {
+  const DT = 1 / 60;
+  const frame = (torque: number) => ({ torque, damping: 0, friction: 0.3 });
+
+  async function rig() {
+    const { GamepadRumbleSink } = await import("../src/index.js");
+    const sent: Array<{ at: number; ms: number; strong: number; weak: number }> = [];
+    let now = 0;
+    let resets = 0;
+    const sink = new GamepadRumbleSink(() => ({
+      playEffect: (_type, p) => {
+        sent.push({ at: now, ms: p.duration, strong: p.strongMagnitude, weak: p.weakMagnitude });
+        return Promise.resolve("complete");
+      },
+      reset: () => Promise.resolve(void resets++),
+    }));
+    const run = (torque: (t: number) => number, seconds: number) => {
+      for (let i = 0; i < Math.round(seconds / DT); i++) {
+        now += DT;
+        void sink.update(frame(torque(now)), DT);
+      }
+    };
+    return { sink, sent, run, resets: () => resets };
+  }
+
+  it("keeps a held torque rumbling without a gap", async () => {
+    const { sent, run } = await rig();
+    run(() => 3, 5);
+    expect(sent.at(-1)!.strong).toBeCloseTo(0.5, 2);
+    for (let i = 1; i < sent.length; i++) {
+      expect(sent[i]!.at).toBeLessThan(sent[i - 1]!.at + sent[i - 1]!.ms / 1000);
+    }
+    expect(5).toBeLessThan(sent.at(-1)!.at + sent.at(-1)!.ms / 1000);
+  });
+
+  it("is silent without torque and turns the motor off when it goes", async () => {
+    const { sent, run } = await rig();
+    run(() => 0, 1);
+    expect(sent).toHaveLength(0);
+    run(() => 3, 1);
+    run(() => 0, 1);
+    expect(sent.at(-1)!.strong).toBe(0);
+    const n = sent.length;
+    run(() => 0, 1);
+    expect(sent).toHaveLength(n);
+  });
+
+  it("does not flood the pad when the torque changes every step", async () => {
+    const { sent, run } = await rig();
+    run((t) => 3 + 3 * Math.sin(40 * t), 1);
+    expect(sent.length).toBeGreaterThan(10);
+    expect(sent.length).toBeLessThanOrEqual(34);
+  });
+
+  it("survives a pad that refuses the effect or is gone", async () => {
+    const { GamepadRumbleSink } = await import("../src/index.js");
+    const refusing = new GamepadRumbleSink(() => ({
+      playEffect: () => Promise.reject(new Error("no")),
+      reset: () => Promise.reject(new Error("no")),
+    }));
+    await expect(refusing.update(frame(3), DT)).resolves.toBeUndefined();
+    await expect(refusing.stop()).resolves.toBeUndefined();
+    const gone = new GamepadRumbleSink(() => undefined);
+    expect(gone.connected).toBe(false);
+    await expect(gone.update(frame(3), DT)).resolves.toBeUndefined();
+  });
+});

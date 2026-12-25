@@ -20,12 +20,14 @@ import {
 import {
   KeyboardInput,
   GamepadInput,
+  GamepadRumbleSink,
   WheelInput,
   TouchInput,
   ffbFrameFromTelemetry,
   loadProfiles,
   type FfbSink,
   type InputFrame,
+  type RumbleActuatorLike,
 } from "@skidpad/input";
 import { TelemetryRecorder } from "@skidpad/telemetry";
 import { preset, presetIds, surfaceId, surfaceTable, type PresetId } from "@skidpad/presets";
@@ -165,6 +167,20 @@ export class Sim {
   readonly touch = new TouchInput();
   /** Force-feedback output, when the user connected a device. */
   ffbSink: FfbSink | undefined;
+  /** Rumble the gamepad being driven with, when no wheel has the force feedback. */
+  rumble = true;
+  private readonly rumbleSink = new GamepadRumbleSink(
+    () =>
+      (this.gamepad.lastPad as { vibrationActuator?: RumbleActuatorLike | null } | undefined)
+        ?.vibrationActuator ?? undefined,
+  );
+  /**
+   * Whether the gamepad was the last device to do anything. Unlike
+   * `inputSource` it holds while the pad is at rest, so coasting keeps its
+   * rumble, and a pad left on the desk stays still while the keyboard drives.
+   */
+  private padDriving = false;
+  private rumbling = false;
   /** The last ten seconds of force feedback, for the setup panel's graph. */
   readonly ffbTrace = new FfbTrace();
   /** Peak requested rim torque over the last completed lap, N·m. */
@@ -549,7 +565,7 @@ export class Sim {
     const r = timer.step(this.timedX, -this.timedY, c.x, -c.y, s, this.allWheelsOff());
     const rec = this.ghostRecorder!;
     if (timer.isRunning || r.completed) rec.sample(HOST_DT);
-    const scaler = this.ffbSink?.scaler;
+    const scaler = this.output?.scaler;
     if (r.completed && scaler) {
       this.ffbLapPeak = scaler.peak;
       scaler.peak = 0;
@@ -800,7 +816,10 @@ export class Sim {
       this.loopCount = 0;
       this.loopCountSince = nowMs;
     }
-    if (this.stepsThisFrame > 0 && this.ffbSink?.connected) {
+    const sink = this.output;
+    if (this.rumbling && sink !== this.rumbleSink) void this.rumbleSink.stop();
+    this.rumbling = sink === this.rumbleSink;
+    if (this.stepsThisFrame > 0 && sink?.connected) {
       const frame = ffbFrameFromTelemetry(
         this.readChannel,
         this.definition.steering,
@@ -810,10 +829,17 @@ export class Sim {
       // A 4 ms step's mean torque is already finer than the wheel's report
       // rate, so the fast loop sends it as it is, not played out a step late.
       if (this.fastTimer !== undefined) delete frame.samples;
-      void this.ffbSink.update(frame, this.stepsThisFrame * hostDt);
+      void sink.update(frame, this.stepsThisFrame * hostDt);
       // The scaler runs before the sink's first await, so it is current.
-      if (timed && this.ffbSink.scaler) this.ffbTrace.push(this.ffbSink.scaler, this.readChannel);
+      if (timed && sink.scaler) this.ffbTrace.push(sink.scaler, this.readChannel);
     }
+  }
+
+  /** Where the force feedback goes: the wheel's sink, else the driving gamepad's rumble. */
+  get output(): FfbSink | undefined {
+    if (this.ffbSink?.connected) return this.ffbSink;
+    if (this.rumble && this.padDriving && this.rumbleSink.connected) return this.rumbleSink;
+    return this.ffbSink;
   }
 
   private readonly readChannel = (name: string): number => this.read(name);
@@ -845,12 +871,14 @@ export class Sim {
     const keys = this.keyboard.update(this.hostDt);
     if (this.touch.active) {
       this.inputSource = "touch";
+      this.padDriving = false;
       return this.touch.update(this.hostDt);
     }
     this.touch.update(this.hostDt);
     const wheel = this.wheel.poll();
     if (wheel) {
       this.inputSource = "wheel";
+      this.padDriving = false;
       // The keyboard can still shift and reset alongside a wheel.
       if (keys.gear !== 0 && wheel.gear === 0) wheel.gear = keys.gear;
       return wheel;
@@ -862,9 +890,13 @@ export class Sim {
       (pad.steer !== 0 || pad.throttle !== 0 || pad.brake !== 0 || pad.handbrake !== 0);
     if (padActive) {
       this.inputSource = "gamepad";
+      this.padDriving = true;
       return pad;
     }
     this.inputSource = "keyboard";
+    if (keys.steer !== 0 || keys.throttle !== 0 || keys.brake !== 0 || keys.handbrake !== 0) {
+      this.padDriving = false;
+    }
     return keys;
   }
 
@@ -945,6 +977,7 @@ export class Sim {
 
   dispose(): void {
     this.audio.dispose();
+    void this.rumbleSink.stop();
     clearInterval(this.fastTimer);
     this.detach?.();
     this.host?.detach();
