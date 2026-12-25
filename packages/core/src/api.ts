@@ -5,6 +5,20 @@ export * from "./definition/types.js";
 export { validateDefinition, validateSurfaces, evalTravelCurve } from "./definition/validate.js";
 export type { ValidationResult } from "./definition/validate.js";
 export {
+  checkSetup,
+  SETUP_LIMITS,
+  axleTrack,
+  staticWheelLoad,
+  sprungCornerMass,
+  tireRadius,
+  tireVerticalStiffness,
+  tirePeakFrictionLong,
+  peakPower,
+  dragLimitedTopSpeed,
+  stiffestModeFrequency,
+} from "./definition/setup.js";
+export type { SetupWarning, SetupWarningCode, SetupContext } from "./definition/setup.js";
+export {
   migrateDefinition,
   migrateLegacyDrive,
   isCurrentFormat,

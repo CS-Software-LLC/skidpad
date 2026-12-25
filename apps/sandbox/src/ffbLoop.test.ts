@@ -10,7 +10,7 @@ import RAPIER from "@dimforge/rapier3d-compat";
 import { init, type Skidpad, type VehicleDefinition, type World } from "@skidpad/core";
 import { createChassisBody, RapierVehicle } from "@skidpad/rapier";
 import { DIRECT_DRIVE_SCALER } from "@skidpad/input";
-import { preset, presetIds } from "@skidpad/presets";
+import { classFigureLimits, classFigures, fromFigures, preset, presetIds } from "@skidpad/presets";
 import {
   FAST_WHEEL_LOOP,
   G_PRO_LOOP,
@@ -264,6 +264,67 @@ describe("hands-off force feedback", () => {
       expect(swing(old, kmh, deg(30), { playout: true }), id).toBeGreaterThan(deg(10));
       expect(swing(old, kmh, deg(30), FAST_WHEEL_LOOP), id).toBeLessThan(deg(2));
     }
+  });
+
+  describe("cars from figures (ADR-0047)", () => {
+    // Each class's figures as a spec sheet prints them, and at the lightest
+    // and heaviest the class allows, in the loop measured on a G PRO with
+    // the same limit as the presets.
+    const round = (v: number, step: number): number => Math.round(v / step) * step;
+    const swing = (def: Parameters<typeof releaseWheel>[1], kmh: number, rel: number): number => {
+      const tr = releaseWheel(sp, def, {
+        releaseAngle: rel,
+        seconds: 5,
+        playout: true,
+        columnScale: 2,
+        ...G_PRO_LOOP,
+        speed: kmh / 3.6,
+        scaler: DIRECT_DRIVE_SCALER,
+      });
+      const tail = tr.angle.slice(-60);
+      return 0.5 * (Math.max(...tail) - Math.min(...tail));
+    };
+    const published = (id: (typeof presetIds)[number]) => {
+      const own = classFigures(sp, id);
+      return {
+        ...own,
+        mass: round(own.mass, 10),
+        frontWeightShare: round(own.frontWeightShare, 0.01),
+        peakPower: round(own.peakPower, 1000),
+        peakPowerRpm: round(own.peakPowerRpm, 100),
+      };
+    };
+
+    it("settles the released wheel of every class but the kart", () => {
+      for (const id of presetIds.filter((p) => p !== "kart")) {
+        const f = published(id);
+        for (const kmh of [60, 100, 140]) {
+          expect(swing(fromFigures(sp, id, f), kmh, deg(30)), `${id} ${kmh}`).toBeLessThan(deg(2));
+        }
+        for (const mass of classFigureLimits(sp, id).mass) {
+          const def = fromFigures(sp, id, { ...f, mass });
+          expect(swing(def, 100, deg(30)), `${id} ${mass.toFixed(0)} kg`).toBeLessThan(deg(2));
+        }
+      }
+    });
+
+    it("finds the kart's released wheel keeps swinging at 30 km/h once it is heavier than its preset", () => {
+      // KNOWN FAILURE, reported rather than tuned away: the kart preset
+      // (165 kg) settles, but from 168 kg on its wheel let go at 30 km/h
+      // keeps swinging about 10° in the G PRO loop, with or without the
+      // figures (the preset with only its mass raised does the same). At
+      // 60 and 90 km/h it settles up to 180 kg. The published figures round
+      // its mass to 170 kg. A fix changes the kart's steering feel, so it
+      // waits for a drive on the wheel. This test flips when it is fixed.
+      const f = published("kart");
+      const heavy = { ...preset("kart"), chassis: { ...preset("kart").chassis, mass: 170 } };
+      expect(swing(preset("kart"), 30, deg(20))).toBeLessThan(deg(2));
+      expect(swing(heavy, 30, deg(20))).toBeGreaterThan(deg(5));
+      expect(swing(fromFigures(sp, "kart", f), 30, deg(20))).toBeGreaterThan(deg(5));
+      for (const kmh of [60, 90]) {
+        expect(swing(fromFigures(sp, "kart", f), kmh, deg(20)), `${kmh}`).toBeLessThan(deg(2));
+      }
+    });
   });
 
   it("keeps a released wheel quiet over a one-sided kerb with five road checks", () => {

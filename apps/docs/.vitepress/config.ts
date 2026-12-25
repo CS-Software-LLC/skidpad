@@ -20,6 +20,7 @@ export default defineConfig({
         items: [
           { text: "Getting started", link: "/guide/getting-started" },
           { text: "Vehicle definitions", link: "/guide/definitions" },
+          { text: "Cars from figures", link: "/guide/figures" },
           { text: "Driving a Rapier body", link: "/guide/rapier" },
           { text: "Driving a Jolt body", link: "/guide/jolt" },
           { text: "Many cars: LOD and drivers", link: "/guide/scale" },

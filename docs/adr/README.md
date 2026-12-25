@@ -53,3 +53,4 @@ Rejected.
 | [0044](0044-tire-temperature-and-pressure.md)           | Tire temperature and pressure                                           | Proposed                  |
 | [0045](0045-five-road-checks-per-tire.md)               | Five road checks per tire                                               | Proposed                  |
 | [0046](0046-validation-scenarios-in-their-own-build.md) | Validation scenarios in their own build                                 | Proposed                  |
+| [0047](0047-cars-from-figures.md)                       | Cars from figures, and setup checks                                     | Proposed                  |
