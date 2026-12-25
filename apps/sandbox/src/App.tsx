@@ -122,6 +122,7 @@ export function App() {
       .then(() => {
         if (cancelled) s.dispose();
         else {
+          s.onDefinitionChange = bump;
           setSim(s);
           // `?debug` hands the simulation to browser tests (see scripts/).
           if (new URLSearchParams(window.location.search).has("debug")) {

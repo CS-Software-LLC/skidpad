@@ -56,6 +56,8 @@ export interface WheelStatus {
   profile: WheelProfile | undefined;
   wheel: GamepadLike | undefined;
   pedals: GamepadLike | undefined;
+  /** A shifter with its own USB lead, from the guided setup. */
+  shifter: GamepadLike | undefined;
   /** Hand-wheel angle, degrees, positive right. */
   wheelAngleDeg: number;
 }
@@ -81,6 +83,8 @@ export class WheelInput {
   private readonly pedalState = new Map<PedalName, PedalState>();
   private stateFor: WheelProfile | undefined;
   private settleButtons = false;
+  /** The slot the H-shifter was in at the last poll (0 between slots). */
+  private slot: number | undefined;
   private readonly profiles: WheelProfile[];
   steeringLockDeg: number | undefined;
   /**
@@ -97,6 +101,7 @@ export class WheelInput {
     profile: undefined,
     wheel: undefined,
     pedals: undefined,
+    shifter: undefined,
     wheelAngleDeg: 0,
   };
 
@@ -122,6 +127,12 @@ export class WheelInput {
     this.pedalState.clear();
     // A paddle still held from the setup is not a shift.
     this.settleButtons = true;
+  }
+
+  /** Whether the matched profile has an H-shifter and its device is there. */
+  get hShifter(): boolean {
+    const slot = this.status.profile?.hShifter?.[0];
+    return slot !== undefined && this.device(slot.device) !== undefined;
   }
 
   /**
@@ -180,18 +191,24 @@ export class WheelInput {
       const pedals = profile.match.pedals
         ? list.find((p) => p !== wheel && matches(profile.match.pedals!, p.id))
         : undefined;
+      const shifter = profile.match.shifter
+        ? list.find((p) => p !== wheel && p !== pedals && matches(profile.match.shifter!, p.id))
+        : undefined;
       this.status.profile = profile;
       this.status.wheel = wheel;
       this.status.pedals = pedals;
+      this.status.shifter = shifter;
       return this.status;
     }
     this.status.profile = undefined;
     this.status.wheel = undefined;
     this.status.pedals = undefined;
+    this.status.shifter = undefined;
     return this.status;
   }
 
   private device(role: DeviceRole): GamepadLike | undefined {
+    if (role === "shifter") return this.status.shifter;
     // Set up on its own device: never read another one's axis in its place.
     if (role === "pedals" && this.status.profile?.configured) return this.status.pedals;
     // A profile without separate pedals reads them from the wheel base.
@@ -259,8 +276,26 @@ export class WheelInput {
       if (reverse) this.gears.toggleReverse();
     }
     this.settleButtons = false;
+    this.readLever(profile);
     frame.gear = this.gears.gear;
     return frame;
+  }
+
+  /**
+   * The H-shifter: in a slot it holds that gear whatever the paddles ask,
+   * and leaving one selects neutral once, so with the lever in neutral the
+   * paddles still work.
+   */
+  private readLever(profile: WheelProfile): void {
+    if (!this.hShifter) {
+      // Unplugged in gear: neutral, as if the lever had been pulled out.
+      if (this.slot) this.gears.gear = 0;
+      this.slot = undefined;
+      return;
+    }
+    const slot = profile.hShifter!.find((s) => this.pressed(s))?.gear ?? 0;
+    if (slot !== 0 || slot !== this.slot) this.gears.gear = slot;
+    this.slot = slot;
   }
 
   /**

@@ -30,15 +30,17 @@ locks a second (`steerReturnRate`), with less lock as speed rises (set
 `speed` each frame; `steerSpeedHalf`); pass the step to `poll(dt)`.
 
 `WheelInput` reads wheels and pedals through calibrated, plain-JSON profiles;
-`WheelSetup` is a guided setup that finds the steering, pedals and shifters
-of any wheel; `TouchInput` is a DOM-free touch model. `wheelForce` gives the
+`WheelSetup` is a guided setup that finds the steering, pedals, paddles and
+H-shifter of any wheel; `TouchInput` is a DOM-free touch model. `wheelForce` gives the
 gain, limit and slew for a wheel at a chosen strength. `LogitechWebHidSink` picks its protocol from the
 wheel's product id and rejects `connect()` when no force path comes up. It
 sends the core's step-averaged steering torque and the car's column
 friction and (speed-sensitive) damping to the wheel's own effects, can
 play the torque out between host steps (`playoutRate`), set the wheel's
 rotation (`setRotation`) and measure its damper's units
-(`measureDamper`). Every protocol constant is marked [VERIFY] until tried
+(`measureDamper`). Given a worker (`guard`, with
+`@skidpad/input/force-guard` as its body), it zeroes the force when the page
+hangs. Every protocol constant is marked [VERIFY] until tried
 on hardware.
 
 Guide: [input, wheels and force feedback](https://cs-software-llc.github.io/skidpad/docs/guide/force-feedback).

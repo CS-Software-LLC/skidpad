@@ -20,6 +20,13 @@
  * wheel's gamepad collection stays with the Gamepad API.
  */
 import type { FfbFrame, FfbSink } from "./ffb.js";
+import {
+  ForceGuard,
+  GUARD_TIMEOUT,
+  type ForceGuardPort,
+  type ForceGuardState,
+  type GuardReport,
+} from "./forceGuard.js";
 import { FfbScaler, TorquePlayout, type FfbScalerOptions } from "./ffb.js";
 
 /** The parts of WebHID this module uses; typed locally to avoid a lib dependency. */
@@ -222,6 +229,14 @@ export interface LogitechSinkOptions extends FfbScalerOptions {
    */
   forceTimeout?: number;
   /**
+   * Freeze guard (ADR-0052): makes the worker that zeroes the force when
+   * this page hangs, `() => new Worker(...)` on a module whose body is
+   * `import "@skidpad/input/force-guard"`. Called on every connect. Without
+   * it, a page that hangs leaves the last force on a wheel that ignores
+   * `forceTimeout`, as the G PRO does.
+   */
+  guard?: () => ForceGuardPort;
+  /**
    * Multiplier on the definition's column friction and damping before they
    * go to the wheel's friction and damper effects (default 1). They are
    * scaled by `gain` too, so the column keeps its share of the torque.
@@ -260,6 +275,8 @@ const HIDPP10_ERROR = 0x8f;
 const HIDPP_DEVICE_INDEX = 0xff;
 /** Software id in the low nibble of the function byte; any non-zero value. */
 const HIDPP_SOFTWARE_ID = 0x0a;
+/** The freeze guard's own, so its replies are not taken for the page's. */
+const HIDPP_GUARD_SOFTWARE_ID = 0x0b;
 /** Root feature: index 0, function 0 = getFeature(featureId). */
 const HIDPP_ROOT_INDEX = 0x00;
 const HIDPP_FEATURE_FORCE_FEEDBACK = 0x8123;
@@ -285,6 +302,12 @@ const FF_CONSTANT_PARAMS = 14;
 const FF_CONDITION_PARAMS = 18;
 /** Friction and damper both at zero, as set-up downloads them. */
 const COLUMN_OFF = "off";
+/**
+ * How long the force takes to come back after the updates stopped and it was
+ * zeroed, s: the driver's hands have got used to a dead wheel, and a
+ * direct-drive slew alone would give it all back in 20 ms.
+ */
+const RESUME_TIME = 0.5;
 
 /** A HID++ reply: its parameter bytes, or the error code it carried. */
 interface HidppReply {
@@ -352,6 +375,40 @@ export function pickHidppDevice(devices: readonly HidDeviceLike[]): HidDeviceLik
 
 function hex(bytes: ArrayLike<number>): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(" ");
+}
+
+/**
+ * A HID++ 2.0 command as an output report: long unless the parameters need
+ * very long, or the interface only declares very long reports.
+ */
+function hidppReport(
+  featureIndex: number,
+  func: number,
+  params: readonly number[],
+  reportIds: ReadonlySet<number> | undefined,
+  softwareId = HIDPP_SOFTWARE_ID,
+): GuardReport {
+  const longMissing =
+    reportIds !== undefined && !reportIds.has(HIDPP_LONG) && reportIds.has(HIDPP_VERY_LONG);
+  const veryLong = params.length > HIDPP_LONG_PARAMS || longMissing;
+  const data = new Uint8Array(3 + (veryLong ? HIDPP_VERY_LONG_PARAMS : HIDPP_LONG_PARAMS));
+  data[0] = HIDPP_DEVICE_INDEX;
+  data[1] = featureIndex;
+  data[2] = ((func & 0x0f) << 4) | softwareId;
+  params.forEach((p, i) => {
+    data[3 + i] = p & 0xff;
+  });
+  return { reportId: veryLong ? HIDPP_VERY_LONG : HIDPP_LONG, data };
+}
+
+/** The classic protocol's constant force, `out` in −1 … 1 of the device's. */
+function classicReport(out: number): GuardReport {
+  // 0x80 is zero force; the sign convention is [VERIFY].
+  const x = Math.round(0x80 - out * 0x7f) & 0xff;
+  return {
+    reportId: CLASSIC_REPORT_ID,
+    data: new Uint8Array([CLASSIC_SLOT1_PLAY, CLASSIC_FORCE_CONSTANT, x, 0x80, 0, 0, 0]),
+  };
 }
 
 /**
@@ -563,6 +620,12 @@ export function fitPulse(
   return { delay: mx - my / slope, acceleration: 2 * slope * slope };
 }
 
+/** Keep the page busy, so that none of its timers or handlers run. */
+function hangPage(seconds: number): void {
+  const end = performance.now() + 1000 * seconds;
+  while (performance.now() < end);
+}
+
 /** Yield to the browser's task queue without a timer's 1 to 4 ms floor. */
 function yieldTask(): Promise<void> {
   if (typeof MessageChannel === "undefined") return new Promise((r) => setTimeout(r, 0));
@@ -654,6 +717,13 @@ export class LogitechWebHidSink implements FfbSink {
   /** Per-report lines in the log; off while the playout runs, which would flood it. */
   private reportLines = true;
   private measuring = false;
+  private readonly makeGuard: (() => ForceGuardPort) | undefined;
+  private guard: ForceGuard | undefined;
+  private guardFailure: string | undefined;
+  /** Times the freeze guard has acted. */
+  private stalls = 0;
+  /** When the force started to come back after a stall, s. */
+  private resumeAt = -Infinity;
   private rotationDeg: number;
   private readonly updateMode: "modify" | "recreate";
   private readonly log: (line: string) => void;
@@ -703,6 +773,7 @@ export class LogitechWebHidSink implements FfbSink {
     this.minInterval = options.minInterval ?? 1 / 120;
     this.playoutRate = Math.max(0, options.playoutRate ?? 0);
     this.log = options.log ?? (() => {});
+    this.makeGuard = options.guard;
     this.columnScale = options.columnScale ?? 1;
     this.damperRateOverride = options.damperRate;
   }
@@ -850,8 +921,74 @@ export class LogitechWebHidSink implements FfbSink {
       }
       throw new Error(`Logitech force feedback unavailable (${protocol}): ${failure}`);
     }
+    await this.startGuard(device, protocol);
+    // Disconnected while the guard was starting.
+    if (this.device !== device) return;
     this.readyValue = true;
     this.armSafety();
+  }
+
+  /** The report the guard sends: zero force, as `sendLevel(0)` sends it. */
+  private zeroReport(slot = this.slot): GuardReport {
+    if (this.protocol === "classic") return classicReport(0);
+    return hidppReport(
+      this.featureIndex,
+      FF_DOWNLOAD_EFFECT,
+      constantParams(slot ?? 0, 0),
+      this.reportIds,
+      HIDPP_GUARD_SOFTWARE_ID,
+    );
+  }
+
+  /** Start the freeze guard; the wheel still works, unguarded, when it can't. */
+  private async startGuard(device: HidDeviceLike, protocol: LogitechProtocol): Promise<void> {
+    if (!this.makeGuard) return;
+    try {
+      const guard = new ForceGuard(this.makeGuard(), (ok, reason) => this.onStalled(ok, reason));
+      this.guard = guard;
+      this.guardFailure = undefined;
+      await guard.arm(device, protocol, this.zeroReport());
+      this.record(guard.state === "on" ? "freeze guard on" : `no freeze guard: ${guard.reason}`);
+    } catch (e) {
+      this.guard = undefined;
+      this.guardFailure = String(e);
+      this.record(`no freeze guard: ${this.guardFailure}`);
+    }
+  }
+
+  /** The page hung and the guard acted; this runs once the page is back. */
+  private onStalled(ok: boolean, reason?: string): void {
+    this.stalls++;
+    this.resumeAt = performance.now() / 1000;
+    this.record(
+      ok
+        ? "   freeze guard: the page stopped, force zeroed"
+        : `   freeze guard: the page stopped and the force could not be zeroed: ${reason}`,
+    );
+  }
+
+  /** Whether a worker zeroes the force if this page hangs, and why not. */
+  get guardState(): { state: ForceGuardState; reason?: string | undefined } {
+    if (this.guardFailure !== undefined) return { state: "failed", reason: this.guardFailure };
+    return { state: this.guard?.state ?? "off", reason: this.guard?.reason };
+  }
+
+  /**
+   * Note that an update arrived, and after a gap long enough for the force
+   * to have been zeroed, start it again from nothing.
+   */
+  private touch(now: number): void {
+    const limit =
+      this.guard?.state === "on"
+        ? Math.min(0.8 * GUARD_TIMEOUT, this.watchdogSeconds)
+        : this.watchdogSeconds;
+    if (Number.isFinite(this.lastUpdate) && now - this.lastUpdate > limit) this.resumeAt = now;
+    this.lastUpdate = now;
+  }
+
+  /** The share of the force given back since the last stall, 0 … 1. */
+  private resumed(now: number): number {
+    return Math.max(0, Math.min(1, (now - this.resumeAt) / RESUME_TIME));
   }
 
   /**
@@ -906,22 +1043,7 @@ export class LogitechWebHidSink implements FfbSink {
 
   /** Send a HID++ command and wait for the matching reply (or time out). */
   private async hidpp(featureIndex: number, func: number, params: number[]): Promise<HidppReply> {
-    // Long unless the parameters need very long, or the interface only
-    // declares very long reports.
-    const longMissing =
-      this.reportIds !== undefined &&
-      !this.reportIds.has(HIDPP_LONG) &&
-      this.reportIds.has(HIDPP_VERY_LONG);
-    const veryLong = params.length > HIDPP_LONG_PARAMS || longMissing;
-    const reportId = veryLong ? HIDPP_VERY_LONG : HIDPP_LONG;
-    const length = veryLong ? HIDPP_VERY_LONG_PARAMS : HIDPP_LONG_PARAMS;
-    const data = new Uint8Array(3 + length);
-    data[0] = HIDPP_DEVICE_INDEX;
-    data[1] = featureIndex;
-    data[2] = ((func & 0x0f) << 4) | HIDPP_SOFTWARE_ID;
-    params.forEach((p, i) => {
-      data[3 + i] = p & 0xff;
-    });
+    const { reportId, data } = hidppReport(featureIndex, func, params, this.reportIds);
     const reply = new Promise<HidppReply>((resolve) => {
       const waiter: HidppWaiter = {
         featureIndex,
@@ -1003,6 +1125,10 @@ export class LogitechWebHidSink implements FfbSink {
     const slot = r.ok && r.params[0] ? r.params[0] : undefined;
     this.record(`effect type ${(params[1] ?? 0).toString(16)} -> slot ${slot ?? "?"}`);
     if (slot !== undefined) {
+      // Before it plays, so the guard never holds an old slot.
+      if ((params[1]! & ~FF_EFFECT_AUTOSTART) === FF_EFFECT_CONSTANT) {
+        this.guard?.setZero(this.zeroReport(slot));
+      }
       await this.hidpp(this.featureIndex, FF_SET_EFFECT_STATE, [slot, FF_STATE_PLAY]);
     }
     return slot;
@@ -1031,12 +1157,13 @@ export class LogitechWebHidSink implements FfbSink {
     }
     this.stopPlayout();
     const wasTripped = this.scaler.tripped;
-    const level = this.scaler.scale(frame.torque, dt, frame.wheelAngle);
+    const shaped = this.scaler.scale(frame.torque, dt, frame.wheelAngle);
     if (!wasTripped && this.scaler.tripped) {
       this.record(`   runaway guard: ${this.scaler.tripped}; force off until re-armed`);
     }
     const now = performance.now() / 1000;
-    this.lastUpdate = now;
+    this.touch(now);
+    const level = shaped * this.resumed(now);
     // One report at a time, the newest level next: each report waits for
     // the wheel's reply (5 ms on a G PRO), and a host that steps faster
     // than that must not stack reports up behind one another.
@@ -1081,7 +1208,7 @@ export class LogitechWebHidSink implements FfbSink {
       this.record(`   runaway guard: ${this.scaler.tripped}; force off until re-armed`);
     }
     const now = performance.now() / 1000;
-    this.lastUpdate = now;
+    this.touch(now);
     this.playout.push(frame.samples!, dt, now);
     if (this.playoutHz !== this.playoutRate) this.startPlayout();
     await this.sendColumn(frame);
@@ -1111,7 +1238,7 @@ export class LogitechWebHidSink implements FfbSink {
     const dt = now - this.lastTick;
     this.lastTick = now;
     if (this.sending || now - this.lastUpdate > this.watchdogSeconds) return;
-    const level = this.scaler.shape(this.playout.at(now), dt);
+    const level = this.scaler.shape(this.playout.at(now), dt) * this.resumed(now);
     this.lastSent = now;
     this.lastLevel = level;
     this.sending = true;
@@ -1255,12 +1382,8 @@ export class LogitechWebHidSink implements FfbSink {
   private async sendLevel(level: number, lifetime = this.forceTimeout): Promise<void> {
     const out = Math.max(-1, Math.min(1, level)) * this.maxOutputValue;
     if (this.protocol === "classic") {
-      // 0x80 is zero force; the sign convention is [VERIFY].
-      const x = Math.round(0x80 - out * 0x7f) & 0xff;
-      await this.send(
-        CLASSIC_REPORT_ID,
-        new Uint8Array([CLASSIC_SLOT1_PLAY, CLASSIC_FORCE_CONSTANT, x, 0x80, 0, 0, 0]),
-      );
+      const { reportId, data } = classicReport(out);
+      await this.send(reportId, data);
       this.noteSent();
       return;
     }
@@ -1666,6 +1789,73 @@ export class LogitechWebHidSink implements FfbSink {
   }
 
   /**
+   * Hang the page on purpose, hands off, and see whether the wheel stops: a
+   * light torque toward the centre against the damper, and once the rim is
+   * turning, `block` seconds in which nothing on the page runs. `"stopped"`
+   * means the freeze guard zeroed the force, `"kept"` that the wheel was
+   * still being pushed, `"none"` that it was not seen to turn. With the
+   * damper on the rim turns about 1 rad/s, so even a guard that fails lets
+   * it move no more than about 60°.
+   */
+  async testGuard(
+    readAngleDeg: () => number,
+    o: { torque?: number; block?: number; hang?: (seconds: number) => void } = {},
+  ): Promise<"stopped" | "kept" | "none"> {
+    if (!this.ready || this.measuring || this.featureIndex === 0) return "none";
+    const torque = Math.min(o.torque ?? 0.5, this.maxTorque);
+    const hang = o.hang ?? hangPage;
+    const now = () => performance.now() / 1000;
+    const sleep = (s: number) => new Promise((r) => setTimeout(r, s * 1000));
+    this.stopPlayout();
+    this.measuring = true;
+    const stalls = this.stalls;
+    let moving = false;
+    let before = 0;
+    let after = 0;
+    try {
+      this.frictionSlot = await this.setCondition(this.frictionSlot, FF_EFFECT_FRICTION, 0, 0);
+      this.damperSlot = await this.setCondition(
+        this.damperSlot,
+        FF_EFFECT_DAMPER,
+        0.4,
+        this.maxOutputValue,
+      );
+      this.lastColumn = undefined;
+      const a0 = readAngleDeg();
+      const sign = (a0 > 0 ? -1 : 1) * (this.scaler.invert ? -1 : 1);
+      const t0 = now();
+      this.lastUpdate = t0;
+      this.lastLevel = (sign * torque) / Math.max(this.maxTorque, 1e-6);
+      await this.sendLevel(this.lastLevel, 0);
+      while (now() - t0 < 1 && !moving) {
+        await sleep(0.02);
+        this.lastUpdate = now();
+        const a = readAngleDeg();
+        before = Math.abs(a - a0) / Math.max(now() - t0, 1e-3);
+        moving = Math.abs(a - a0) >= 5;
+      }
+      if (moving) {
+        hang(o.block ?? 0.7);
+        // Nothing has been sent since, so a turning rim is still pushed.
+        const a1 = readAngleDeg();
+        const t1 = now();
+        this.lastUpdate = t1;
+        await sleep(0.1);
+        after = Math.abs(readAngleDeg() - a1) / Math.max(now() - t1, 1e-3);
+      }
+    } finally {
+      this.measuring = false;
+      await this.zero();
+    }
+    const stopped = this.stalls > stalls && after < 0.25 * before;
+    const result = !moving ? "none" : stopped ? "stopped" : "kept";
+    this.record(
+      `   freeze test: ${result} (${before.toFixed(0)}°/s before, ${after.toFixed(0)}°/s after)`,
+    );
+    return result;
+  }
+
+  /**
    * Send a short, gentle pulse for the setup panel's "test" button. A
    * positive level should turn the wheel right; if it turns left, set the
    * scaler's `invert`. The default is a quarter of the sink's limit, and at
@@ -1705,6 +1895,9 @@ export class LogitechWebHidSink implements FfbSink {
   async disconnect(): Promise<void> {
     this.disarmSafety();
     await this.stop();
+    this.guard?.stop();
+    this.guard = undefined;
+    this.lastUpdate = this.resumeAt = -Infinity;
     if (this.device) {
       this.device.removeEventListener("inputreport", this.onReport);
       if (this.device.opened) await this.device.close();
