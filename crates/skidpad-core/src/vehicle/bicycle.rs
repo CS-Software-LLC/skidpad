@@ -161,10 +161,17 @@ impl BicycleVehicle {
     fn axle_surface(&self, axle: usize, surfaces: &SurfaceTable) -> Surface {
         let a = surfaces.get(self.surface_ids[2 * axle]);
         let b = surfaces.get(self.surface_ids[2 * axle + 1]);
+        let slide_grip = if a.slide_grip.is_some() || b.slide_grip.is_some() {
+            Some(0.5 * (a.slide() + b.slide()))
+        } else {
+            None
+        };
         Surface {
             grip: 0.5 * (a.grip + b.grip),
+            slide_grip,
             rolling_resistance: 0.5 * (a.rolling_resistance + b.rolling_resistance),
             drag: 0.5 * (a.drag + b.drag),
+            locked_drag: 0.5 * (a.locked_drag + b.locked_drag),
             ..Surface::REFERENCE
         }
     }
@@ -448,6 +455,9 @@ impl BicycleVehicle {
                     vx: wx,
                     grip: surface.grip,
                     rolling_resistance: surface.rolling_resistance,
+                    peak_slip_scale: surface.grip,
+                    slide_scale: surface.slide_scale(),
+                    cornering_scale: 1.0,
                 },
             );
             // Low-speed damping on the contact slip velocities (ADR-0010),
@@ -470,9 +480,10 @@ impl BicycleVehicle {
                 one.fy = fy;
             }
             // Ploughing drag of the surface (ADR-0014) on the chassis,
-            // against the contact-patch motion, for both wheels of the axle.
+            // against the contact-patch motion, for both wheels of the axle;
+            // a sliding tread digs in further (ADR-0043).
             let v_mag = m::hypot(wx, wy);
-            let plough = 2.0 * surface.drag_force(fz_tire, v_mag, floor);
+            let plough = 2.0 * surface.drag_force(fz_tire, v_mag, m::hypot(slip_vx, wy), floor);
             let (plough_x, plough_y) = if plough > 0.0 && v_mag > 1e-9 {
                 (-plough * wx / v_mag, -plough * wy / v_mag)
             } else {
@@ -763,6 +774,10 @@ impl BicycleVehicle {
             rec[t::SPIN_ANGLE_FL + i] = ax.spin_angle;
             rec[t::SURFACE_ID_FL + i] = self.surface_ids[i] as f64;
             rec[t::SURFACE_GRIP_FL + i] = self.surface_grips[i];
+            // Tire heat is four-wheel only (ADR-0044).
+            rec[t::TREAD_TEMP_FL + i] = 0.0;
+            rec[t::CARCASS_TEMP_FL + i] = 0.0;
+            rec[t::TIRE_PRESSURE_FL + i] = 0.0;
             let tire = &self.def.axles[i / 2].tire;
             super::four_wheel::write_grip_telemetry(&ax.out, 0.5, &ax.transient, tire, i, rec);
         }

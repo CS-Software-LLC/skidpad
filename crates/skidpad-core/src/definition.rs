@@ -7,6 +7,7 @@ use crate::assists::AssistsDef;
 use crate::drivetrain::DrivetrainDef;
 use crate::geom::Vec3;
 use crate::kinematics::KinematicsDef;
+use crate::tire::thermal::{TireHeatDef, TireThermalParams};
 use crate::tire::TireModel;
 use skidpad_math as m;
 
@@ -29,6 +30,9 @@ pub struct VehicleDefinition {
     pub drivetrain: DrivetrainDef,
     /// Driving assists (ADR-0013), all off by default.
     pub assists: AssistsDef,
+    /// Tire temperature and pressure (ADR-0044), off by default. Four-wheel
+    /// model only.
+    pub tire_heat: TireHeatDef,
     pub aero: AeroDef,
     pub simulation: SimulationDef,
 }
@@ -44,6 +48,7 @@ impl Default for VehicleDefinition {
             brakes: BrakesDef::default(),
             drivetrain: DrivetrainDef::default(),
             assists: AssistsDef::default(),
+            tire_heat: TireHeatDef::default(),
             aero: AeroDef::default(),
             simulation: SimulationDef::default(),
         }
@@ -125,6 +130,9 @@ pub struct AxleDef {
     /// Independent suspension at each wheel of this axle. Four-wheel model
     /// only.
     pub suspension: SuspensionDef,
+    /// Heat and pressure properties of this axle's tires (ADR-0044). Used
+    /// only when `tireHeat.enabled`. Four-wheel model only.
+    pub thermal: TireThermalParams,
 }
 
 /// One corner's spring, damper, travel limits and the axle's anti-roll bar.
@@ -417,6 +425,7 @@ impl AxleDef {
             lateral_compliance_steer_deg: 0.0,
             track_width: 0.0,
             suspension: SuspensionDef::front_default(),
+            thermal: TireThermalParams::default(),
         }
     }
 
@@ -432,6 +441,7 @@ impl AxleDef {
             lateral_compliance_steer_deg: 0.0,
             track_width: 0.0,
             suspension: SuspensionDef::rear_default(),
+            thermal: TireThermalParams::default(),
         }
     }
 }
@@ -756,6 +766,8 @@ impl VehicleDefinition {
             }
             a.suspension
                 .validate(&format!("axles[{i}] ({name}).suspension"), &mut e);
+            a.thermal
+                .validate(&format!("axles[{i}] ({name}).thermal"), &mut e);
             a.validate_kinematics(
                 &format!("axles[{i}] ({name}).suspension.kinematics"),
                 &mut e,
@@ -914,6 +926,7 @@ impl VehicleDefinition {
         }
         self.drivetrain.validate("drivetrain", &mut e);
         self.assists.validate("assists", &mut e);
+        self.tire_heat.validate("tireHeat", &mut e);
         if !(self.aero.drag_coefficient >= 0.0
             && self.aero.frontal_area >= 0.0
             && self.aero.air_density >= 0.0)

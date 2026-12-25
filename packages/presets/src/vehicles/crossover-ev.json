@@ -158,6 +158,9 @@
   "brakes": {
     "handbrakeTorque": 2200
   },
+  "tireHeat": {
+    "enabled": true
+  },
   "aero": {
     "dragCoefficient": 0.27,
     "frontalArea": 2.7,

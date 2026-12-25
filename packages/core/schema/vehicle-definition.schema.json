@@ -639,6 +639,37 @@
       },
       "additionalProperties": false
     },
+    "tireHeat": {
+      "type": "object",
+      "description": "Tire temperature and pressure (ADR-0044). Three temperatures per tire, tread, carcass and inside air; grip peaks at a warm tread, cornering stiffness falls as the carcass warms, pressure follows the gas law. Off by default; four-wheel model only.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether temperature and pressure change the tires. Off: the tires always run at their warm figures."
+        },
+        "coldStart": {
+          "type": "boolean",
+          "default": false,
+          "description": "Start every part of the tire at ambientC. Off: tires start at their warm temperatures."
+        },
+        "ambientC": {
+          "type": "number",
+          "description": "Air temperature, °C. Hotter air: hotter tires.",
+          "default": 25,
+          "minimum": -60,
+          "maximum": 60
+        },
+        "roadC": {
+          "type": "number",
+          "description": "Road surface temperature, °C. Hotter road: hotter tread.",
+          "default": 25,
+          "minimum": -60,
+          "maximum": 90
+        }
+      },
+      "additionalProperties": false
+    },
     "aero": {
       "type": "object",
       "properties": {
@@ -776,6 +807,137 @@
         },
         "suspension": {
           "$ref": "#/$defs/suspension"
+        },
+        "thermal": {
+          "type": "object",
+          "description": "Heat and pressure properties of this axle's tires (ADR-0044), used only when tireHeat.enabled. Heat capacities and conductances are for a tire rated at 5000 N and scale with ratedLoad. Conductances to air and road are at 50 mph.",
+          "properties": {
+            "ratedLoad": {
+              "type": "number",
+              "description": "Rated load, N. 0: the tire's nominal load over 0.8. A bigger tire heats and cools slower.",
+              "default": 0,
+              "minimum": 0
+            },
+            "treadHeatCapacity": {
+              "type": "number",
+              "description": "Heat to warm the tread by 1 K, J/K. Higher: the tread changes temperature slower.",
+              "default": 5600,
+              "exclusiveMinimum": 0
+            },
+            "carcassHeatCapacity": {
+              "type": "number",
+              "description": "Heat to warm the carcass and wheel by 1 K, J/K.",
+              "default": 24500,
+              "exclusiveMinimum": 0
+            },
+            "gasHeatCapacity": {
+              "type": "number",
+              "description": "Heat to warm the inside air by 1 K, J/K.",
+              "default": 67,
+              "exclusiveMinimum": 0
+            },
+            "treadCarcassConductance": {
+              "type": "number",
+              "description": "Tread to carcass, W/K. Higher: tread and carcass stay closer.",
+              "default": 53.3,
+              "minimum": 0
+            },
+            "treadRoadConductance": {
+              "type": "number",
+              "description": "Tread to road at rated load and 50 mph, W/K. Higher: the road cools the tread more.",
+              "default": 59.1,
+              "minimum": 0
+            },
+            "treadAirConductance": {
+              "type": "number",
+              "description": "Tread to air at 50 mph, W/K. Higher: the air cools the tread more.",
+              "default": 23,
+              "minimum": 0
+            },
+            "carcassAirConductance": {
+              "type": "number",
+              "description": "Carcass to air at 50 mph, W/K. Higher: a cooler carcass.",
+              "default": 6.3,
+              "minimum": 0
+            },
+            "carcassGasConductance": {
+              "type": "number",
+              "description": "Carcass to inside air, W/K. Higher: the pressure follows the carcass sooner.",
+              "default": 60,
+              "minimum": 0
+            },
+            "slidingHeatShare": {
+              "type": "number",
+              "description": "Share of the sliding heat that enters the tire; the road takes the rest.",
+              "default": 0.375,
+              "minimum": 0,
+              "maximum": 1
+            },
+            "warmTreadC": {
+              "type": "number",
+              "description": "Tread temperature of peak grip, °C.",
+              "default": 45,
+              "minimum": 0,
+              "maximum": 150
+            },
+            "warmCarcassC": {
+              "type": "number",
+              "description": "Carcass temperature at which the cornering stiffness holds, °C.",
+              "default": 55,
+              "minimum": 0,
+              "maximum": 150
+            },
+            "gripTemperatureWidth": {
+              "type": "number",
+              "description": "Tread temperature error, hot or cold, that costs 10 % of the grip, K. Smaller: a narrower working range.",
+              "default": 50,
+              "minimum": 5,
+              "maximum": 500
+            },
+            "corneringStiffnessLoss": {
+              "type": "number",
+              "description": "Cornering stiffness lost per K of carcass warming, 1/K. Higher: sharper when cold, softer when hot.",
+              "default": 0.0064,
+              "minimum": 0,
+              "maximum": 0.05
+            },
+            "coldPressure": {
+              "type": "number",
+              "description": "Pressure set cold at the ambient temperature, Pa gauge.",
+              "default": 230000,
+              "minimum": 10000,
+              "maximum": 1000000
+            },
+            "nominalColdPressure": {
+              "type": "number",
+              "description": "Pressure set at 25 °C at which the tire's figures hold once warm, Pa gauge.",
+              "default": 230000,
+              "minimum": 10000,
+              "maximum": 1000000
+            },
+            "pressureVerticalStiffness": {
+              "type": "number",
+              "description": "Vertical stiffness change per pressure change. Cars with unsprung mass only.",
+              "default": 0.8,
+              "minimum": 0,
+              "maximum": 1
+            },
+            "pressureGrip": {
+              "type": "number",
+              "description": "Grip change per pressure change. 0: published tires disagree on the direction.",
+              "default": 0,
+              "minimum": -2,
+              "maximum": 2
+            },
+            "pressureCorneringStiffness": {
+              "type": "number",
+              "description": "Cornering stiffness change per pressure change.",
+              "default": 0,
+              "minimum": -2,
+              "maximum": 2
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false

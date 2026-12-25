@@ -37,6 +37,7 @@ export default defineConfig({
           { text: "Load transfer", link: "/concepts/load-transfer" },
           { text: "Suspension and the four-wheel model", link: "/concepts/suspension" },
           { text: "Surfaces", link: "/concepts/surfaces" },
+          { text: "Tire temperature", link: "/concepts/tire-temperature" },
           { text: "Aerodynamics", link: "/concepts/aero" },
           { text: "Relaxation length", link: "/concepts/relaxation-length" },
           { text: "Why substepping and the chassis proxy", link: "/concepts/substepping" },

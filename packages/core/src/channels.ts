@@ -184,6 +184,18 @@ export const CHANNEL_NAMES = [
   "ColumnDamping",
   "SteerTwist",
   "SteerTwistFriction",
+  "TireTreadTemp_FL",
+  "TireTreadTemp_FR",
+  "TireTreadTemp_RL",
+  "TireTreadTemp_RR",
+  "TireCarcassTemp_FL",
+  "TireCarcassTemp_FR",
+  "TireCarcassTemp_RL",
+  "TireCarcassTemp_RR",
+  "TirePressure_FL",
+  "TirePressure_FR",
+  "TirePressure_RL",
+  "TirePressure_RR",
   "Diverged",
 ] as const;
 

@@ -281,6 +281,73 @@ export interface AxleDefinition {
   trackWidth: number;
   /** Independent suspension at each wheel of this axle (four-wheel model). */
   suspension: SuspensionDefinition;
+  /**
+   * Heat and pressure properties of this axle's tires (ADR-0044). Used only
+   * when `tireHeat.enabled`; four-wheel model only. Missing fields take the
+   * defaults, which suit a passenger-car tire of any size.
+   */
+  thermal?: Partial<TireThermalDefinition>;
+}
+
+/**
+ * Tire temperature and pressure for the whole car (ADR-0044). Four-wheel
+ * model only.
+ */
+export interface TireHeatDefinition {
+  /** Whether temperature and pressure change the tires. Default false: the tires always run at their warm figures. */
+  enabled: boolean;
+  /** Start every part of the tire at `ambientC`. Default false: tires start warm. */
+  coldStart?: boolean;
+  /** Air temperature, °C, −60 to 60. Default 25. Hotter air: hotter tires. */
+  ambientC?: number;
+  /** Road surface temperature, °C, −60 to 90. Default 25. Hotter road: hotter tread. */
+  roadC?: number;
+}
+
+/**
+ * One tire's heat and pressure properties (ADR-0044). Three lumped
+ * temperatures, tread, carcass and inside air. Heat capacities and
+ * conductances are for a tire rated at 5000 N and scale with `ratedLoad`.
+ */
+export interface TireThermalDefinition {
+  /** Rated load, N. Default 0: the tire's nominal load over 0.8. A bigger tire heats and cools slower. */
+  ratedLoad: number;
+  /** Heat to warm the tread by 1 K, J/K, positive. Default 5600. Higher: the tread changes temperature slower. */
+  treadHeatCapacity: number;
+  /** Heat to warm the carcass (and wheel) by 1 K, J/K, positive. Default 24500. */
+  carcassHeatCapacity: number;
+  /** Heat to warm the inside air by 1 K, J/K, positive. Default 67. */
+  gasHeatCapacity: number;
+  /** Tread to carcass, W/K, ≥ 0. Default 53.3. Higher: tread and carcass stay closer. */
+  treadCarcassConductance: number;
+  /** Tread to road at rated load and 50 mph, W/K, ≥ 0. Default 59.1. Higher: the road cools the tread more. */
+  treadRoadConductance: number;
+  /** Tread to air at 50 mph, W/K, ≥ 0. Default 23. Higher: the air cools the tread more. */
+  treadAirConductance: number;
+  /** Carcass to air at 50 mph, W/K, ≥ 0. Default 6.3. Higher: a cooler carcass. */
+  carcassAirConductance: number;
+  /** Carcass to inside air, W/K, ≥ 0. Default 60. Higher: the pressure follows the carcass sooner. */
+  carcassGasConductance: number;
+  /** Share of the sliding heat that enters the tire, 0 to 1. Default 0.375; the road takes the rest. */
+  slidingHeatShare: number;
+  /** Tread temperature of peak grip, °C, 0 to 150. Default 45. */
+  warmTreadC: number;
+  /** Carcass temperature at which the cornering stiffness holds, °C, 0 to 150. Default 55. */
+  warmCarcassC: number;
+  /** Tread temperature error, hot or cold, that costs 10 % of the grip, K, 5 to 500. Default 50. Smaller: a narrower working range. */
+  gripTemperatureWidth: number;
+  /** Cornering stiffness lost per K of carcass warming, 1/K, 0 to 0.05. Default 0.0064. Higher: sharper when cold, softer when hot. */
+  corneringStiffnessLoss: number;
+  /** Pressure set cold at the ambient temperature, Pa gauge, 10 000 to 1 000 000. Default 230 000 (33 psi). */
+  coldPressure: number;
+  /** Pressure set at 25 °C at which the tire's figures hold once warm, Pa gauge. Default 230 000. */
+  nominalColdPressure: number;
+  /** Vertical stiffness change per pressure change, 0 to 1. Default 0.8. Cars with unsprung mass only. */
+  pressureVerticalStiffness: number;
+  /** Grip change per pressure change, −2 to 2. Default 0 (published tires disagree on the direction). */
+  pressureGrip: number;
+  /** Cornering stiffness change per pressure change, −2 to 2. Default 0. */
+  pressureCorneringStiffness: number;
 }
 
 export interface SteeringDefinition {
@@ -563,12 +630,29 @@ export interface AeroDefinition {
  * the table set with {@link World.setSurfaces}.
  */
 export interface SurfaceDefinition {
-  /** Scale on the tire's peak and sliding friction; 1 is the surface the tire was tuned on. */
+  /**
+   * Scale on the tire's peak friction; 1 is the surface the tire was tuned on.
+   * Below 1 the tire also lets go at a smaller slip, with its stiffness kept
+   * (ADR-0043).
+   */
   grip: number;
+  /**
+   * Scale on the tire's sliding friction, 0 to 5, when it differs from `grip`
+   * (ADR-0043). Wet asphalt slides with less than it peaks at, so a locked
+   * wheel loses more than a rolling one. Default: `grip`. The tire never
+   * slides with more than its peak.
+   */
+  slideGrip?: number;
   /** Scale on the tire's rolling resistance. */
   rollingResistance: number;
   /** Ploughing drag, N per N of load, opposing the contact-patch motion (gravel, sand, snow). */
   drag: number;
+  /**
+   * More ploughing drag from a sliding tire that digs itself in, N per N of
+   * load for a locked wheel, 0 to 1 (ADR-0043). Grows with the share of its
+   * travel the tread slides. Default 0. Higher: locked wheels stop shorter.
+   */
+  lockedDrag?: number;
   /**
    * Road roughness (ADR-0036): the ISO 8608 displacement spectral density at
    * 0.1 cycles/m in 10⁻⁶ m³ (class A up to 32, B 32–128, C 128–512). 0 is
@@ -612,6 +696,8 @@ export interface VehicleDefinition {
   brakes: BrakesDefinition;
   drivetrain: DrivetrainDefinition;
   assists: AssistsDefinition;
+  /** Tire temperature and pressure (ADR-0044), off when missing. */
+  tireHeat?: TireHeatDefinition;
   aero: AeroDefinition;
   simulation: SimulationDefinition;
   dataSheet?: DataSheet;
@@ -637,6 +723,7 @@ export type PartialVehicleDefinition = {
   brakes?: Partial<BrakesDefinition>;
   drivetrain?: PartialDrivetrainDefinition;
   assists?: PartialAssistsDefinition;
+  tireHeat?: Partial<TireHeatDefinition>;
   aero?: Partial<AeroDefinition>;
   simulation?: Partial<SimulationDefinition>;
   dataSheet?: DataSheet;
