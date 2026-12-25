@@ -318,3 +318,32 @@ The harness predicted the retune and the fast loop would be enough, and
 on the wheel they were not, so it flatters the real loop somewhere (the
 delay, or what the firmware damper really delivers). Its numbers here are
 for comparing changes, and the wheel has the last word.
+
+## Strength on a G PRO
+
+2026-12-25. ADR-0050 lets a G PRO push harder. Swing left over the last
+second of a 5 s release from 30° (20° in the kart), column ×2, gain 1.25
+times the strength, slew 20 over it. "+5 ms" is 5 ms more delay to the motor
+than measured, a margin for how much the harness flatters the wheel.
+
+| Car                    | Loop            | 0.4 | 0.6 | 1   |
+| ---------------------- | --------------- | --- | --- | --- |
+| Road cars, cup car     | fast            | 0°  | 0°  | 0°  |
+| Road cars, cup car     | fast, +5 ms     | –   | 0°  | 0°  |
+| Road cars, cup car     | 60 Hz + playout | –   | 0°  | 0°  |
+| Kart, 30 km/h          | fast            | 0°  | 0°  | 0°  |
+| Kart, 30 km/h          | 60 Hz + playout | <2° | 11° | 12° |
+| Open-wheeler, 140 km/h | fast            | 0°  | 0°  | 0°  |
+| Open-wheeler, 140 km/h | fast, +5 ms     | 0°  | 16° | 25° |
+| Open-wheeler, 140 km/h | 60 Hz + playout | <2° | 18° | 26° |
+| Open-wheeler, 220 km/h | fast            | 0°  | 0°  | 23° |
+
+Speeds are 60, 100 and 140 km/h for the road cars (180 too for the cup car).
+The two cars without power steering lose their margin, so they stay at 0.4.
+The road cars did settle in the 60 Hz loop, but no car is given more than 0.4
+there: it has twice the delay. The kart at 20 km/h swings about 15° at every
+strength, 0.4 included; that is not new and not fixed here.
+
+The test suite asserts the settling at 0.6 and 1 as the sandbox drives each
+car, parked too, and over the one-sided kerb at full strength. None of this
+has run on a wheel yet in Skidpad.

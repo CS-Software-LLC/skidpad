@@ -158,9 +158,16 @@ export interface WheelProfile {
   match: { wheel: string; pedals?: string };
   /** Physical rotation of the wheel, lock to lock, degrees. */
   rotationDeg: number;
+  /**
+   * Made by the guided setup (`WheelSetup`, ADR-0051). Each control is then
+   * read only from the device it was found on, and a pedal counts only once
+   * it has been seen released (`WheelInput.blocked`).
+   */
+  configured?: boolean;
   steer: AxisBinding;
-  throttle: AxisBinding;
-  brake: AxisBinding;
+  /** Missing (a skipped step of the guided setup): reads zero. */
+  throttle?: AxisBinding;
+  brake?: AxisBinding;
   clutch?: AxisBinding;
   handbrake?: ButtonBinding;
   shiftUp?: ButtonBinding;

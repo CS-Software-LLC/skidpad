@@ -56,3 +56,5 @@ Rejected.
 | [0047](0047-cars-from-figures.md)                       | Cars from figures, and setup checks                                     | Proposed                  |
 | [0048](0048-scanned-track.md)                           | A scanned track in the sandbox, under a made-up name                    | Proposed                  |
 | [0049](0049-test-cars.md)                               | Test cars, and the cup roadster                                         | Proposed                  |
+| [0050](0050-force-feedback-strength.md)                 | Force-feedback strength by wheel and car                                | Proposed                  |
+| [0051](0051-guided-wheel-setup.md)                      | Guided wheel setup, and when a pedal counts                             | Proposed                  |

@@ -25,6 +25,9 @@ import {
   TouchInput,
   ffbFrameFromTelemetry,
   loadProfiles,
+  needsDirectionCheck,
+  withBuiltinProfiles,
+  type WheelProfile,
   type FfbSink,
   type InputFrame,
   type RumbleActuatorLike,
@@ -200,11 +203,14 @@ export class Sim {
   readonly keyboard = new KeyboardInput({ throttle: { riseRate: 1.5, fallRate: 6 } });
   readonly gamepad = new GamepadInput();
   /** Steering wheels and pedals through calibrated profiles (saved ones first). */
-  readonly wheel = new WheelInput(
-    loadProfiles(globalThis.localStorage).length > 0
-      ? { profiles: loadProfiles(globalThis.localStorage) }
-      : {},
-  );
+  readonly wheel = new WheelInput({
+    profiles: withBuiltinProfiles(loadProfiles(globalThis.localStorage)),
+  });
+  /** The guided wheel setup is on: no force, and the car does not listen to the wheel. */
+  wheelGuide = false;
+  /** The profile `awaitingDirection` was worked out for. */
+  private directionFor: WheelProfile | undefined;
+  private awaitingDirection = false;
   /** On-screen controls for touch devices. */
   readonly touch = new TouchInput();
   /** Force-feedback output, when the user connected a device. */
@@ -874,19 +880,42 @@ export class Sim {
     if (this.rumbling && sink !== this.rumbleSink) void this.rumbleSink.stop();
     this.rumbling = sink === this.rumbleSink;
     if (this.stepsThisFrame > 0 && sink?.connected) {
-      const frame = ffbFrameFromTelemetry(
-        this.readChannel,
-        this.definition.steering,
-        // The runaway guard watches the hand wheel; only a wheel has one.
-        this.wheel.status.wheel ? this.wheel.status.wheelAngleDeg : undefined,
-      );
+      const held = sink === this.ffbSink && this.forceHeld;
+      const frame = held
+        ? { torque: 0, damping: 0, friction: 0 }
+        : ffbFrameFromTelemetry(
+            this.readChannel,
+            this.definition.steering,
+            // The runaway guard watches the hand wheel; only a wheel has one.
+            this.wheel.status.wheel ? this.wheel.status.wheelAngleDeg : undefined,
+          );
       // A 4 ms step's mean torque is already finer than the wheel's report
       // rate, so the fast loop sends it as it is, not played out a step late.
-      if (this.fastTimer !== undefined) delete frame.samples;
+      if (this.fastTimer !== undefined && "samples" in frame) delete frame.samples;
       void sink.update(frame, this.stepsThisFrame * hostDt);
       // The scaler runs before the sink's first await, so it is current.
       if (timed && sink.scaler) this.ffbTrace.push(sink.scaler, this.readChannel);
     }
+  }
+
+  /**
+   * Whether the wheel gets no force: during its guided setup, and after it
+   * on a wheel whose force direction is not known until
+   * `directionChecked()` (ADR-0051).
+   */
+  get forceHeld(): boolean {
+    const { profile, wheel } = this.wheel.status;
+    if (profile !== this.directionFor) {
+      this.directionFor = profile;
+      this.awaitingDirection = needsDirectionCheck(profile, wheel?.id ?? "");
+    }
+    return this.wheelGuide || this.awaitingDirection;
+  }
+
+  /** The force has been seen to turn this wheel the way the car reads it. */
+  directionChecked(): void {
+    void this.forceHeld;
+    this.awaitingDirection = false;
   }
 
   /** Where the force feedback goes: the wheel's sink, else the driving gamepad's rumble. */
@@ -929,7 +958,7 @@ export class Sim {
       return this.touch.update(this.hostDt);
     }
     this.touch.update(this.hostDt);
-    const wheel = this.wheel.poll();
+    const wheel = this.wheelGuide ? undefined : this.wheel.poll();
     if (wheel) {
       this.inputSource = "wheel";
       this.padDriving = false;

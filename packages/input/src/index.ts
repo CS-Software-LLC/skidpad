@@ -31,6 +31,8 @@ export * from "./wheel.js";
 export * from "./touch.js";
 export * from "./ffb.js";
 export * from "./logitech.js";
+export * from "./strength.js";
+export * from "./wheelSetup.js";
 export * from "./gears.js";
 export * from "./mixer.js";
 import { clamp, applyDeadzone, responseCurve, Ramp, type RampOptions } from "./filters.js";
