@@ -21,8 +21,13 @@
       "types": "./dist/compat.d.ts",
       "import": "./dist/compat.js"
     },
+    "./validation": {
+      "types": "./dist/validation.d.ts",
+      "import": "./dist/validation.js"
+    },
     "./schema": "./schema/vehicle-definition.schema.json",
     "./wasm": "./wasm/skidpad.wasm",
+    "./wasm/validation": "./wasm/skidpad-validation.wasm",
     "./package.json": "./package.json"
   },
   "files": [

@@ -182,7 +182,7 @@ helps. Parameters are per tire unless noted.
 ## The car coasts down too slowly or too quickly at speed
 
 - Compare with an EPA coast-down: `runScenario({ scenario: "coastDown" })`
-  fits the road load as `A + B·v + C·v²` (`docs/validation/epa-coast-down.md`).
+  on the core from `@skidpad/core/validation` fits the road load as `A + B·v + C·v²` (`docs/validation/epa-coast-down.md`).
 - `A` is the rolling resistance, `rollingResistance × m × g`; `C` is the
   drag, `½ × airDensity × dragCoefficient × frontalArea`.
 - Real cars' load also grows in proportion to speed (`B`), mostly from the

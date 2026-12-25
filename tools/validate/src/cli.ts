@@ -10,7 +10,7 @@
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { init } from "@skidpad/core";
+import { init } from "@skidpad/core/validation";
 import { compare, DEFAULT_TOLERANCE, runAll, type ValidationReport } from "./scenarios.js";
 import { EPA_ROAD_LOAD, epaBand } from "./epaRoadLoad.js";
 import type { PresetId } from "@skidpad/presets";

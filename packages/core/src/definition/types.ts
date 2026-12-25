@@ -279,6 +279,12 @@ export interface AxleDefinition {
   lateralComplianceSteerDeg: number;
   /** Track width of this axle, m; 0 uses `chassis.trackWidth`. */
   trackWidth: number;
+  /**
+   * Tread width of this axle's tires, m, 0.05 to 1 (ADR-0045). Default
+   * 0.225. Used by the five road checks: a wider tire meets a ledge beside
+   * it sooner and moves its load further across.
+   */
+  tireWidth?: number;
   /** Independent suspension at each wheel of this axle (four-wheel model). */
   suspension: SuspensionDefinition;
   /**
@@ -287,6 +293,17 @@ export interface AxleDefinition {
    * defaults, which suit a passenger-car tire of any size.
    */
   thermal?: Partial<TireThermalDefinition>;
+}
+
+/** How each tire finds the road (ADR-0045). */
+export interface TireContactDefinition {
+  /**
+   * Five road checks per tire instead of one, so kerbs, steps and ledges
+   * are met where a round tire meets them. Default false. Used only when
+   * the host casts all five rays ({@link World.contactRays}); otherwise one
+   * check, as before. Four-wheel model only.
+   */
+  fivePoints: boolean;
 }
 
 /**
@@ -698,6 +715,8 @@ export interface VehicleDefinition {
   assists: AssistsDefinition;
   /** Tire temperature and pressure (ADR-0044), off when missing. */
   tireHeat?: TireHeatDefinition;
+  /** Road checks per tire (ADR-0045), one when missing. */
+  tireContact?: TireContactDefinition;
   aero: AeroDefinition;
   simulation: SimulationDefinition;
   dataSheet?: DataSheet;
@@ -724,6 +743,7 @@ export type PartialVehicleDefinition = {
   drivetrain?: PartialDrivetrainDefinition;
   assists?: PartialAssistsDefinition;
   tireHeat?: Partial<TireHeatDefinition>;
+  tireContact?: Partial<TireContactDefinition>;
   aero?: Partial<AeroDefinition>;
   simulation?: Partial<SimulationDefinition>;
   dataSheet?: DataSheet;

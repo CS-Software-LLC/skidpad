@@ -54,6 +54,10 @@ export interface TelemetryChannel {
 export type HostMode = "builtin" | "external";
 
 /** A body-frame ray an external host casts to find the ground under a wheel. */
+/** A tire's five road checks, in the order the core uses (ADR-0045). */
+export const TIRE_POINTS = ["centre", "ahead", "behind", "left", "right"] as const;
+export const TIRE_POINT_COUNT = TIRE_POINTS.length;
+
 export interface WheelRay {
   /** Ray origin in the body frame (top of suspension travel), m. */
   origin: [number, number, number];
@@ -764,7 +768,11 @@ export class Skidpad {
     }
   }
 
-  /** Run a validation scenario headlessly. */
+  /**
+   * Run a validation scenario headlessly. Only the validation build runs
+   * them: load the core from `@skidpad/core/validation`. The main entry's
+   * core throws (ADR-0046).
+   */
   runScenario<R extends ScenarioRequest>(request: R): ScenarioResult<R> {
     const { ptr, len } = this.writeString(JSON.stringify(request));
     try {
@@ -1278,6 +1286,74 @@ export class World {
   wheelPositionsView(vehicle: number): Float64Array {
     const o = this.hostOutPtr / 8 + vehicle * this.sp.hostOutStride + this.sp.hostOutBodyLen;
     return this.sp.floats().subarray(o, o + this.sp.wheelCount * this.sp.hostOutWheelStride);
+  }
+
+  /**
+   * The five road-check rays of every wheel for the coming step (ADR-0045),
+   * body frame: {@link TIRE_POINT_COUNT} rays per wheel in
+   * {@link TIRE_POINTS} order, {@link Skidpad.wheelRayStride} values each
+   * (`origin xyz, direction xyz, length, radius`). They follow the steer
+   * angle, so ask each step. Pass `out` (at least 160 values) to avoid
+   * allocation. Cast them only when the definition's
+   * `tireContact.fivePoints` is on; then write the hits with
+   * {@link writeWheelContactPoint} and finish with
+   * {@link commitContactPoints}.
+   */
+  contactRays(vehicle: number, out?: Float64Array): Float64Array {
+    const n = this.sp.wheelCount * TIRE_POINT_COUNT * this.sp.wheelRayStride;
+    const ptr = this.sp.scratchPtr;
+    this.sp.check(this.sp.exports.sp_world_contact_rays(this.handle, vehicle, ptr, n));
+    const r = out ?? new Float64Array(n);
+    r.set(this.sp.floats().subarray(ptr / 8, ptr / 8 + n));
+    return r;
+  }
+
+  /** Offset of one wheel's contact point inside the host-sync record. */
+  private pointOffset(wheel: number, point: number): number {
+    if (point === 0) return this.sp.hostInBodyLen + wheel * this.sp.hostContactStride;
+    const block = this.sp.hostInBodyLen + this.sp.wheelCount * this.sp.hostContactStride;
+    return block + 1 + (wheel * (TIRE_POINT_COUNT - 1) + point - 1) * this.sp.hostContactStride;
+  }
+
+  /**
+   * Write what one of a wheel's five road-check rays found (ADR-0045);
+   * `point` indexes {@link TIRE_POINTS}, and point 0 is the same record as
+   * {@link writeWheelContact}. Pass `null` for a ray that found nothing.
+   */
+  writeWheelContactPoint(
+    vehicle: number,
+    wheel: number,
+    point: number,
+    contact: WheelContact | null,
+  ): void {
+    const f = this.sp.floats();
+    const o = this.hostInPtr / 8 + vehicle * this.sp.hostInStride + this.pointOffset(wheel, point);
+    if (!contact) {
+      f[o] = 0;
+      return;
+    }
+    const sv = contact.surfaceVelocity;
+    f[o] = 1;
+    f[o + 1] = contact.point[0];
+    f[o + 2] = contact.point[1];
+    f[o + 3] = contact.point[2];
+    f[o + 4] = contact.normal[0];
+    f[o + 5] = contact.normal[1];
+    f[o + 6] = contact.normal[2];
+    f[o + 7] = sv ? sv[0] : 0;
+    f[o + 8] = sv ? sv[1] : 0;
+    f[o + 9] = sv ? sv[2] : 0;
+    f[o + 10] = contact.surfaceId ?? 0;
+  }
+
+  /**
+   * Say that every wheel's five road checks were written for the coming
+   * step (ADR-0045). The core reads them in that step and then expects
+   * them again; a step without this call uses one check per tire.
+   */
+  commitContactPoints(vehicle: number): void {
+    const block = this.sp.hostInBodyLen + this.sp.wheelCount * this.sp.hostContactStride;
+    this.sp.floats()[this.hostInPtr / 8 + vehicle * this.sp.hostInStride + block] = 1;
   }
 
   /** Body-frame suspension rays for an external host to cast each step. */

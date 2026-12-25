@@ -633,6 +633,10 @@ export function validateDefinition(def: unknown): ValidationResult {
             `${path}.trackWidth must be zero (use chassis.trackWidth) or positive (got ${String(track)})`,
           );
         }
+        const width = a?.tireWidth;
+        if (width !== undefined && (!isNum(width) || width < 0.05 || width > 1)) {
+          errors.push(`${path}.tireWidth must be between 0.05 and 1 m (got ${String(width)})`);
+        }
         const toe = a?.staticToeDeg;
         if (toe !== undefined && (!isNum(toe) || Math.abs(toe) > 10)) {
           errors.push(`${path}.staticToeDeg must be within ±10 degrees (got ${String(toe)})`);

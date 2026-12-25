@@ -11,7 +11,7 @@
  * `J·θ̈ = T_motor − c·θ̇ − f·sign(θ̇)` with the friction as a stick-slip
  * Coulomb term, angles positive right like the steer input.
  */
-import type { PartialVehicleDefinition, Skidpad } from "@skidpad/core";
+import type { PartialVehicleDefinition, Skidpad, VehicleDefinition, World } from "@skidpad/core";
 import {
   FfbScaler,
   TorquePlayout,
@@ -20,7 +20,21 @@ import {
   type FfbScalerOptions,
 } from "@skidpad/input";
 
+/**
+ * An external host for the harness (ADR-0045): ground with kerbs under the
+ * car, cast by a physics engine. `before` and `after` wrap every world step;
+ * `release` is called once, as the wheel is let go.
+ */
+export interface HarnessHost {
+  before(): void;
+  after(dt: number): void;
+  release?(): void;
+  free(): void;
+}
+
 export interface ReleaseOptions {
+  /** Ground under the car; the built-in flat ground when missing. */
+  host?: (world: World, car: number, def: VehicleDefinition) => HarnessHost;
   /** Car speed when the wheel is let go, m/s (held with the throttle). */
   speed: number;
   /** Rim angle when released, rad (default 90°). */
@@ -136,6 +150,12 @@ export function releaseWheel(
   const lockRad = (def.steering.ratio * def.steering.maxWheelAngleDeg * Math.PI) / 180;
   const world = sp.createWorld(1);
   const car = world.addVehicle(def);
+  const host = o.host?.(world, car, def);
+  const step = () => {
+    host?.before();
+    world.step(hostDt);
+    host?.after(hostDt);
+  };
   // Up to speed with the path follower on a straight line, then hold it
   // with a throttle that only knows the speed error.
   if (o.speed > 0) {
@@ -148,7 +168,7 @@ export function releaseWheel(
       { maxSpeed: o.speed, closed: false },
     );
     for (let k = 0; k < 60 / hostDt && world.read(car, "Speed") < o.speed - 0.3; k++) {
-      world.step(hostDt);
+      step();
     }
     world.clearAi(car);
   }
@@ -173,7 +193,7 @@ export function releaseWheel(
       steer: applyDeadzone(Math.max(-1, Math.min(1, angle / lockRad)), o.deadzone ?? 0),
       throttle: holdThrottle(),
     });
-    world.step(hostDt);
+    step();
   }
   let motor = 0;
   // The rim's angle and the scaler's output at each 1 kHz rim step, so
@@ -188,6 +208,7 @@ export function releaseWheel(
   const trace: ReleaseTrace = { time: [], angle: [], rate: [], yawRate: [] };
   const read = (c: string) => world.read(car, c as "Speed");
   const substeps = Math.max(1, Math.round(hostDt / RIM_DT));
+  host?.release?.();
   for (let k = 0; k < (o.seconds ?? 4) / hostDt; k++) {
     // The host reads the wheel, steps the car and updates the motor.
     const seen = lagged(angles, inLag, angle);
@@ -195,7 +216,7 @@ export function releaseWheel(
       steer: applyDeadzone(Math.max(-1, Math.min(1, seen / lockRad)), o.deadzone ?? 0),
       throttle: holdThrottle(),
     });
-    world.step(hostDt);
+    step();
     const frame = ffbFrameFromTelemetry(read, def.steering, (seen * 180) / Math.PI);
     // The firmware damper follows the car's (speed-sensitive) column damping.
     damping = scaler.gain * col * frame.damping;
@@ -235,6 +256,7 @@ export function releaseWheel(
     trace.angle.push(angle);
     trace.rate.push(rate);
   }
+  host?.free();
   world.free();
   return trace;
 }

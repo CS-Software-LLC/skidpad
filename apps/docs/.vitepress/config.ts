@@ -38,6 +38,7 @@ export default defineConfig({
           { text: "Suspension and the four-wheel model", link: "/concepts/suspension" },
           { text: "Surfaces", link: "/concepts/surfaces" },
           { text: "Tire temperature", link: "/concepts/tire-temperature" },
+          { text: "Five road checks per tire", link: "/concepts/tire-contact" },
           { text: "Aerodynamics", link: "/concepts/aero" },
           { text: "Relaxation length", link: "/concepts/relaxation-length" },
           { text: "Why substepping and the chassis proxy", link: "/concepts/substepping" },
