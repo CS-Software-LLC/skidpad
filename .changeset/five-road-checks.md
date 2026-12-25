@@ -9,3 +9,4 @@
 - core: `World.contactRays`, `writeWheelContactPoint` and `commitContactPoints` for external hosts; the host-sync record grows a block after the four centre contacts. ABI unchanged.
 - rapier, jolt: cast all five rays per tire by default (`fivePoints: false` to cast one).
 - presets: real tire widths per class, and five checks on in the four road presets. Nothing changes on the built-in flat ground.
+- physics: under the Rapier and Jolt hosts, which now cast five rays by default, the four road presets meet kerbs, steps and ledges earlier and lose speed crossing them. Built-in flat ground, goldens and recorded laps are unchanged.
