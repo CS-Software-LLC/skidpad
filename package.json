@@ -29,6 +29,7 @@
     "bench": "pnpm --filter @skidpad/bench run bench:node",
     "bench:compare": "pnpm --filter @skidpad/bench run bench:compare",
     "dev:sandbox": "node scripts/ensure-built.mjs && pnpm --filter @skidpad/sandbox run dev",
+    "dev:home": "node scripts/ensure-built.mjs && pnpm --filter @skidpad/home run dev",
     "dev:docs": "node scripts/ensure-built.mjs && pnpm --filter @skidpad/docs run dev",
     "dev:bench": "node scripts/ensure-built.mjs && pnpm --filter @skidpad/bench run dev",
     "dev:packages": "pnpm -r --parallel --filter './packages/**' exec tsc -p tsconfig.build.json --watch --preserveWatchOutput",

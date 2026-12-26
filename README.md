@@ -299,6 +299,7 @@ packages/replay     @skidpad/replay: deterministic replays and ghosts
 packages/worker     @skidpad/worker: run a world in a Web Worker
 packages/telemetry  ring-buffer recorder, CSV and JSON export
 packages/input      @skidpad/input: keyboard, gamepad, wheel and touch input, force feedback over WebHID
+apps/home           the site's home page, with a live skidpad
 apps/sandbox        Vite + React Three Fiber playground
 apps/docs           VitePress docs with interactive explainers
 apps/bench          benchmark page and Node runner
@@ -443,8 +444,9 @@ preview build of the sandbox, docs, and bench page for every pull request.
 Two workflows need one-time settings that only the repository owner can
 change:
 
-- **Deploy site** publishes the sandbox, docs, and benchmark dashboard to
-  GitHub Pages. The workflow tries to enable Pages itself; if that is refused,
+- **Deploy site** publishes the home page, sandbox, docs, and benchmark
+  dashboard to GitHub Pages, built for whatever address Pages serves them from.
+  After changing the custom domain, run the workflow again. The workflow tries to enable Pages itself; if that is refused,
   turn it on under Settings → Pages → Source: GitHub Actions.
 - **Release** maintains a "chore: version packages" pull request from the
   pending changesets. Allow it under Settings → Actions → General → Workflow

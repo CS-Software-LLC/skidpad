@@ -8,6 +8,7 @@
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
   "ignore": [
+    "@skidpad/home",
     "@skidpad/sandbox",
     "@skidpad/docs",
     "@skidpad/bench",

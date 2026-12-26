@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Skidpad: car physics for the web</title>
+    <meta
+      name="description"
+      content="Open-source vehicle physics for the web: a Rust core in WebAssembly with a TypeScript API. Drive it in your browser, then add it to your project."
+    />
+    <link rel="canonical" href="__SITE_URL__/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Skidpad: car physics for the web" />
+    <meta
+      property="og:description"
+      content="Open-source vehicle physics in Rust, WebAssembly and TypeScript. Drive it in your browser."
+    />
+    <meta property="og:url" content="__SITE_URL__/" />
+    <meta property="og:image" content="__SITE_URL__/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#46494c" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header class="hero" id="hero">
+      <canvas
+        id="pad"
+        role="img"
+        aria-label="A car driving round a painted skidpad circle"
+      ></canvas>
+      <nav aria-label="Main">
+        <a class="logo" href="./">Skidpad</a>
+        <a href="sandbox/">Sandbox</a>
+        <a href="docs/">Docs</a>
+        <a href="https://github.com/CS-Software-LLC/skidpad">GitHub</a>
+      </nav>
+      <div class="pitch">
+        <h1>Realistic car physics for the web</h1>
+        <p>
+          Skidpad is an open-source vehicle physics package: a Rust core in WebAssembly, with a
+          TypeScript API. It’s driving this car right now.
+        </p>
+        <p class="actions">
+          <a class="button primary" href="sandbox/">Drive the sandbox</a>
+          <a class="button" href="docs/guide/getting-started">Get started</a>
+        </p>
+      </div>
+      <div class="stage" id="stage"></div>
+      <form class="panel" id="panel" aria-label="Skidpad controls">
+        <label class="speed" for="speed">
+          <span>Target speed <output id="target" for="speed">40 km/h</output></span>
+          <input id="speed" type="range" min="15" max="75" step="1" value="40" />
+        </label>
+        <label for="car"
+          ><span>Car</span>
+          <select id="car"></select>
+        </label>
+        <label for="surface"
+          ><span>Surface</span>
+          <select id="surface"></select>
+        </label>
+        <button type="button" id="pause">Pause</button>
+        <dl>
+          <div>
+            <dt>Speed</dt>
+            <dd><span id="r-speed">0</span> km/h</dd>
+          </div>
+          <div>
+            <dt>Cornering</dt>
+            <dd><span id="r-lat">0.00</span> g</dd>
+          </div>
+          <div>
+            <dt>Steering</dt>
+            <dd><span id="r-steer">0</span>°</dd>
+          </div>
+        </dl>
+        <p>Arrows show the force at each tire. They turn orange when the tire slides.</p>
+        <p id="note" role="status">Turn up the speed until the tires let go.</p>
+      </form>
+    </header>
+
+    <main>
+      <section class="drive">
+        <img
+          src="./circuit.webp"
+          width="2560"
+          height="1200"
+          alt="An open-wheel race car on the sandbox’s road course"
+          loading="lazy"
+        />
+        <div>
+          <h2>Drive it yourself</h2>
+          <p>
+            The sandbox has six cars, a proving ground and a 2.3 km road course with lap times and a
+            ghost. Use a keyboard, gamepad, touch screen or racing wheel. Force feedback works in
+            Chrome and Edge with supported Logitech wheels.
+          </p>
+          <a class="button primary" href="sandbox/">Open the sandbox</a>
+        </div>
+      </section>
+
+      <section class="code">
+        <div>
+          <h2>Add a car to your project</h2>
+          <p>
+            Install two packages, create a world and step it. Skidpad doesn’t draw anything, so you
+            can use it with Three.js, Babylon.js or your own renderer.
+          </p>
+          <ul>
+            <li>
+              <a href="docs/guide/rapier">Rapier</a> and <a href="docs/guide/jolt">Jolt</a> adapters
+              put the car in a full physics scene.
+            </li>
+            <li>
+              <a href="docs/guide/replays">Replays and ghosts</a> come from recorded inputs, because
+              the same inputs give the same result.
+            </li>
+            <li>
+              <a href="docs/guide/scale">Traffic</a> runs at lower detail through the same API.
+            </li>
+            <li>
+              <a href="docs/guide/force-feedback">Wheel, gamepad and touch input</a> is ready to
+              use, with force feedback.
+            </li>
+          </ul>
+        </div>
+        <div class="listing">
+          <button type="button" id="copy">Copy</button>
+          <pre tabindex="0"><code id="snippet">// npm install @skidpad/core @skidpad/presets
+import { init } from "@skidpad/core";
+import { preset } from "@skidpad/presets";
+
+const skidpad = await init();
+const world = skidpad.createWorld(1);
+const car = world.addVehicle(preset("sportsRwd"));
+
+world.setInput(car, { throttle: 1, steer: 0.2 });
+world.step(1 / 60);
+console.log(world.read(car, "Speed")); // m/s</code></pre>
+        </div>
+      </section>
+
+      <section class="checked">
+        <h2>What it has been checked against</h2>
+        <dl>
+          <div>
+            <dt>Itself</dt>
+            <dd>
+              Every change replays the same drives in Chromium, Firefox, WebKit and Node, and the
+              results must match bit for bit.
+            </dd>
+          </div>
+          <div>
+            <dt>Theory</dt>
+            <dd>
+              The simpler single-track model’s understeer matches the textbook equations for all six
+              cars.
+            </dd>
+          </div>
+          <div>
+            <dt>Another simulator</dt>
+            <dd>
+              22 of 25 measurements agree with Project Chrono’s BMW E90 model, within limits set
+              before the run. Two of the 25 were fitted.
+            </dd>
+          </div>
+          <div>
+            <dt>Real cars</dt>
+            <dd>
+              This has only started. A 1997 Jeep Cherokee matches its handling tests, with part of
+              its setup estimated or fitted. A 1994 Ford Taurus matches some of its tests and misses
+              others.
+            </dd>
+          </div>
+        </dl>
+        <p>
+          Skidpad is made for games, training and tools, not for engineering decisions. The misses
+          are published with the matches in the
+          <a href="docs/validation/">validation results</a>.
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      <a href="sandbox/">Sandbox</a>
+      <a href="docs/">Docs</a>
+      <a href="bench/">Benchmarks</a>
+      <a href="https://github.com/CS-Software-LLC/skidpad">GitHub</a>
+      <a href="https://www.npmjs.com/package/@skidpad/core">npm</a>
+      <span>MIT or Apache-2.0. Build __COMMIT__.</span>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
