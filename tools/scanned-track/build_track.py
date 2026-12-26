@@ -275,7 +275,7 @@ def write(path, d, road, verge):
         return np.round(np.asarray(table) * scale).astype(int).ravel().tolist()
 
     kinds = np.hstack([verge["left"][1], verge["right"][1]])
-    # Same numbers and scaling as Contact Patch's LimeRockData.inl, as JSON. Lengths in m;
+    # Same numbers and scaling as Contact Patch's generated C++ track data, as JSON. Lengths in m;
     # splines have `knots` periodic knots along the lap.
     out = {
         "source": "State of Connecticut 2023 statewide lidar survey, distributed by NOAA Digital Coast "
