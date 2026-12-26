@@ -1,5 +1,37 @@
 # @skidpad/presets
 
+## 0.14.0
+
+### Minor Changes
+
+- 8411a43: - presets: cars from figures (ADR-0047). `fromFigures(sp, classId, figures)` scales a class preset to a spec sheet's mass, weight split, wheelbase, track, body size, power, drive, gearbox, tires and wheel size; `classFigures`, `classFigureLimits`, `validateFigures` and `clampFigures` go with it. The class's own figures give back the preset exactly.
+  - core: `checkSetup(def, context?)` returns plain-language setup warnings, each with the field to change and which way. Helpers `staticWheelLoad`, `peakPower`, `dragLimitedTopSpeed` and `stiffestModeFrequency` are exported too.
+- 676c10e: - core: five road checks per tire (ADR-0045). `tireContact.fivePoints` on the vehicle and `axles[].tireWidth` per axle. A round tire rolls over five rays and the leading ray's remembered hits, so kerbs, steps and ledges are met where a real tire meets them, and an edge pushes back. Off, or under a host that casts one ray, bit for bit as before.
+  - core: `World.contactRays`, `writeWheelContactPoint` and `commitContactPoints` for external hosts; the host-sync record grows a block after the four centre contacts. ABI unchanged.
+  - rapier, jolt: cast all five rays per tire by default (`fivePoints: false` to cast one).
+  - presets: real tire widths per class, and five checks on in the four road presets. Nothing changes on the built-in flat ground.
+  - physics: under the Rapier and Jolt hosts, which now cast five rays by default, the four road presets meet kerbs, steps and ledges earlier and lose speed crossing them. Built-in flat ground, goldens and recorded laps are unchanged.
+- 0cde379: - core: surfaces take `slideGrip` (the sliding friction's scale, default `grip`) and `lockedDrag` (extra ploughing drag from a sliding tire, N per N, default 0). ADR-0043.
+  - physics: on a slippery surface the feel tire now peaks at a smaller slip with its stiffness kept, as the Magic Formula already did. The reference surface is unchanged.
+  - physics: the reference surface table is fitted to measured stops: wet asphalt 0.91 peak / 0.76 sliding, grass 0.36, gravel 0.45 with locked drag 0.3 (locked wheels stop shorter than ABS), snow 0.33, ice 0.18. New rows `grassWet` and `kerbWet` at ids 11 and 12; existing ids are unchanged. docs/validation/surface-grip.md.
+- 6a75275: - core: `assists.stabilityControl.understeerGradientDeg` (deg/g, 0–10, default 0). The controller's target yaw rate follows `v·tan δ / (L + K·v²)`, so it no longer brakes an understeering car in an ordinary corner. 0 keeps the neutral-steer reference. ADR-0042.
+  - core: the validation runner's linear understeer theory includes compliance steer, so the weave and step steer size their inputs correctly on compliant cars.
+  - physics: the four road presets understeer at 3.0 deg/g with compliance steer, ship ABS and stability control on, and match Car and Driver's 0–60 mph, 70–0 mph and skidpad figures (docs/validation/real-world.md). Braking grip is refitted with ABS on (hatchback 0.97, sports 0.92, crossover 1.02), the crossover's grip is 0.91, and the hatchback's on-centre power assist is 0.5. The kart's inside rear lifts in corners (jacking 0.02, kingpin 10°). ADR-0042.
+- b597d7f: - core: tire temperature and pressure (ADR-0044). `tireHeat` on the vehicle (`enabled`, `coldStart`, `ambientC`, `roadC`) and `axles[].thermal` per axle. Three temperatures per tire, tread, carcass and inside air; grip peaks at a warm tread, cornering stiffness falls as the carcass warms, pressure follows the gas law. Off by default, and bit for bit as before when off. Four-wheel model only.
+  - core: telemetry channels `TireTreadTemp_*`, `TireCarcassTemp_*` and `TirePressure_*` per wheel.
+  - physics: the four road presets ship with tire heat on, starting warm, so a warm car drives as before and the tires change as they heat and cool.
+
+### Patch Changes
+
+- Updated dependencies [8411a43]
+- Updated dependencies [676c10e]
+- Updated dependencies [0cde379]
+- Updated dependencies [5acc172]
+- Updated dependencies [6a75275]
+- Updated dependencies [b597d7f]
+- Updated dependencies [676c10e]
+  - @skidpad/core@0.14.0
+
 ## 0.13.0
 
 ### Minor Changes
