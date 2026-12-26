@@ -1,5 +1,5 @@
 /**
- * The scanned track's checks, ported from Contact Patch's LimeRockTests.cpp
+ * The scanned track's checks, ported from Contact Patch's track tests
  * with its limits (docs/validation/scanned-track.md, written there before
  * the mesh existed): checks 4 to 6, and that the meshes are whole, face up
  * and labelled. Checks 1 to 3 are on the scan itself and run with the
