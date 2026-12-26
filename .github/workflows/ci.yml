@@ -88,6 +88,7 @@ jobs:
         with:
           name: preview-site
           path: |
+            apps/home/dist
             apps/sandbox/dist
             apps/docs/.vitepress/dist
             apps/bench/dist

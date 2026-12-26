@@ -1,10 +1,22 @@
 import { defineConfig } from "vitepress";
 
+// The sandbox sits next to the docs on the site, outside VitePress's base.
+const siteUrl = process.env.SITE_URL ?? "https://cs-software-llc.github.io/skidpad";
+
 export default defineConfig({
   title: "Skidpad",
   description: "Deterministic, sim-grade vehicle physics for the web.",
   base: process.env.DOCS_BASE ?? "/",
   cleanUrls: true,
+  transformPageData(page) {
+    if (page.relativePath !== "index.md") return;
+    page.frontmatter.hero.actions.push({
+      theme: "alt",
+      text: "Try the sandbox",
+      link: `${siteUrl}/sandbox/`,
+      target: "_self",
+    });
+  },
   themeConfig: {
     nav: [
       { text: "Guide", link: "/guide/getting-started" },
@@ -12,6 +24,7 @@ export default defineConfig({
       { text: "Tuning", link: "/tuning/" },
       { text: "Validation", link: "/validation/" },
       { text: "Roadmap", link: "/roadmap" },
+      { text: "Sandbox", link: `${siteUrl}/sandbox/`, target: "_self" },
       { text: "GitHub", link: "https://github.com/CS-Software-LLC/skidpad" },
     ],
     sidebar: [
