@@ -926,6 +926,32 @@ describe("force feedback", () => {
     expect(constantLevel(last.data)).toBeCloseTo(0);
   }, 20000);
 
+  it("does not take a rim creeping over a sensor step for the force's first effect", async () => {
+    const { LogitechWebHidSink } = await import("../src/index.js");
+    const rim = fakeRim({ delay: 0.02, inertia: 0.03, expires: false });
+    // The reading ticks over by one step 5 ms into every push.
+    const pushes: number[] = [];
+    const send = rim.device.sendReport.bind(rim.device);
+    rim.device.sendReport = async (id: number, data: Uint8Array) => {
+      const d = Array.from(data);
+      if (d[1] === 3 && d[2]! >> 4 === 2 && (d[4]! & 0x7f) === 0 && constantLevel(d) !== 0) {
+        pushes.push(performance.now() + 5);
+      }
+      await send(id, data);
+    };
+    const read = () => {
+      const now = performance.now();
+      return rim.read() + (1080 / 65536) * pushes.filter((at) => at <= now).length;
+    };
+    const sink = new LogitechWebHidSink({ rotationDeg: 900 });
+    await sink.attach(rim.device);
+    const r = (await sink.measureLoop(read, { pulses: 2, burst: 10, lifetime: 0 }))!;
+    await sink.disconnect();
+    expect(r.pulses).toBe(2);
+    // The motor acts 20 ms after its report, so nothing it does shows sooner.
+    expect(r.firstSeenMs!).toBeGreaterThan(20);
+  }, 20000);
+
   it("finds which way a force turns the wheel, gently and never past 1.1 N·m", async () => {
     const { LogitechWebHidSink } = await import("../src/index.js");
     const torques = (sent: Array<{ id: number; data: number[] }>) =>

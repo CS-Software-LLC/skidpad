@@ -1232,7 +1232,10 @@ export abstract class WebHidSink implements FfbSink {
         await damper(false);
         const samples = await run(pulse, 0);
         const fit = fitPulse(samples);
-        if (samples.length > 1) firsts.push(samples[1]![0]);
+        // A rim at rest near the edge of a sensor step can still creep over it.
+        // What is seen before the force can have acted is not its doing.
+        const seen = samples.find(([t, a]) => a > 0 && t > (fit?.delay ?? 0));
+        if (seen) firsts.push(seen[0]);
         if (fit) {
           delays.push(fit.delay);
           inertias.push(applied / fit.acceleration);
