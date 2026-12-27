@@ -1,5 +1,11 @@
 # @skidpad/core
 
+## 0.15.1
+
+### Patch Changes
+
+- ec28054: The release workflow moves to npm trusted publishing. No code changes.
+
 ## 0.15.0
 
 ## 0.14.0

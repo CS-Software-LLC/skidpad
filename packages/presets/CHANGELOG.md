@@ -1,5 +1,12 @@
 # @skidpad/presets
 
+## 0.15.1
+
+### Patch Changes
+
+- Updated dependencies [ec28054]
+  - @skidpad/core@0.15.1
+
 ## 0.15.0
 
 ### Patch Changes
