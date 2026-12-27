@@ -11,7 +11,8 @@ literature.
 > car's grip and balance, and the manoeuvre this project's validation runner
 > runs on every commit (ISO 4138).
 
-**Built with heavy use of AI (Claude), directed and test-driven by Colin.**
+**Built with heavy use of AI (Claude), directed by Colin and tested on a real
+force feedback wheel.**
 That's why the validation is published, misses included: see
 [What "validated" means here](#what-validated-means-here).
 
