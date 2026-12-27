@@ -21,13 +21,16 @@ export interface GuardReport {
   data: Uint8Array;
 }
 
+/** How a wheel is spoken to, which decides how the worker finds and tests it. */
+export type GuardProtocol = "hidpp" | "classic" | "pid";
+
 /** Page to worker. */
 export type GuardRequest =
   | {
       type: "arm";
       vendorId: number;
       productId: number;
-      protocol: "hidpp" | "classic";
+      protocol: GuardProtocol;
       /** Beat silence after which the force is zeroed, s. */
       timeout: number;
       zero: GuardReport;
@@ -85,7 +88,7 @@ export class ForceGuard {
    */
   async arm(
     device: { vendorId: number; productId: number },
-    protocol: "hidpp" | "classic",
+    protocol: GuardProtocol,
     zero: GuardReport,
   ): Promise<boolean> {
     const { vendorId, productId } = device;

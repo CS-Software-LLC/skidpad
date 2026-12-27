@@ -3,13 +3,14 @@
  * wheel, used for one thing, sending zero force when the page's beat stops.
  */
 import type { ForceGuardPort, GuardReply, GuardReport, GuardRequest } from "./forceGuard.js";
+import { pickHidppDevice } from "./logitech.js";
 import {
-  pickHidppDevice,
+  outputReportIds,
   webHid,
   type HidDeviceLike,
   type HidInputReportEventLike,
   type HidLike,
-} from "./logitech.js";
+} from "./webHidSink.js";
 
 /** How often the beat is checked, s. */
 const CHECK_INTERVAL = 0.025;
@@ -77,7 +78,10 @@ export function serveForceGuard(
     const same = (await hid.getDevices()).filter(
       (d) => d.vendorId === m.vendorId && d.productId === m.productId,
     );
-    const found = m.protocol === "hidpp" ? pickHidppDevice(same) : same[0];
+    const found =
+      m.protocol === "hidpp"
+        ? pickHidppDevice(same)
+        : (same.find((d) => outputReportIds(d)?.has(m.zero.reportId)) ?? same[0]);
     if (!found) throw new Error("its worker was not given the wheel");
     if (!found.opened) await found.open();
     // Sent and answered through this handle: proof it works, before any force.

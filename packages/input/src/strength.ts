@@ -2,8 +2,7 @@
  * How hard a wheel may push (ADR-0050): the force limit, gain and slew that
  * go together at a chosen strength.
  */
-import type { LogitechWheelModel } from "./logitech.js";
-import { DIRECT_DRIVE_SCALER } from "./logitech.js";
+import { DIRECT_DRIVE_SCALER, type WheelModel } from "./webHidSink.js";
 
 /** Strength every wheel gets unless it is known to take more: fraction of its peak torque. */
 export const STANDARD_STRENGTH = 0.4;
@@ -28,7 +27,7 @@ export interface AssistFields {
 export interface WheelForceOptions {
   /**
    * The driver's choice, as a fraction of the wheel's peak torque, 0.1 … 1.
-   * Default: the wheel's own (`LogitechWheelModel.strength`). Ignored on a
+   * Default: the wheel's own (`WheelModel.strength`). Ignored on a
    * wheel without one.
    */
   strength?: number | undefined;
@@ -60,10 +59,8 @@ export interface WheelForce {
  * hands-off harness with a car that has power assist and a host loop of
  * 200 Hz or more, so without both the strength is held at the standard.
  */
-export function wheelForce(
-  model: LogitechWheelModel | undefined,
-  o: WheelForceOptions = {},
-): WheelForce {
+export function wheelForce(model: WheelModel | undefined, o: WheelForceOptions = {}): WheelForce {
+  if (model?.torqueCap !== undefined) return cappedForce(model, model.torqueCap);
   const own = model?.strength;
   const chosen = o.strength !== undefined && Number.isFinite(o.strength) ? o.strength : own;
   let s = own === undefined ? STANDARD_STRENGTH : Math.min(1, Math.max(MIN_STRENGTH, chosen!));
@@ -81,5 +78,22 @@ export function wheelForce(
     gain: GAIN_PER_STRENGTH * s,
     slewRate: Math.min(slew, (slew * STANDARD_STRENGTH) / s),
     capped,
+  };
+}
+
+/** Rim torque the standard gain of 0.5 was set for, N·m: a G PRO at 40 %. */
+const STANDARD_TORQUE = 4.4;
+
+/**
+ * A wheel held to a fixed torque (ADR-0054): the gain falls with the limit,
+ * so the car's torque clips at the same place as on any other wheel.
+ */
+function cappedForce(model: WheelModel, cap: number): WheelForce {
+  const maxOutput = Math.min(STANDARD_STRENGTH, cap / model.peakTorque);
+  return {
+    maxOutput,
+    gain: (GAIN_PER_STRENGTH * STANDARD_STRENGTH * maxOutput * model.peakTorque) / STANDARD_TORQUE,
+    slewRate: model.directDrive ? DIRECT_DRIVE_SCALER.slewRate : GEAR_SLEW,
+    capped: undefined,
   };
 }

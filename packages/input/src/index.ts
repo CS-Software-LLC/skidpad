@@ -30,7 +30,30 @@ export * from "./calibration.js";
 export * from "./wheel.js";
 export * from "./touch.js";
 export * from "./ffb.js";
+export {
+  DIRECT_DRIVE_SCALER,
+  WebHidSink,
+  columnEffects,
+  fitDamper,
+  fitPulse,
+  outputReportIds,
+  webHid,
+  type ColumnEffects,
+  type ConditionKind,
+  type DamperFit,
+  type DamperRun,
+  type HidCollectionLike,
+  type HidDeviceLike,
+  type HidInputReportEventLike,
+  type HidLike,
+  type HidReportItemLike,
+  type HidReportLike,
+  type LoopMeasurement,
+  type WebHidSinkOptions,
+  type WheelModel,
+} from "./webHidSink.js";
 export * from "./logitech.js";
+export * from "./pidWheel.js";
 export * from "./forceGuard.js";
 export { serveForceGuard } from "./forceGuardWorker.js";
 export * from "./strength.js";

@@ -459,7 +459,7 @@ car with a short lock (the kart), the pulses stop at once and give no fit.
 **Wheel setup & assists** in the sandbox is a working example of all of
 the above: **Guided setup**, or assign controls one at a time, **Strength**
 on a G PRO, connect the wheel (protocol from
-the model, or forced; update mode), **Test pulse**, **Measure damping**,
+the model, or forced, or the USB standard; update mode), **Test pulse**, **Measure damping**,
 **Measure loop**, **Stop on stall**, **Fast wheel loop** with the live count of
 loop passes per second, the live count of reports sent per second,
 **Gain**, **Max output**, **Column feel** (`columnScale`, 0 to 4×),
@@ -479,9 +479,42 @@ On a belt or gear wheel, press **Gear / belt**.
 
 ## Other makers
 
-Protocols for other wheels belong in separate packages that implement
-`FfbSink`, so the core and the input package stay clean-room. A desktop
-build can use the same sinks over `node-hid` in Electron.
+`PidWebHidSink` drives wheels that follow the USB standard for force feedback
+([PID 1.0](https://usb.org/sites/default/files/pid1_01.pdf)): MOZA, Simucube,
+Asetek, Cammus, VRS and others, listed on [Tested wheels](/guide/wheels).
+**Nobody has tried it on a real wheel yet**, so it is stricter than the
+Logitech sink
+([ADR-0054](https://github.com/CS-Software-LLC/skidpad/blob/main/docs/adr/0054-usb-standard-force-feedback.md)):
+
+- At most 2.5 N·m (`UNTESTED_TORQUE_CAP`) reaches the wheel, whatever
+  `maxOutput`, `gain` and `maxTorque` say.
+- `update()` sends no force until `checkDirection()` has seen the wheel turn,
+  after every connect. If it turned left, the force stays off until you flip
+  `scaler.invert`.
+- The same check turns the wheel's damper on. If that speeds the rim up
+  instead of slowing it, the wheel stays without force and `sink.refusal`
+  says so.
+
+```ts
+const sink = new PidWebHidSink();
+button.onclick = async () => {
+  await sink.connect(); // must be a user gesture
+  // Hands off the wheel.
+  if ((await sink.checkDirection(() => wheel.readAngleDeg())) === "left") {
+    sink.scaler.invert = !sink.scaler.invert;
+  }
+};
+```
+
+`wheelForce(sink.wheel)` gives a gain to match the lower limit. The watchdog,
+the freeze guard and the measurements work as they do on a Logitech wheel,
+except that the freeze guard can't confirm the wheel received its zero:
+these wheels send no reply. `setRotation` does nothing here
+(`canSetRotation` is false).
+
+Fanatec, Thrustmaster and Simagic use protocols of their own. Those belong
+in separate packages that extend `WebHidSink` or implement `FfbSink`. A
+desktop build can use the same sinks over `node-hid` in Electron.
 
 ## Touch
 

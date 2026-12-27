@@ -11,13 +11,15 @@ import {
   DIRECT_DRIVE_SCALER,
   LogitechWebHidSink,
   MIN_STRENGTH,
+  PidWebHidSink,
   STANDARD_STRENGTH,
   webHid,
   wheelForce,
   type AxisBinding,
   type DeviceRole,
   type LogitechProtocol,
-  type LogitechWheelModel,
+  type WebHidSink,
+  type WheelModel,
   type WheelProfile,
 } from "@skidpad/input";
 import { FfbGraph } from "./FfbGraph.js";
@@ -42,7 +44,7 @@ interface Status {
   /** What the H-shifter is doing, when the profile has one. */
   shifter: string | undefined;
   /** Whether a worker zeroes the wheel if the page hangs. */
-  guard: LogitechWebHidSink["guardState"] | undefined;
+  guard: WebHidSink["guardState"] | undefined;
   angle: number;
   ffb: string;
   clip: number;
@@ -61,9 +63,14 @@ interface Status {
   loopRate: number;
   /** No force until Test pulse has seen which way it turns this wheel. */
   held: boolean;
+  /** The car can read the wheel: it is matched to a profile. */
+  mapped: boolean;
   /** Pedals held at zero because they were pressed when first seen. */
   blocked: string[];
 }
+
+/** Logitech's own protocols, or the USB standard other makers use (ADR-0054). */
+type Protocol = LogitechProtocol | "auto" | "standard";
 
 /** Lifetime of each force report with Stop on stall on, s. */
 const STALL_TIMEOUT = 0.25;
@@ -83,13 +90,13 @@ export function WheelPanel({
   const [status, setStatus] = useState<Status | null>(null);
   const [assigning, setAssigning] = useState<Control | null>(null);
   const [message, setMessage] = useState("");
-  const [protocol, setProtocol] = useState<LogitechProtocol | "auto">("auto");
+  const [protocol, setProtocol] = useState<Protocol>("auto");
   const [updateMode, setUpdateMode] = useState<"modify" | "recreate">("modify");
   const [guiding, setGuiding] = useState(false);
   // Strength (ADR-0050): on a wheel driven above the standard 0.4, one
   // choice sets the gain, limit and slew together, until one of them is
   // moved by hand. Undefined is the wheel's own default.
-  const [model, setModel] = useState<LogitechWheelModel | undefined>(undefined);
+  const [model, setModel] = useState<WheelModel | undefined>(undefined);
   const [strength, setStrength] = useState(loadStrength);
   const [byHand, setByHand] = useState(false);
   // Conservative defaults: this page is public and a direct-drive wheel is
@@ -127,7 +134,7 @@ export function WheelPanel({
   const [stopOnStall, setStopOnStall] = useState(false);
   const [log, setLog] = useState<string[]>([]);
   const [assists, setAssists] = useState(() => currentAssists(sim));
-  const sink = useRef<LogitechWebHidSink | null>(null);
+  const sink = useRef<WebHidSink | null>(null);
 
   // Each preset ships its own assists, so re-read them whenever the
   // definition changes rather than only on mount.
@@ -135,13 +142,14 @@ export function WheelPanel({
     setAssists(currentAssists(sim));
   }, [sim, revision]);
 
-  const force = model?.strength
-    ? wheelForce(model, {
-        strength,
-        steering: sim.definition?.steering,
-        hostDt: fastLoop ? 1 / 240 : 1 / 60,
-      })
-    : { gain: 0.5, maxOutput: 0.4, slewRate: DIRECT_DRIVE_SCALER.slewRate, capped: undefined };
+  const force =
+    model?.strength || model?.torqueCap
+      ? wheelForce(model, {
+          strength,
+          steering: sim.definition?.steering,
+          hostDt: fastLoop ? 1 / 240 : 1 / 60,
+        })
+      : { gain: 0.5, maxOutput: 0.4, slewRate: DIRECT_DRIVE_SCALER.slewRate, capped: undefined };
   useEffect(() => {
     if (byHand) return;
     setGain(force.gain);
@@ -173,7 +181,8 @@ export function WheelPanel({
         auto: sink.current?.scaler.autoGain(),
         reportRate: sink.current?.reportRate ?? 0,
         loopRate: sim.loopRate,
-        held: sim.forceHeld,
+        held: sim.forceHeld || (sink.current?.awaitingDirection ?? false),
+        mapped: sim.wheel.status.wheel !== undefined,
         blocked: (["throttle", "brake", "clutch"] as const).filter((p) => sim.wheel.blocked(p)),
       });
       if (sink.current) setLog(sink.current.diagnostics.slice(-12));
@@ -187,6 +196,14 @@ export function WheelPanel({
     const id = setInterval(() => {
       const s = sink.current;
       if (!s?.connected) return;
+      if (!s.canSetRotation) {
+        sim.wheel.rotationDeg = undefined;
+        const profile = sim.wheel.status.profile?.rotationDeg ?? 900;
+        setRotationNote(
+          `this wheel's rotation is set in its maker's software: set it to ${profile}° there, or run the guided setup`,
+        );
+        return;
+      }
       if (!matchRotation) {
         if (sim.wheel.rotationDeg !== undefined) {
           const profile = sim.wheel.status.profile?.rotationDeg ?? 900;
@@ -270,9 +287,7 @@ export function WheelPanel({
   const connect = async () => {
     try {
       const rotation = sim.wheel.status.profile?.rotationDeg ?? 900;
-      const s = new LogitechWebHidSink({
-        protocol,
-        updateMode,
+      const options = {
         rotationDeg: rotation,
         gain,
         invert,
@@ -285,15 +300,21 @@ export function WheelPanel({
         forceTimeout: stopOnStall ? STALL_TIMEOUT : 0,
         guard: () =>
           new Worker(new URL("./forceGuard.worker.ts", import.meta.url), { type: "module" }),
-        ...(damperRate !== undefined && { damperRate }),
-      });
+      };
+      const s: WebHidSink =
+        protocol === "standard"
+          ? new PidWebHidSink(options)
+          : new LogitechWebHidSink({ ...options, protocol, updateMode });
       // Keep the sink even when the force path fails, so its diagnostics
       // log stays on screen.
       sink.current = s;
       await s.connect(webHid());
       sim.ffbSink = s;
       setModel(s.wheel);
-      setMessage(`Connected: ${s.name}.${sim.forceHeld ? "" : " Drive, or press Test pulse."}`);
+      setDamperRate(loadDamperRate(damperKey(s)));
+      setMessage(
+        `Connected: ${s.name}.${sim.forceHeld || s.awaitingDirection ? "" : " Drive, or press Test pulse."}`,
+      );
     } catch (e) {
       setMessage(`Force feedback: ${String(e)}`);
     }
@@ -326,14 +347,29 @@ export function WheelPanel({
     damperRate,
   ]);
 
+  /**
+   * The wheel to push, if the car can read it: one without a profile reads
+   * 0° however far it is pushed, so nothing would stop the push early.
+   */
+  const testable = (): WebHidSink | undefined => {
+    const s = sink.current;
+    if (!s?.ready) return undefined;
+    if (sim.wheel.status.wheel) return s;
+    setMessage(SET_UP_FIRST);
+    return undefined;
+  };
+
+  /** NaN once the wheel is gone, which ends the push. */
+  const readAngle = (): number => (sim.wheel.status.wheel ? sim.wheel.readAngleDeg() : NaN);
+
   /** A gentle push to the right: does the wheel, as the car reads it, turn right? */
   const testPulse = async () => {
-    const s = sink.current;
-    if (!s?.ready) return;
+    const s = testable();
+    if (!s) return;
     setMeasuring(true);
     setMessage("Hands off: the wheel turns a little by itself.");
     try {
-      const way = await s.checkDirection(() => sim.wheel.readAngleDeg());
+      const way = await s.checkDirection(readAngle);
       if (way === "none") {
         setMessage(
           "The wheel was not seen to turn. Take your hands off it and press Test pulse again.",
@@ -345,6 +381,12 @@ export function WheelPanel({
         setInvert(s.scaler.invert);
       }
       sim.directionChecked();
+      if (s instanceof PidWebHidSink && s.refusal) {
+        setMessage(
+          `No force on this wheel: ${s.refusal}. Copy the log into a wheel report (the link is under Devices).`,
+        );
+        return;
+      }
       setMessage(
         way === "right"
           ? "The force turns the wheel the right way. Drive."
@@ -357,8 +399,8 @@ export function WheelPanel({
 
   /** Freeze this page on purpose: does the wheel stop pushing? */
   const testFreeze = async () => {
-    const s = sink.current;
-    if (!s?.ready) return;
+    const s = testable();
+    if (!s) return;
     setMeasuring(true);
     setMessage("Hands off: the wheel turns slowly, then this page freezes for a moment.");
     try {
@@ -376,15 +418,15 @@ export function WheelPanel({
   };
 
   const measureDamping = async () => {
-    const s = sink.current;
-    if (!s?.ready) return;
+    const s = testable();
+    if (!s) return;
     setMeasuring(true);
     setMessage("Measuring damping: hands off the wheel; it will turn slowly each way three times.");
     try {
       const { fit } = await s.measureDamper(() => sim.wheel.status.wheelAngleDeg);
       if (fit) {
         setDamperRate(fit.damperRate);
-        saveDamperRate(fit.damperRate);
+        saveDamperRate(damperKey(s), fit.damperRate);
         setMessage(
           `Damping measured: damperRate ${fit.damperRate.toFixed(1)} rad/s ` +
             `(firmware friction ${fit.friction.toFixed(2)} N·m, runs within ${(100 * fit.spread).toFixed(0)} %). Saved.`,
@@ -400,8 +442,8 @@ export function WheelPanel({
   };
 
   const measureLoop = async () => {
-    const s = sink.current;
-    if (!s?.ready) return;
+    const s = testable();
+    if (!s) return;
     setMeasuring(true);
     setMessage(
       "Measuring the loop: hands off the wheel; it will twitch each way for a few seconds.",
@@ -541,13 +583,13 @@ export function WheelPanel({
           </div>
           <h2>Force feedback (WebHID, Chromium)</h2>
           <div className="row">
-            <select
-              value={protocol}
-              onChange={(e) => setProtocol(e.target.value as LogitechProtocol | "auto")}
-            >
+            <select value={protocol} onChange={(e) => setProtocol(e.target.value as Protocol)}>
               <option value="auto">Logitech, protocol from the model</option>
               <option value="hidpp">Logitech HID++ (G PRO, G923, G920)</option>
               <option value="classic">Logitech classic (G29, G27, G25)</option>
+              <option value="standard">
+                USB standard, untested (MOZA, Simucube, Asetek, Cammus, VRS, PXN…)
+              </option>
             </select>
             <select
               value={updateMode}
@@ -597,7 +639,14 @@ export function WheelPanel({
             </div>
           )}
           {status.held && !guiding && sink.current?.ready && (
-            <div className="row message">{CHECK_FIRST}</div>
+            <div className="row message">{status.mapped ? CHECK_FIRST : SET_UP_FIRST}</div>
+          )}
+          {model?.torqueCap !== undefined && (
+            <div className="row message">
+              Nobody on this project has driven this wheel, so it is held to {model.torqueCap} N·m
+              and gets no force until Test pulse has seen it turn. Keep its emergency stop or power
+              switch within reach. A wheel report (the link is under Devices) helps either way.
+            </div>
           )}
           {model?.strength !== undefined && (
             <div className="row">
@@ -681,7 +730,9 @@ export function WheelPanel({
                 }}
               />
               {(100 * maxOutput).toFixed(0)}%
-              {sink.current ? ` (${(sink.current.peakTorque * maxOutput).toFixed(1)} N·m)` : ""}
+              {sink.current
+                ? ` (${(sink.current.peakTorque * Math.min(maxOutput, sink.current.maxOutput)).toFixed(1)} N·m)`
+                : ""}
             </label>
             <label title="Multiplier on the car's steering column friction and damping">
               Column feel
@@ -908,9 +959,10 @@ export function WheelPanel({
           </div>
           {message && <div className="row message">{message}</div>}
           <div className="row small">
-            Protocol constants are reconstructed from open-source drivers and marked [VERIFY] until
-            tried on hardware. If the wheel does nothing, try the other protocol or update mode,
-            then press Copy log and paste it into a wheel report (the link is under Devices).
+            Logitech&apos;s protocol constants are reconstructed from open-source drivers and marked
+            [VERIFY] until tried on hardware. If the wheel does nothing, try the other protocol or
+            update mode, then press Copy log and paste it into a wheel report (the link is under
+            Devices).
           </div>
         </div>
       )}
@@ -937,6 +989,9 @@ function leverText(sim: Sim): string {
 const CHECK_FIRST =
   "No force yet: take your hands off the wheel and press Test pulse, so the direction of the force is known.";
 
+const SET_UP_FIRST =
+  "No force yet: the car can't read this wheel, so nobody could tell which way a push turns it. Run the guided setup first.";
+
 const STRENGTH_KEY = "skidpad.wheelStrength";
 
 /** The strength chosen on this browser, if any. */
@@ -959,19 +1014,24 @@ function saveStrength(v: number): void {
 
 const DAMPER_KEY = "skidpad.damperRate";
 
+/** Wheels by the USB standard each keep their own; Logitech's share the first key. */
+function damperKey(s: WebHidSink): string {
+  return s instanceof PidWebHidSink ? `${DAMPER_KEY}.${s.name}` : DAMPER_KEY;
+}
+
 /** The damperRate measured on this browser's wheel, if any. */
-function loadDamperRate(): number | undefined {
+function loadDamperRate(key = DAMPER_KEY): number | undefined {
   try {
-    const v = Number(globalThis.localStorage?.getItem(DAMPER_KEY));
+    const v = Number(globalThis.localStorage?.getItem(key));
     return v > 0 ? v : undefined;
   } catch {
     return undefined;
   }
 }
 
-function saveDamperRate(v: number): void {
+function saveDamperRate(key: string, v: number): void {
   try {
-    globalThis.localStorage?.setItem(DAMPER_KEY, String(v));
+    globalThis.localStorage?.setItem(key, String(v));
   } catch {
     // Storage blocked: the value lasts for this page only.
   }

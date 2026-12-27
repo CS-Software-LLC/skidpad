@@ -9,7 +9,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { init, type Skidpad, type VehicleDefinition, type World } from "@skidpad/core";
 import { createChassisBody, RapierVehicle } from "@skidpad/rapier";
-import { DIRECT_DRIVE_SCALER, logitechWheel, wheelForce } from "@skidpad/input";
+import { DIRECT_DRIVE_SCALER, logitechWheel, pidWheel, wheelForce } from "@skidpad/input";
 import { classFigureLimits, classFigures, fromFigures, preset, presetIds } from "@skidpad/presets";
 import {
   FAST_WHEEL_LOOP,
@@ -303,6 +303,34 @@ describe("hands-off force feedback", () => {
         const parked = releaseWheel(sp, def, { ...base, speed: 0 });
         expect(releaseVerdict(parked), `${id} parked at ${f.maxOutput}`).toBe("settled");
         expect(Math.max(...halfCyclePeaks(parked.angle)), id).toBeLessThanOrEqual(deg(90.5));
+      }
+    }
+  }, 60_000);
+
+  it("settles every car on a wheel nobody has driven, at the 2.5 N·m it is held to", () => {
+    // ADR-0054: a base with no friction of its own, and a rim up to twice
+    // a G PRO's inertia. The sink keeps the damping at a gain of 0.5.
+    const model = pidWheel(0x346e, 0x0002)!;
+    const f = wheelForce(model);
+    for (const id of presetIds) {
+      for (const inertia of [G_PRO_LOOP.inertia, 0.03]) {
+        for (const kmh of id === "kart" ? [30, 60, 90] : [60, 100, 140]) {
+          const tr = releaseWheel(sp, preset(id), {
+            ...G_PRO_LOOP,
+            ...FAST_WHEEL_LOOP,
+            baseFriction: 0,
+            inertia,
+            columnScale: (2 * 0.5) / f.gain,
+            fullScale: model.peakTorque * f.maxOutput,
+            scaler: { ...DIRECT_DRIVE_SCALER, gain: f.gain, slewRate: f.slewRate },
+            seconds: 5,
+            speed: kmh / 3.6,
+            releaseAngle: deg(id === "kart" ? 20 : 30),
+          });
+          const tail = tr.angle.slice(-Math.round(1 / FAST_WHEEL_LOOP.hostDt));
+          const swing = 0.5 * (Math.max(...tail) - Math.min(...tail));
+          expect(swing, `${id} ${kmh} km/h, ${inertia} kg·m²`).toBeLessThan(deg(2));
+        }
       }
     }
   }, 60_000);
