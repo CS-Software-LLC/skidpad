@@ -53,6 +53,7 @@ export {
   type WheelModel,
 } from "./webHidSink.js";
 export * from "./logitech.js";
+export * from "./pidWheel.js";
 export * from "./forceGuard.js";
 export { serveForceGuard } from "./forceGuardWorker.js";
 export * from "./strength.js";

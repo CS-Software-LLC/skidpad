@@ -505,8 +505,10 @@ reports after a permission prompt. Each wheel speaks its own protocol, so
 support is per device: the **Logitech G PRO** (direct drive) is first, over
 Logitech's HID++ force-feedback feature as documented by open-source
 drivers, with the G923 and G29 families expected to follow on the same
-code path. Other makers' protocols belong in separate community packages,
-not in the core. A torque-to-rumble fallback covers gamepads, and an
+code path. Wheels that follow the USB standard for force feedback (MOZA,
+Simucube, Asetek and others) have a sink too, held to a low force because
+nobody has tried it on one yet (ADR-0054). Makers' own protocols belong in
+separate community packages, not in the core. A torque-to-rumble fallback covers gamepads, and an
 Electron example with `node-hid` is the route to a desktop build. Protocol
 constants are marked **[VERIFY]** until tested on hardware.
 

@@ -2,8 +2,8 @@
 
 Keyboard, gamepad, touch and wheel input for
 [`@skidpad/core`](https://www.npmjs.com/package/@skidpad/core), filtered
-into one normalised frame, plus force feedback (Logitech wheels over WebHID,
-gamepad rumble) with safety limits on by default.
+into one normalised frame, plus force feedback (Logitech wheels and, untested,
+wheels that follow the USB standard, over WebHID; gamepad rumble) with safety limits on by default.
 
 ```ts
 import { GearSelector, InputMixer, KeyboardInput, GamepadInput } from "@skidpad/input";
@@ -40,8 +40,12 @@ play the torque out between host steps (`playoutRate`), set the wheel's
 rotation (`setRotation`) and measure its damper's units
 (`measureDamper`). Given a worker (`guard`, with
 `@skidpad/input/force-guard` as its body), it zeroes the force when the page
-hangs. Every protocol constant is marked [VERIFY] until tried
+hangs. Every Logitech protocol constant is marked [VERIFY] until tried
 on hardware.
+
+`PidWebHidSink` does the same for MOZA, Simucube, Asetek and other wheels that
+follow the USB standard. Nobody has tried it on a real wheel yet, so it sends
+at most 2.5 N·m, and nothing until `checkDirection()` has seen the wheel turn.
 
 Guide: [input, wheels and force feedback](https://cs-software-llc.github.io/skidpad/docs/guide/force-feedback).
 

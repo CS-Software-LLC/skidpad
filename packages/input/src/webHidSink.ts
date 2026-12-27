@@ -1292,7 +1292,9 @@ export abstract class WebHidSink implements FfbSink {
    * same calibration the car is steered with, so a reversed axis shows up
    * here as well as a reversed motor. `"right"` is safe to drive; on
    * `"left"` the force would push the wheel away from the centre: flip the
-   * scaler's `invert`. `"none"` means the rim did not move.
+   * scaler's `invert`. `"none"` means the rim did not move. Return `NaN` from
+   * `readAngleDeg` while the angle is not known: the push does not start, or
+   * ends there, as a rim that cannot be seen turning would be pushed on.
    */
   async checkDirection(
     readAngleDeg: () => number,
@@ -1310,7 +1312,7 @@ export abstract class WebHidSink implements FfbSink {
     try {
       const a0 = readAngleDeg();
       const t0 = now();
-      while (Math.abs(moved) < turn && now() - t0 < seconds) {
+      while (Number.isFinite(a0) && Math.abs(moved) < turn && now() - t0 < seconds) {
         const level = (torque * (now() - t0)) / seconds / Math.max(this.maxTorque, 1e-6);
         this.lastUpdate = now();
         this.lastLevel = sign * level;
@@ -1322,7 +1324,8 @@ export abstract class WebHidSink implements FfbSink {
       this.measuring = false;
       await this.zero();
     }
-    const way = Math.abs(moved) < turn ? "none" : moved > 0 ? "right" : "left";
+    // A NaN ends the loop above and is no turn either.
+    const way = moved >= turn ? "right" : moved <= -turn ? "left" : "none";
     this.record(`   direction: a force to the right turned the wheel ${way}`);
     return way;
   }

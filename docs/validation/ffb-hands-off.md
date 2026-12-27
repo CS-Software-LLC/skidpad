@@ -347,3 +347,21 @@ strength, 0.4 included; that is not new and not fixed here.
 The test suite asserts the settling at 0.6 and 1 as the sandbox drives each
 car, parked too, and over the one-sided kerb at full strength. None of this
 has run on a wheel yet in Skidpad.
+
+## Wheels nobody here has driven
+
+2026-12-27. ADR-0054 holds these to 2.5 N·m, gain 0.28. Every preset released
+from 30° (20° in the kart) at 60, 100 and 140 km/h (30, 60 and 90) in the fast
+loop, with the G PRO's measured delay, column ×2 and a base with no friction of
+its own. The cars that still swing more than 2° over the last second of 5 s:
+
+| Rim inertia | No friction or damping | Damping scaled by the gain                | Damping as sent (as if the gain were 0.5) | As sent, but the wheel gives half                      |
+| ----------- | ---------------------- | ----------------------------------------- | ----------------------------------------- | ------------------------------------------------------ |
+| 0.016 kg·m² | all, 24° or more       | none                                      | none                                      | open-wheeler, 53°                                      |
+| 0.03 kg·m²  | all, 21° or more       | hatchback 33°, kart 18°, open-wheeler 64° | none                                      | hatchback 101°, kart 19°, pickup 13°, open-wheeler 70° |
+| 0.06 kg·m²  | all, 11° or more       | all but the sports car, up to 122°        | open-wheeler at 140 km/h, 37°             | all, up to 82°                                         |
+
+The test suite asserts the "as sent" column for the two lighter rims. The last
+column matters because the damper's unit is unknown on these wheels: the sink
+takes it as 10 rad/s, and the sandbox's **Measure damping** finds the real one.
+This is a simulated rim, and the harness has flattered the real G PRO before.

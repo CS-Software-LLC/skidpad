@@ -60,6 +60,7 @@ export interface WheelForce {
  * 200 Hz or more, so without both the strength is held at the standard.
  */
 export function wheelForce(model: WheelModel | undefined, o: WheelForceOptions = {}): WheelForce {
+  if (model?.torqueCap !== undefined) return cappedForce(model, model.torqueCap);
   const own = model?.strength;
   const chosen = o.strength !== undefined && Number.isFinite(o.strength) ? o.strength : own;
   let s = own === undefined ? STANDARD_STRENGTH : Math.min(1, Math.max(MIN_STRENGTH, chosen!));
@@ -77,5 +78,22 @@ export function wheelForce(model: WheelModel | undefined, o: WheelForceOptions =
     gain: GAIN_PER_STRENGTH * s,
     slewRate: Math.min(slew, (slew * STANDARD_STRENGTH) / s),
     capped,
+  };
+}
+
+/** Rim torque the standard gain of 0.5 was set for, N·m: a G PRO at 40 %. */
+const STANDARD_TORQUE = 4.4;
+
+/**
+ * A wheel held to a fixed torque (ADR-0054): the gain falls with the limit,
+ * so the car's torque clips at the same place as on any other wheel.
+ */
+function cappedForce(model: WheelModel, cap: number): WheelForce {
+  const maxOutput = Math.min(STANDARD_STRENGTH, cap / model.peakTorque);
+  return {
+    maxOutput,
+    gain: (GAIN_PER_STRENGTH * STANDARD_STRENGTH * maxOutput * model.peakTorque) / STANDARD_TORQUE,
+    slewRate: model.directDrive ? DIRECT_DRIVE_SCALER.slewRate : GEAR_SLEW,
+    capped: undefined,
   };
 }
