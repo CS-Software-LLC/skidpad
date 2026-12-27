@@ -1,6 +1,6 @@
 # ADR-0050: Force-feedback strength by wheel and car
 
-- Status: Proposed. Checked headless; not yet driven on a wheel in Skidpad.
+- Status: Accepted (driven on a G PRO, 2026-12-25).
 - Date: 2026-12-25
 - Ported from Contact Patch ADR-0026 and ADR-0032, with changes.
 

@@ -1,7 +1,7 @@
 # ADR-0051: Guided wheel setup, and when a pedal counts
 
-- Status: Proposed. Tested headless with simulated devices; not yet used with
-  a wheel.
+- Status: Accepted (used on a G PRO with an H-shifter, 2026-12-25). Other wheels
+  are untested.
 - Date: 2026-12-25
 - Ported from Contact Patch ADR-0031, with changes for the browser.
 

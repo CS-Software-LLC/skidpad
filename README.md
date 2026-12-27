@@ -406,7 +406,10 @@ keyboard:
   damping** run, sub-frame torque playout, slew and smoothing presets for
   direct-drive and belt wheels, matching the wheel's rotation to the car's
   lock, a live torque graph and a diagnostics log. See the
-  [input and force-feedback guide](apps/docs/guide/force-feedback.md).
+  [input and force-feedback guide](apps/docs/guide/force-feedback.md) and the
+  [list of tested wheels](https://skidpad.dev/docs/guide/wheels). If yours
+  isn't on it,
+  [report your wheel](https://github.com/CS-Software-LLC/skidpad/issues/new?template=wheel_report.yml).
 - **Touch.** The left half of the screen steers, the right half is the
   pedals.
 

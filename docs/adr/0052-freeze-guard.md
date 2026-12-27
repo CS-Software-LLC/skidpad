@@ -1,7 +1,6 @@
 # ADR-0052: A worker zeroes the wheel when the page hangs
 
-- Status: Proposed. Tested headless, and in Chromium with a really hung page
-  and a simulated wheel; not yet on a wheel.
+- Status: Accepted (**Test freeze guard** passed on a G PRO, 2026-12-25).
 - Date: 2026-12-25
 
 ## Context
@@ -51,8 +50,8 @@ The 40 ms, 150 ms and half second are our own choices, not from a source.
 - The worker lives in the page's process. If the whole browser or its tab
   process crashes, it goes too, and what the wheel does then is up to the
   wheel.
-- Needs WebHID in workers (Chromium 131 by its announcement). That two handles
-  to a G PRO work together is not verified on hardware; the check on connect
+- Needs WebHID in workers (Chromium 131 by its announcement). Two handles to a
+  G PRO work together (2026-12-25); on another wheel the check on connect
   finds out.
 - An app must pass `guard` to `LogitechWebHidSink` to get it, because only the
   app's bundler can make the worker.
