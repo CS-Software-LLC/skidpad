@@ -11,6 +11,10 @@ literature.
 > car's grip and balance, and the manoeuvre this project's validation runner
 > runs on every commit (ISO 4138).
 
+**Built with heavy use of AI (Claude), directed and test-driven by Colin.**
+That's why the validation is published, misses included: see
+[What "validated" means here](#what-validated-means-here).
+
 ## Why another vehicle physics package
 
 Existing web options (Rapier's raycast vehicle, cannon-es, Jolt's wheeled
