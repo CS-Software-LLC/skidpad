@@ -454,8 +454,12 @@ change:
 - **Release** maintains a "chore: version packages" pull request from the
   pending changesets. Allow it under Settings → Actions → General → Workflow
   permissions → "Allow GitHub Actions to create and approve pull requests".
-  When that pull request merges, it publishes the new versions to npm with
-  the `NPM_TOKEN` secret (the packages are on npm, currently 0.10.0).
+  When that pull request merges, it publishes the new versions to npm through
+  [trusted publishing](https://docs.npmjs.com/trusted-publishers): on npm, each
+  package names this repository and `release.yml` as its trusted publisher, with
+  direct `npm publish` allowed. A new package has to be published once by hand
+  before it can be linked this way. The `NPM_TOKEN` secret is a fallback until
+  every package is linked, and can then be deleted.
 
 ## Roadmap
 
