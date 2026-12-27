@@ -1,5 +1,12 @@
 # @skidpad/worker
 
+## 0.16.0
+
+### Patch Changes
+
+- Updated dependencies [3e1f456]
+  - @skidpad/core@0.16.0
+
 ## 0.15.1
 
 ### Patch Changes
