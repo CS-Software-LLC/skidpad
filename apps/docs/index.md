@@ -13,8 +13,8 @@ features:
     details: Feel model for tuning by intuition, Magic Formula 5.2 subset with .tir import, combined slip, load sensitivity, relaxation length, aligning torque.
   - title: Deterministic by construction
     details: Rust core compiled to WebAssembly with a vendored software math module. Same inputs, same bits, in Chrome, Firefox, Safari, and Node.
-  - title: Validated, not vibed
-    details: ISO-style manoeuvres run in CI against golden results, and the understeer gradient is checked against linear theory.
+  - title: Vibed, then validated
+    details: Built with heavy use of AI, then checked against linear theory, a research simulator, and instrumented tests of two real cars, with the misses published. Standard manoeuvres run in CI on every commit.
   - title: Observable
     details: Every value that influences the simulation is a telemetry channel, exportable as CSV and JSON with iRacing-style names.
 ---
