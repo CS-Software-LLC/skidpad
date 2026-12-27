@@ -42,6 +42,10 @@ and then the wheel is refused.
 **Damping does not fall with the gain below 0.5.** The gain here is 0.28, and
 damping scaled by it is too weak to settle the wheel.
 
+**A stop ends the effects, and the next force starts them again**, damper
+first. The standard keeps a stopped effect silent whatever its magnitude, so
+a game that stops for a pause would otherwise never get its force back.
+
 **The shared parts moved to `WebHidSink`.** Scaler, playout, watchdog, freeze
 guard, runaway guard and measurements are the ones driven on the G PRO. The
 Logitech sink's reports were compared before and after, over the same drive,

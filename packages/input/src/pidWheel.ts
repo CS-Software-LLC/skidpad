@@ -343,6 +343,8 @@ export class PidWebHidSink extends WebHidSink {
   private layout: PidLayout | undefined;
   private constantBlock = 0;
   private readonly conditionBlocks: Record<ConditionKind, number> = { friction: 0, damper: 0 };
+  /** Whether the effects run; `stop()` ends them and the next force starts them again. */
+  private playing = false;
   /** The `scaler.invert` with which a force to the right was seen to turn the wheel right. */
   private rightInvert: boolean | undefined;
   private refusalReason: string | undefined;
@@ -415,6 +417,7 @@ export class PidWebHidSink extends WebHidSink {
       torqueCap: UNTESTED_TORQUE_CAP,
     };
     this.layout = undefined;
+    this.playing = false;
     this.constantBlock = this.conditionBlocks.friction = this.conditionBlocks.damper = 0;
     this.rightInvert = undefined;
     this.refusalReason = undefined;
@@ -457,6 +460,7 @@ export class PidWebHidSink extends WebHidSink {
     this.constantBlock = block;
     await this.sendForce(0);
     await this.operate(block, OP_START);
+    this.playing = true;
     return undefined;
   }
 
@@ -538,8 +542,22 @@ export class PidWebHidSink extends WebHidSink {
   protected async sendForce(out: number): Promise<boolean> {
     if (!this.layout) return false;
     const { reportId, data } = this.forceReport(out);
-    await this.send(reportId, data);
+    const reports: Promise<void>[] = [];
+    // Handed over together, without waiting in between, so that the reports
+    // of a `stop()` can only come before all of them or after.
+    if (!this.playing && out !== 0) {
+      this.playing = true;
+      reports.push(...this.operateAll(OP_START));
+    }
+    reports.push(this.send(reportId, data));
+    await Promise.all(reports);
     return true;
+  }
+
+  /** Start or stop every effect, the damper and friction first. */
+  private operateAll(operation: number): Promise<void>[] {
+    const { damper, friction } = this.conditionBlocks;
+    return [damper, friction, this.constantBlock].map((block) => this.operate(block, operation));
   }
 
   protected get hasConditions(): boolean {
@@ -573,10 +591,9 @@ export class PidWebHidSink extends WebHidSink {
 
   protected async stopEffects(): Promise<void> {
     if (!this.layout || this.constantBlock === 0) return;
-    await this.sendForce(0);
-    for (const block of [this.constantBlock, ...Object.values(this.conditionBlocks)]) {
-      await this.operate(block, OP_STOP);
-    }
+    this.playing = false;
+    // Together, as in `sendForce`.
+    await Promise.all([this.sendForce(0), ...this.operateAll(OP_STOP)]);
   }
 
   /**

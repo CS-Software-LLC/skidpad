@@ -407,6 +407,33 @@ describe("force feedback by the USB standard", () => {
     }
   });
 
+  it("plays the force and the damper again after a stop", async () => {
+    const { wheel, sink, drive } = await connected();
+    await settle(sink.checkDirection(wheel.read));
+    wheel.held = true;
+    await drive(20, 700, 1);
+    // A pause menu: stop while a report may still be on its way.
+    void sink.update({ torque: 20, damping: 1, friction: 0 }, 0.004);
+    await settle(sink.stop());
+    expect(wheel.motor()).toBe(0);
+    expect([...wheel.effects.values()].some((e) => e.playing)).toBe(false);
+    // Nothing starts again by itself.
+    await vi.advanceTimersByTimeAsync(1000);
+    expect([...wheel.effects.values()].some((e) => e.playing)).toBe(false);
+    await drive(20, 700, 1);
+    expect(wheel.motor()).toBeCloseTo(UNTESTED_TORQUE_CAP, 2);
+    expect(wheel.kind(TYPE.damper)!.playing).toBe(true);
+    // Driving on while the stop's reports go out must not leave it dead either.
+    const stopping = sink.stop();
+    await drive(20, 700, 1);
+    await stopping;
+    expect(wheel.motor()).toBeCloseTo(UNTESTED_TORQUE_CAP, 2);
+    await settle(sink.stop());
+    expect(await settle(sink.checkDirection(() => 0))).toBe("none");
+    expect(wheel.kind(TYPE.constant)!.playing).toBe(true);
+    expect(wheel.motor()).toBe(0);
+  });
+
   it("asks again after a reconnect", async () => {
     const { wheel, sink } = await connected();
     await settle(sink.checkDirection(wheel.read));
