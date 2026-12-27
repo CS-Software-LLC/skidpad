@@ -37,10 +37,6 @@ jobs:
       # npmjs.com names this repository and this file (release.yml), and npm
       # swaps the job's GitHub identity (id-token: write above) for a
       # short-lived credential. Renaming this file breaks that link.
-      #
-      # NPM_TOKEN is only the fallback while the packages are being linked: npm
-      # uses it when the swap is refused. Once a release has gone out without
-      # it, delete the secret and the NPM_TOKEN and NODE_AUTH_TOKEN lines.
       - name: Create release PR or publish
         uses: changesets/action@v1
         with:
@@ -50,9 +46,4 @@ jobs:
           title: "chore: version packages"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-          # setup-node's registry-url points npm at its own .npmrc, which reads
-          # NODE_AUTH_TOKEN (a placeholder unless set), not the ~/.npmrc the
-          # changesets action writes NPM_TOKEN into.
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: "true"

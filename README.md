@@ -458,8 +458,7 @@ change:
   [trusted publishing](https://docs.npmjs.com/trusted-publishers): on npm, each
   package names this repository and `release.yml` as its trusted publisher, with
   direct `npm publish` allowed. A new package has to be published once by hand
-  before it can be linked this way. The `NPM_TOKEN` secret is a fallback until
-  every package is linked, and can then be deleted.
+  before it can be linked this way.
 
 ## Roadmap
 
