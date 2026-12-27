@@ -1,5 +1,18 @@
 # @skidpad/input
 
+## 0.15.0
+
+### Minor Changes
+
+- 5174712: Force feedback for wheels that follow the USB standard (MOZA, Simucube, Asetek, Cammus, VRS, PXN and others): `PidWebHidSink`. It has run only against a simulated wheel, so every wheel is held to 2.5 N·m and gets no force until `checkDirection()` has seen it turn (ADR-0054).
+
+  `WebHidSink` is the part every WebHID wheel shares, split out of `LogitechWebHidSink`. What a Logitech wheel is sent does not change.
+
+### Patch Changes
+
+- b6aefe5: `measureLoop()` no longer takes a resting rim that creeps over a sensor step for the first effect of its push, which could make `firstSeenMs` shorter than the wheel's delay.
+- 5835c09: `PidWebHidSink` plays its force and damper again after `stop()`. Before, a game that stopped the force for a pause got none back until the wheel was reconnected.
+
 ## 0.14.0
 
 ### Minor Changes

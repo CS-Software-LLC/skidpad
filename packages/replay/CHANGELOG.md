@@ -1,5 +1,11 @@
 # @skidpad/replay
 
+## 0.15.0
+
+### Patch Changes
+
+- @skidpad/core@0.15.0
+
 ## 0.14.0
 
 ### Patch Changes
