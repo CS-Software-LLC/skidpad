@@ -224,5 +224,8 @@
       "gain": 1500,
       "understeerGradientDeg": 3.0
     }
+  },
+  "sound": {
+    "firingsPerRev": 2
   }
 }

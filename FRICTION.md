@@ -13,6 +13,14 @@ Thirty problems (F-01 to F-30), one experiment (E-01) and twelve good
 surprises (G-01 to G-12) are logged below. They group into these issues,
 most severe first, each ready to file against the Skidpad repo.
 
+### Status
+
+All sixteen issues are fixed in this repo. Fifteen shipped in 0.8.0; the
+sound metadata and the shift and rev-limiter channels (F-30, the rest of
+issue 15) came later, with the `sound-metadata` changeset. F-23 is
+documented, not lifted. Two suggestions were not taken up: type-checking doc
+examples (F-11), and a worker entry that runs a Rapier scene (F-23).
+
 ### Issues to file
 
 **Blockers**
@@ -244,10 +252,11 @@ still to run (`E2E_ALL_BROWSERS=1 pnpm e2e`).
 - **Category:** feel
 - **What I tried / what happened / what I expected:** AI traffic cruising
   at 12 m/s (throttle about 0.23) in `hatchbackFwd`: on the four-wheel model
-  the automatic picks second at about 3100 rpm; after `setLod(car,
-"singleTrack")` it stays in first at about 5700 rpm. At full throttle both
-  models shift alike (148 km/h, fourth, after 20 s). Harmless for
-  far-away traffic, but audible once engine sound follows the rpm channel.
+  the automatic picks second at about 3100 rpm; after
+  `setLod(car, "singleTrack")` it stays in first at about 5700 rpm. At full
+  throttle both models shift alike (148 km/h, fourth, after 20 s). Harmless
+  for far-away traffic, but audible once engine sound follows the rpm
+  channel.
 - **Workaround:** none.
 - **Suggested fix:** use the four-wheel model's shift logic on the
   single-track model, or document the difference.

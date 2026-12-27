@@ -197,6 +197,8 @@ export const CHANNEL_NAMES = [
   "TirePressure_RL",
   "TirePressure_RR",
   "Diverged",
+  "ShiftTimer",
+  "RevLimiter",
 ] as const;
 
 /** A telemetry channel name; `World.read` checks it at compile time. */

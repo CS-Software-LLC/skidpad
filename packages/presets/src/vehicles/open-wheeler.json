@@ -218,5 +218,8 @@
       "enabled": false,
       "latAccelLimit": 9
     }
+  },
+  "sound": {
+    "firingsPerRev": 2
   }
 }

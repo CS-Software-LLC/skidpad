@@ -281,6 +281,15 @@ channels! {
     // state non-finite or running away and reset it (`World::health`).
     // Zero for a healthy car; a host watches it for a change.
     DIVERGED => ("Diverged", "-"),
+    // Drivetrain events for sound (F-30). The time left in the current
+    // shift: set to `shiftTime + shiftHold` when a gear engages and counting
+    // down to zero, with the torque interrupted while it is above
+    // `shiftHold`; a rise marks a shift, and it lasts long enough to be seen
+    // when reading once per frame. And how far the engine is into its rev
+    // limiter: 0 at or below redline, 1 where the throttle is fully cut, 2 %
+    // above it (always 0 without a combustion engine).
+    SHIFT_TIMER => ("ShiftTimer", "s"),
+    REV_LIMITER => ("RevLimiter", "-"),
 }
 
 /// Number of `SteeringTorqueSlice*` channels.
@@ -346,7 +355,7 @@ mod tests {
         assert_eq!(CHANNELS[WHEEL_LOCKED_R].name, "WheelLocked_R");
         assert_eq!(CHANNELS[SPIN_ANGLE_RR].name, "SpinAngle_RR");
         assert_eq!(CHANNELS[ENGINE_RPM].name, "EngineRpm");
-        assert_eq!(STRIDE, DIVERGED + 1);
+        assert_eq!(STRIDE, REV_LIMITER + 1);
         assert_eq!(
             STEERING_TORQUE_SLICE_7,
             STEERING_TORQUE_SLICE_0 + STEERING_TORQUE_SLICES - 1
