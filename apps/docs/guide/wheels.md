@@ -28,7 +28,8 @@ Safari can read a wheel but can't push it.
 | Logitech G29                                              | `046d:c24f` | Untested            | Untested (3)   |
 | Fanatec, Thrustmaster, MOZA, Simucube, Simagic and others | any         | Untested            | None           |
 
-1. Driven by the project's owner, October to December 2026: steering, pedals,
+1. Driven by the project's owner in Chrome on Windows 11, October to December
+   2026: steering, pedals,
    paddles, force feedback at 60 % strength, the freeze guard, and a Logitech
    G RS H-shifter plugged into the wheel base.
 2. Not recognised by its USB id yet, so **Logitech, protocol from the model**
