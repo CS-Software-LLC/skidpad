@@ -45,4 +45,7 @@ on hardware.
 
 Guide: [input, wheels and force feedback](https://cs-software-llc.github.io/skidpad/docs/guide/force-feedback).
 
+[Tested wheels](https://skidpad.dev/docs/guide/wheels): which wheels have been
+tried, and a form to report yours.
+
 License: MIT OR Apache-2.0.

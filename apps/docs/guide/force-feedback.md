@@ -64,6 +64,9 @@ The rates need the time between reads, so pass the step to `poll(dt)` (or
 
 ## Reading a wheel
 
+[Tested wheels](/guide/wheels) lists which wheels have been tried, and how to
+report yours.
+
 Any wheel the browser exposes as a gamepad works through `WheelInput`. A
 profile binds its axes and buttons: which axis is the steering, which pedal
 is which, where the paddles are, and the wheel's rotation. Three profiles
@@ -305,8 +308,9 @@ device is open.
 **Every protocol constant is marked `[VERIFY]` until it has been tried on
 hardware.** The sink keeps a diagnostics log of every report sent and
 received; if your wheel does nothing or does the wrong thing, copy the log
-from the sandbox panel into an issue with the wheel model and the browser
-version, and try the other protocol and the other update mode (`modify`
+from the sandbox panel into a
+[wheel report](https://github.com/CS-Software-LLC/skidpad/issues/new?template=wheel_report.yml),
+and try the other protocol and the other update mode (`modify`
 re-sends the effect with its slot id, `recreate` destroys and downloads it).
 
 A wheel exposes several HID interfaces (its gamepad and its HID++ channel);
@@ -469,7 +473,7 @@ The panel starts with gain 0.5 and max output 40 %, or on a G PRO 0.75 and
 60 % (**Strength**, remembered in the browser; moving gain, max output or
 slew by hand takes over from it), **Column feel** 2×, **Road detail** 1×,
 the **Direct drive** slew and smoothing, and **Match rotation to car** on.
-**Fast wheel loop** is on as well (not yet driven on a wheel); turning it
+**Fast wheel loop** is on as well; turning it
 off goes back to 60 Hz steps with **Sub-frame playout** at 500 Hz.
 On a belt or gear wheel, press **Gear / belt**.
 

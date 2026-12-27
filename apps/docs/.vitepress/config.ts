@@ -41,6 +41,7 @@ export default defineConfig({
           { text: "Worker mode", link: "/guide/worker" },
           { text: "Determinism contract", link: "/guide/determinism-contract" },
           { text: "Input, wheels and force feedback", link: "/guide/force-feedback" },
+          { text: "Tested wheels", link: "/guide/wheels" },
         ],
       },
       {

@@ -1,7 +1,7 @@
 # ADR-0053: H-shifters
 
-- Status: Proposed. Tested headless and in Chromium with simulated devices;
-  not yet with a shifter.
+- Status: Accepted (driven with a Logitech G RS H-shifter on a G PRO base,
+  2026-12-25).
 - Date: 2026-12-25
 
 ## Context

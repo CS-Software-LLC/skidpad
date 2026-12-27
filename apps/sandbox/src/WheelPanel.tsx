@@ -23,6 +23,7 @@ import {
 import { FfbGraph } from "./FfbGraph.js";
 import { WheelGuide, keepProfile } from "./WheelGuide.js";
 import type { Sim } from "./sim.js";
+import { TESTED_WHEELS_URL, wheelReportUrl } from "./wheelReport.js";
 
 type Control = "steer" | "throttle" | "brake" | "clutch";
 const CONTROLS: Control[] = ["steer", "throttle", "brake", "clutch"];
@@ -463,6 +464,24 @@ export function WheelPanel({
               </>
             )}
           </div>
+          <div className="row small">
+            <a href={TESTED_WHEELS_URL} target="_blank" rel="noreferrer">
+              Tested wheels
+            </a>{" "}
+            ·{" "}
+            <a
+              href={wheelReportUrl(
+                sim.wheel.status.wheel?.id,
+                sim.wheel.status.pedals?.id,
+                navigator.userAgent,
+              )}
+              target="_blank"
+              rel="noreferrer"
+              title="Opens a form on GitHub with your wheel and browser filled in. Nothing is sent until you submit it"
+            >
+              Report this wheel
+            </a>
+          </div>
           {status.shifter && (
             <div className="row">
               <label title="An automatic takes only drive and reverse from the lever. On, a car with more than one gear gets a manual gearbox while the H-shifter is connected. The clutch works itself, so a clutch pedal is optional">
@@ -890,8 +909,8 @@ export function WheelPanel({
           {message && <div className="row message">{message}</div>}
           <div className="row small">
             Protocol constants are reconstructed from open-source drivers and marked [VERIFY] until
-            tried on hardware. If the wheel does nothing, try the other protocol or update mode and
-            copy the log into an issue.
+            tried on hardware. If the wheel does nothing, try the other protocol or update mode,
+            then press Copy log and paste it into a wheel report (the link is under Devices).
           </div>
         </div>
       )}

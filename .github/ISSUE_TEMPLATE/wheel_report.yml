@@ -1,0 +1,67 @@
+name: Wheel report
+description: Tell us how your steering wheel works with Skidpad, good or bad
+title: "Wheel report: "
+labels: ["wheel report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! Your report goes into the [list of tested wheels](https://skidpad.dev/docs/guide/wheels). "It just works" is as useful as a fault.
+
+        **Before you try force feedback:** a force-feedback wheel is a motor and can hurt you. Take your hands off it, press **Test pulse** in the [sandbox](https://skidpad.dev/sandbox/) wheel panel first, and start with low gain and max output.
+  - type: input
+    id: wheel
+    attributes:
+      label: Wheel
+      description: Make and model, and the mode it is in if it has one (PC, PlayStation, Xbox, compatibility). The sandbox's "Report this wheel" link fills in the name and USB id for you.
+      placeholder: "Logitech G29, PS4 mode (Vendor: 046d Product: c24f)"
+    validations:
+      required: true
+  - type: input
+    id: extras
+    attributes:
+      label: Pedals and shifter
+      description: Say if they plug into the wheel or have their own USB lead.
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and operating system
+      placeholder: Chrome 143 on Windows 11
+    validations:
+      required: true
+  - type: dropdown
+    id: controls
+    attributes:
+      label: Steering, pedals and shifting
+      options:
+        - Worked straight away
+        - Worked after the guided setup
+        - Partly worked
+        - Did not work
+        - Did not try
+    validations:
+      required: true
+  - type: dropdown
+    id: force
+    attributes:
+      label: Force feedback
+      description: Needs Chrome, Edge or another Chromium browser on a computer.
+      options:
+        - Works and feels right
+        - Works, but something is off
+        - Connects, but no force
+        - Does not connect
+        - Did not try
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What did you notice?
+      description: Which car you drove, any settings you changed (protocol, update mode, invert, gain, max output), and anything that went wrong.
+  - type: textarea
+    id: log
+    attributes:
+      label: Force-feedback log
+      description: If force feedback did not work, press Copy log in the sandbox wheel panel and paste it here.
+      render: text
