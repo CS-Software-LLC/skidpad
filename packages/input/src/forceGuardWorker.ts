@@ -36,6 +36,7 @@ export function serveForceGuard(
   let sends = 0;
   let sending = false;
   let told = false;
+  let hidden = false;
   let watching: ReturnType<typeof setInterval> | undefined;
 
   const now = (): number => performance.now() / 1000;
@@ -43,7 +44,7 @@ export function serveForceGuard(
 
   const check = (): void => {
     const t = now();
-    if (t - lastBeat <= timeout) {
+    if (hidden || t - lastBeat <= timeout) {
       sends = 0;
       told = false;
       return;
@@ -98,6 +99,9 @@ export function serveForceGuard(
   port.addEventListener("message", (e) => {
     const m = e.data as GuardRequest;
     if (m.type === "beat") {
+      lastBeat = now();
+    } else if (m.type === "hidden") {
+      hidden = m.hidden;
       lastBeat = now();
     } else if (m.type === "zero") {
       zero = m.zero;

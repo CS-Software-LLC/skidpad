@@ -37,7 +37,13 @@ export type GuardRequest =
     }
   /** The report to send from now on (the effect moved to another slot). */
   | { type: "zero"; zero: GuardReport }
-  | { type: "beat" };
+  | { type: "beat" }
+  /**
+   * Whether the page is hidden, and the guard with it off duty: a browser
+   * slows a hidden page's timers to about one a second, and the beat with
+   * them, while the sink has already zeroed the force.
+   */
+  | { type: "hidden"; hidden: boolean };
 
 /** Worker to page. */
 export type GuardReply =
@@ -109,6 +115,9 @@ export class ForceGuard {
       return false;
     }
     this.stateValue = "on";
+    const doc = (globalThis as { document?: EventTarget }).document;
+    doc?.addEventListener("visibilitychange", this.onVisibility);
+    this.onVisibility();
     this.beat = setInterval(() => this.post({ type: "beat" }), BEAT_INTERVAL * 1000);
     this.post({ type: "beat" });
     return true;
@@ -119,10 +128,17 @@ export class ForceGuard {
     this.post({ type: "zero", zero });
   }
 
+  private readonly onVisibility = (): void => {
+    const doc = (globalThis as { document?: { visibilityState?: string } }).document;
+    this.post({ type: "hidden", hidden: doc?.visibilityState === "hidden" });
+  };
+
   /** Stop the worker, which lets go of the wheel. Zero the force first. */
   stop(): void {
     if (this.beat !== undefined) clearInterval(this.beat);
     this.beat = undefined;
+    const doc = (globalThis as { document?: EventTarget }).document;
+    doc?.removeEventListener("visibilitychange", this.onVisibility);
     this.stateValue = "off";
     this.port.terminate?.();
   }

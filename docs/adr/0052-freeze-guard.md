@@ -30,6 +30,11 @@ torque turns the wheel, and checks that the push stopped.
 direct-drive slew alone would return all of it in 20 ms, to hands that have
 got used to a dead wheel.
 
+**The guard is off duty while the page is hidden** (added 2026-12-29). A
+browser slows a hidden page's timers to about one a second, so the beat looked
+like a hang and a background tab cut the force of the tab that was driving,
+over and over. The sink zeroes the force itself when its page is hidden.
+
 **Friction and damping stay on.** They only resist motion.
 
 The 40 ms, 150 ms and half second are our own choices, not from a source.
