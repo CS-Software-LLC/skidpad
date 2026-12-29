@@ -1,18 +1,33 @@
 # Scanned track tools
 
-Build and check the data of Hollowmere Park, the sandbox's scanned track
+Turn a public laser scan of a circuit into a track's data file, and check it.
+`hollowmere.json` describes Hollowmere Park, the sandbox's scanned track
 (ADR-0048): a real circuit measured from the State of Connecticut's 2023
 statewide laser scan (NOAA Digital Coast dataset 10296), under a made-up
-name. Ported from Contact Patch's track tools; only the writer changed,
-from a C++ include to JSON.
+name. Ported from Contact Patch's track tools.
 
 ```sh
 pip install numpy scipy "laspy[lazrs]" pyproj
-./build_track.py CACHE      # about 700 MB of downloads the first time
-./check_surface.py CACHE    # checks 1 to 3 of docs/validation/scanned-track.md
+./build_track.py hollowmere.json CACHE ../../apps/sandbox/src/scanned/track-data.json
+./check_surface.py hollowmere.json CACHE   # checks 1 to 3 of docs/validation/scanned-track.md
 ```
 
-`build_track.py` writes `apps/sandbox/src/scanned/track-data.json`. The
-committed file was converted number for number from Contact Patch's
-generated C++ track data (2026-12-22); the JSON writer has not been run
-against the scan yet.
+The first run downloads about 700 MB into `CACHE`. Rebuilding Hollowmere Park
+gives the committed file byte for byte (checked 2026-12-29).
+
+## Another circuit
+
+Write a track file; `track.py` lists its fields. Pick the scan tiles and a
+rough centreline by eye from a picture of the scan's brightness, build once,
+then add the kerbs, and the stretches where tree shadow passes for asphalt.
+Give each circuit a cache folder of its own.
+
+- `narrowVerge` is for a circuit whose parts run close to each other. The
+  verge then stops half way to the next piece of road, and the data file gets
+  a `vergeReach` table, which `geometry.ts` follows.
+- `roadCutoff` smooths the road more than the usual 12 m. It is for a scan
+  whose noise fails check 3 at 12 m, and `roadStrips` cuts a wide road finer
+  where its mesh fails check 4. The limits of the checks never move.
+
+The coordinates are UTM zone 18N, and the tile paths are in NOAA's bucket, so
+a circuit elsewhere needs changes in `survey.py`.

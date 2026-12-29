@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Turns the 2023 laser scan into the scanned track's data file (Hollowmere Park, a made-up name).
+"""Turns a laser scan into a scanned track's data file.
 
-Usage: build_track.py CACHE_DIR   (about 700 MB of downloads the first time)
-Writes apps/sandbox/src/scanned/track-data.json.
+Usage: build_track.py TRACK.json CACHE_DIR OUT.json   (about 700 MB of downloads the first time)
+TRACK.json says where the track is and what was judged by eye: see track.py.
 See docs/adr/0048-scanned-track.md and docs/validation/scanned-track.md.
 
 What is measured: layout, width, height, camber, crown, verge heights, and the kerbs'
-place, width and height. What is judged by eye: which bright strips are kerbs (KERBS).
+place, width and height. What is judged by eye: which bright strips are kerbs.
 """
 import json
 import os
@@ -14,28 +14,14 @@ import sys
 
 import numpy as np
 from scipy.interpolate import CubicSpline
-from scipy.ndimage import distance_transform_edt, gaussian_filter, gaussian_filter1d, map_coordinates, median_filter, uniform_filter
+from scipy.ndimage import distance_transform_edt, gaussian_filter, gaussian_filter1d, map_coordinates, median_filter, minimum_filter1d, uniform_filter
 from scipy.spatial import cKDTree
 
 import splines
 import survey
+from track import Track
 
-OUT = os.path.join(os.path.dirname(__file__), "../../apps/sandbox/src/scanned/track-data.json")
-
-# Rough centreline, clockwise from the start line, picked by eye on the scan's brightness
-# picture; m from survey.ORIGIN. The classic layout, without the chicanes.
-ROUGH = np.array([
-    (965, 693), (1050, 660), (1130, 627), (1180, 606), (1205, 580), (1215, 540), (1205, 500), (1180, 465), (1145, 451),
-    (1110, 458), (1060, 487), (1020, 510), (990, 518), (960, 510), (935, 490), (923, 460), (924, 420), (924, 385), (905, 350),
-    (870, 325), (820, 308), (770, 305), (700, 310), (650, 312), (600, 306), (550, 302), (500, 302), (475, 314), (452, 345),
-    (438, 373), (424, 401), (409, 430), (392, 460), (374, 490), (340, 560), (335, 600), (338, 640), (360, 680), (400, 715),
-    (430, 745), (480, 800), (520, 832), (560, 848), (600, 845), (650, 825), (700, 802), (780, 770), (860, 737)], float)
-
-ASPHALT_MAX = 33000  # brightness: asphalt reads about 25000, grass 55000, the pale strips 45000
 KNOT = 3.0           # m between spline knots along the lap
-# The two flight passes agree on undulations longer than about 12 m and not on shorter
-# ones, which are under 1 mm RMS: noise, so they are smoothed away.
-ROAD_CUTOFF = 12.0   # m
 VERGE_CUTOFF = 10.0  # m
 START_BEFORE_LINE = 40.0  # m, where the car waits
 CAR_HEIGHT = 0.6     # m, the actor's origin above the road 
@@ -43,21 +29,15 @@ CAR_HEIGHT = 0.6     # m, the actor's origin above the road
 # Verge columns: distance outside the road edge and half-width of the band averaged, m.
 VERGE = [(0.15, 0.12), (0.5, 0.15), (1.0, 0.25), (1.5, 0.25), (2.2, 0.35), (3.5, 0.6), (5.5, 1.0), (8.0, 1.2), (11.0, 1.5), (15.0, 2.0)]
 KERB_COLUMNS = 4  # kerbs cover the first four columns, 1.5 m
-
-# Pale strips with clean ends along the road edge, m from the start line. [ESTIMATE that
-# these are kerbs: the scan shows a strip, not what it is made of.]
-KERBS = {"left": [(322, 376), (448, 528), (656, 702), (802, 840), (1144, 1204), (1622, 1664), (1678, 1735), (1900, 2010)],
-         "right": [(228, 322), (392, 448), (778, 802), (940, 984), (1214, 1326), (1560, 1604), (1622, 1658), (1680, 1750), (1908, 1968)]}
-# Where the verge is dark because of trees, not asphalt.
-SHADE = {"left": [(900, 1240), (1300, 1400), (1740, 1880)], "right": []}
+FIXED = 4         # columns up to this one, 2.2 m, never move; the ones outside it squeeze in where the verge is narrow
 
 GRID = 5.0       # m, surrounding terrain
 MARGIN = 60.0    # m of terrain beyond the track on every side
 
 
-def pictures(points, cell=0.5):
+def pictures(track, points, cell=0.5):
     """Brightness and height grids of the ground, gaps filled from the nearest cell."""
-    shape = (survey.SIZE[::-1] / cell).astype(int) + 1
+    shape = (track.size[::-1] / cell).astype(int) + 1
     k = (points[:, 1] / cell).astype(int) * shape[1] + (points[:, 0] / cell).astype(int)
     count = np.bincount(k, minlength=shape.prod()).reshape(shape).astype(float)
     grids = []
@@ -107,17 +87,17 @@ def bridge(d, sigma):
     return gaussian_filter1d(x, sigma)[n:2 * n]
 
 
-def find_road(bright, cell):
+def find_road(track, bright, cell):
     """Centreline at 1 m steps and the distance to each edge, from where the brightness jumps."""
     soft = gaussian_filter(bright, 0.7)
-    p, length = even(ROUGH)
+    p, length = even(track.line)
     reach = np.arange(0, 16, 0.1)
     for turn in range(10):
         _, left = normals(p)
         edges = []
         for sign in (1, -1):
             q = p[:, None] + sign * left[:, None] * reach[None, :, None]
-            pale = sample(soft, cell, q[..., 0], q[..., 1])[:, 10:] > ASPHALT_MAX
+            pale = sample(soft, cell, q[..., 0], q[..., 1])[:, 10:] > track.asphalt_max
             d = np.where(pale.any(1), reach[pale.argmax(1) + 10], np.nan)
             d[(d < 2.5) | (d > 11)] = np.nan
             # Drop stations where the paving runs on past the road (pit lane, chicanes).
@@ -166,16 +146,16 @@ def road_points(lap, s, n, z, inset=0.25):
     return on[np.abs(r) < 0.12], r[np.abs(r) < 0.12]
 
 
-def fit_road(lap, s, n, z, cutoff=ROAD_CUTOFF):
+def fit_road(lap, s, n, z, cutoff):
     knots = int(round(lap.length / KNOT))
     return splines.fit(s, z, lap.length, knots, cutoff, splines.crown(lap.across(s, n)))
 
 
-def load(cache):
+def load(track, cache):
     """The scan along the lap, passes levelled to each other: everything the fits need."""
-    points = survey.ground_2023(cache)
-    (bright, height), cell = pictures(points)
-    lap = Lap(*find_road(bright, cell))
+    points = survey.ground(track, cache)
+    (bright, height), cell = pictures(track, points)
+    lap = Lap(*find_road(track, bright, cell))
     near = cKDTree(lap.p[::4]).query(points[:, :2], distance_upper_bound=22, workers=-1)[0] < 22
     points = points[near]
     s, n = lap.locate(points[:, :2])
@@ -183,19 +163,61 @@ def load(cache):
     on, r = road_points(lap, s, n, z)
     for flight in np.unique(points[on, 5]):
         z[points[:, 5] == flight] -= r[points[on, 5] == flight].mean()
-    return dict(lap=lap, s=s, n=n, z=z, light=points[:, 3], flight=points[:, 5], on=on, bright=bright, height=height, cell=cell)
+    return dict(track=track, reach=verge_reach(track, lap), lap=lap, s=s, n=n, z=z, light=points[:, 3], flight=points[:, 5], on=on, bright=bright, height=height, cell=cell)
 
 
 def inside(s, ranges):
     return np.any([(s >= a) & (s < b) for a, b in ranges], axis=0) if ranges else np.zeros(len(s), bool)
 
 
+def verge_reach(track, lap):
+    """How far past each road edge the verge may go, m, per knot: left, right.
+
+    All the way, unless the track file has `narrowVerge`: then it stops half way to another part of
+    the lap, and before it folds over itself inside a tight bend."""
+    knots, full = int(round(lap.length / KNOT)), VERGE[-1][0]
+    if not track.narrow_verge:
+        return np.full((knots, 2), full)
+    count, spacing = len(lap.p), lap.length / len(lap.p)
+    index = np.arange(count)
+    tries = np.arange(0, full + 0.5, 0.25)
+    reach = np.empty((count, 2))
+    for side, sign in enumerate((1, -1)):
+        edge = lap.edges[:, side]
+        reach[:, side] = np.minimum(full, 0.65 / np.clip(sign * lap.bend, 1e-9, None) - edge)
+        for i in index:
+            # Distance past the edges of the parts of the lap more than 40 m from here.
+            other = np.abs((index - i + count / 2) % count - count / 2) * spacing > 40
+            v = (lap.p[i] + sign * lap.left[i] * (edge[i] + tries)[:, None])[:, None] - lap.p[other]
+            on_left = (v * lap.left[other]).sum(2) > 0
+            out = np.hypot(v[..., 0], v[..., 1]) - np.where(on_left, lap.edges[other, 0], lap.edges[other, 1])
+            shared = np.where(out.min(1) < tries + 0.25)[0]
+            if len(shared):
+                reach[i, side] = min(reach[i, side], tries[shared[0]] - 0.25)
+    # The smooth curve through the knots stays under the limit: it only sees minima from nearby.
+    low = minimum_filter1d(reach, 2 * int(21 / spacing) + 1, axis=0, mode="wrap")
+    soft = gaussian_filter1d(low, 5 / spacing, axis=0, mode="wrap", truncate=3)
+    if soft.min() < VERGE[FIXED][0] + 1:
+        raise SystemExit(f"two parts of the lap are too close for a verge: {soft.min():.1f} m")
+    return soft[(np.arange(knots) * count / knots).round().astype(int) % count]
+
+
+def squeeze(where, reach):
+    """Where a verge column is when the verge reaches only so far."""
+    fixed, full = VERGE[FIXED][0], VERGE[-1][0]
+    return where if where <= fixed else fixed + (where - fixed) * (reach - fixed) / (full - fixed)
+
+
 def fit_verge(d, road, side):
     """Heights above the road edge and ground kind, one column per VERGE entry."""
-    lap, knots = d["lap"], len(road)
+    lap, knots, track = d["lap"], len(road), d["track"]
     a, b = lap.edge(d["s"])
     sign, edge = (1, a) if side == "left" else (-1, b)
     out = sign * d["n"] - edge
+    # Beyond the fixed columns, distances as they would be on a verge that is not squeezed.
+    fixed, full = VERGE[FIXED][0], VERGE[-1][0]
+    reach = splines.evaluate(d["reach"][:, 0 if side == "left" else 1], d["s"], lap.length)
+    out = np.where(out <= fixed, out, fixed + (out - fixed) * (full - fixed) / (reach - fixed))
     z = d["z"] - splines.evaluate(road, d["s"], lap.length, splines.crown(np.full(len(out), float(sign))))
     heights, kinds = [], []
     cells = (np.arange(knots) + 0.5) * lap.length / knots
@@ -212,8 +234,8 @@ def fit_verge(d, road, side):
         order = np.argsort(at)
         groups = np.split(d["light"][m][order], np.searchsorted(at[order], np.arange(1, knots)))
         light = np.array([np.median(g) if len(g) > 3 else 60000 for g in groups])
-        paved = median_filter(((light < ASPHALT_MAX) & ~inside(cells, SHADE[side])).astype(int), 3, mode="wrap")
-        kerb = inside(cells, KERBS[side]) & (k < KERB_COLUMNS)
+        paved = median_filter(((light < track.asphalt_max) & ~inside(cells, track.shade[side])).astype(int), 3, mode="wrap")
+        kerb = inside(cells, track.kerbs[side]) & (k < KERB_COLUMNS)
         kinds.append(np.where(kerb, 2, np.where(paved, 1, 0)))
         inner = where
     kinds = np.array(kinds).T
@@ -226,7 +248,7 @@ def fit_verge(d, road, side):
     at = 0.0
     for k, (where, _) in enumerate(VERGE):
         before = heights[:, k - 1] if k else np.zeros(knots)
-        rise = where - at
+        rise = squeeze(where, d["reach"][:, 0 if side == "left" else 1]) - squeeze(at, d["reach"][:, 0 if side == "left" else 1])
         heights[:, k] = np.clip(heights[:, k], before - rise, before + rise)
         at = where
     return heights, kinds
@@ -241,14 +263,16 @@ def terrain(d, to_local, from_local, zero):
     gx, gy = np.meshgrid(low[0] + np.arange(nx) * GRID, low[1] + np.arange(ny) * GRID)
     xy = from_local(np.c_[gx.ravel(), gy.ravel()])
     z = sample(gaussian_filter(d["height"], 3), d["cell"], *xy.T) - zero
-    # Duck under the finer strip along the road, which reaches VERGE[-1] past each edge.
+    # Duck under the finer strip along the road, which goes on past each edge.
     s, n = lap.locate(xy)
     a, b = lap.edge(s)
     out = np.maximum(n - a, -n - b)
-    z -= np.where(out < 11.0, 2.5, np.where(out < VERGE[-1][0], 0.4, 0.0))
+    side = np.where(n - a > -n - b, 0, 1)
+    reach = splines.evaluate(d["reach"], s, lap.length)[np.arange(len(s)), side]
+    z -= np.where(out < reach - 4, 2.5, np.where(out < reach, 0.4, 0.0))
     soft = uniform_filter(d["bright"], 9)
     rough = np.sqrt(np.maximum(uniform_filter(d["bright"] ** 2, 9) - soft**2, 0))
-    paved = (sample(soft, d["cell"], *xy.T) < ASPHALT_MAX) & (sample(rough, d["cell"], *xy.T) < 5000)
+    paved = (sample(soft, d["cell"], *xy.T) < d["track"].asphalt_max) & (sample(rough, d["cell"], *xy.T) < 5000)
     return low, nx, ny, z.reshape(ny, nx), paved.reshape(ny, nx)
 
 
@@ -278,8 +302,7 @@ def write(path, d, road, verge):
     # Same numbers and scaling as Contact Patch's generated C++ track data, as JSON. Lengths in m;
     # splines have `knots` periodic knots along the lap.
     out = {
-        "source": "State of Connecticut 2023 statewide lidar survey, distributed by NOAA Digital Coast "
-                  "(dataset 10296), smoothed and resampled for this project. Not endorsed by the State or by NOAA.",
+        "source": d["track"].source,
         "length": round(float(lap.length), 4),
         "knots": int(knots),
         "start": round(float(start[0]), 4),  # where the car waits, along the lap
@@ -292,16 +315,21 @@ def write(path, d, road, verge):
         "terrain": ints(z, 100),  # surrounding terrain height, cm, rows along x
         "terrainPaved": ints(paved, 1),  # 1 where the terrain is asphalt
     }
+    if d["track"].narrow_verge:
+        out["vergeReach"] = ints(d["reach"], 1000)  # how far the verge goes past the left and right edge; mm
+    if d["track"].road_strips:
+        out["roadStrips"] = d["track"].road_strips
     with open(path, "w", newline="\n") as f:
         json.dump(out, f, separators=(",", ":"))
         f.write("\n")
 
 
 def main():
-    d = load(sys.argv[1])
+    track, out = Track(sys.argv[1]), sys.argv[3]
+    d = load(track, sys.argv[2])
     lap = d["lap"]
     on = d["on"]
-    road, r, _ = fit_road(lap, d["s"][on], d["n"][on], d["z"][on])
+    road, r, _ = fit_road(lap, d["s"][on], d["n"][on], d["z"][on], track.road_cutoff)
     print(f"lap {lap.length:.1f} m, width {np.percentile(lap.edges.sum(1), [0, 50, 100]).round(1)} m, "
           f"{len(on)} road points, scatter {100 * np.median(np.abs(r)) * 1.48:.1f} cm")
     s = np.arange(0, lap.length)
@@ -309,9 +337,8 @@ def main():
     camber = splines.evaluate(road, s, lap.length, splines.crown(np.ones(len(s))) - splines.crown(-np.ones(len(s)))) / lap.edge(s).sum(0)
     print(f"height range {np.ptp(mid):.1f} m, grade {100 * np.gradient(mid).min():.1f} to {100 * np.gradient(mid).max():.1f} %, "
           f"camber {100 * camber.min():.1f} to {100 * camber.max():.1f} %")
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    write(OUT, d, road, {side: fit_verge(d, road, side) for side in ("left", "right")})
-    print("wrote", os.path.normpath(OUT), os.path.getsize(OUT) // 1024, "KB")
+    write(out, d, road, {side: fit_verge(d, road, side) for side in ("left", "right")})
+    print("wrote", out, os.path.getsize(out) // 1024, "KB")
 
 
 if __name__ == "__main__":
