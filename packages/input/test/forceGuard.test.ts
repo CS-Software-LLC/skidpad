@@ -145,6 +145,42 @@ describe("freeze guard", () => {
     }
   });
 
+  it("leaves the wheel to other tabs while its own page is hidden", async () => {
+    const doc = Object.assign(new EventTarget(), { visibilityState: "visible" });
+    const show = (state: string) => {
+      doc.visibilityState = state;
+      doc.dispatchEvent(new Event("visibilitychange"));
+    };
+    vi.stubGlobal("document", doc);
+    try {
+      const { wheel, link, sink, last, drive } = await connected();
+      const zeros = () => wheel.sent.filter((s) => s.from === "guard").length - 1;
+      await drive(400);
+      show("hidden");
+      await vi.advanceTimersByTimeAsync(5);
+      // The sink itself let go.
+      expect(level(last().data)).toBeCloseTo(0, 6);
+      // A browser lets a hidden page's timers run about once a second.
+      for (let s = 0; s < 5; s++) {
+        link.hung = true;
+        await vi.advanceTimersByTimeAsync(960);
+        link.hung = false;
+        await vi.advanceTimersByTimeAsync(40);
+      }
+      expect(zeros()).toBe(0);
+      show("visible");
+      await drive(1000);
+      expect(zeros()).toBe(0);
+      expect(Math.abs(level(last().data))).toBeGreaterThan(0.3);
+      link.hung = true;
+      await vi.advanceTimersByTimeAsync(200);
+      expect(last().from).toBe("guard");
+      await sink.disconnect();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("brings the force back over half a second once the page runs again", async () => {
     const { link, sink, last, drive } = await connected();
     await drive(400);
