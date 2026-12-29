@@ -1045,6 +1045,49 @@ describe("force feedback", () => {
     await sink.disconnect();
   });
 
+  it("plays the force, the damper and the friction again after a stop", async () => {
+    const { LogitechWebHidSink } = await import("../src/index.js");
+    const { device, sent } = fakeWheel(0xc272);
+    const sink = new LogitechWebHidSink({ minInterval: 0, gain: 1, maxOutput: 1 });
+    await sink.attach(device);
+    // What the wheel runs, by slot: the last state each effect was set to.
+    const running = () => {
+      const state = new Map<number, boolean>();
+      for (const { data: d } of sent)
+        if (d[1] === 3 && d[2]! >> 4 === 3) state.set(d[3]!, d[4] === 2);
+      return [2, 3, 4].map((slot) => state.get(slot));
+    };
+    const frame = { torque: 5.5, damping: 0.05, friction: 0.3 };
+    await sink.update(frame, 1);
+    expect(running()).toEqual([true, true, true]);
+    // A pause menu: stop while a report is still on its way.
+    const last = sink.update(frame, 1);
+    await sink.stop();
+    await last;
+    expect(running()).toEqual([false, false, false]);
+    // No force asked for, nothing to start.
+    sink.scaler.output = 0;
+    await sink.update({ torque: 0, damping: 0.05, friction: 0.3 }, 1);
+    expect(running()).toEqual([false, false, false]);
+    // The new level is written before the effect plays.
+    const before = sent.length;
+    await sink.update(frame, 1);
+    expect(running()).toEqual([true, true, true]);
+    expect(sent[before]!.data[2]! >> 4).toBe(2);
+    expect(constantLevel(sent[before]!.data)).toBeGreaterThan(0.1);
+    // Once is enough.
+    const after = sent.length;
+    await sink.update(frame, 1);
+    expect(sent.slice(after).some((s) => s.data[2]! >> 4 === 3)).toBe(false);
+    // Driving on while the stop's reports go out must not leave it dead.
+    const stopping = sink.stop();
+    await sink.update(frame, 1);
+    await stopping;
+    expect(running()).toEqual([true, true, true]);
+    await sink.disconnect();
+    expect(running()).toEqual([false, false, false]);
+  });
+
   it("plays the torque slices out on its own timer and matches the rotation", async () => {
     const { LogitechWebHidSink } = await import("../src/index.js");
     const { device, sent } = fakeWheel(0xc272);
