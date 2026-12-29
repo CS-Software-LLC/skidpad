@@ -1,5 +1,12 @@
 # @skidpad/input
 
+## 0.17.0
+
+### Patch Changes
+
+- e0a9b88: The freeze guard stands down while its page is hidden. Before, a second tab with the wheel connected cut the force of the tab that was driving about once a second, because browsers slow a hidden page's timers and its guard took the page for hung.
+- a9bc1bc: `LogitechWebHidSink` plays its force, damper and friction again after `stop()` on a HID++ wheel (G PRO, G923, G920). Before, a game that stopped the force for a pause got none back until the wheel was reconnected.
+
 ## 0.16.0
 
 ## 0.15.1
