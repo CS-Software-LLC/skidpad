@@ -21,7 +21,8 @@ before the surface or its mesh existed. They do not move to make a run pass.
 Checks 1 to 3 are on the scan, run in Contact Patch on 2026-12-22 with the
 same tools (`tools/scanned-track`): offset 3.7 cm, RMS 1.6 cm, 99 % within
 4.8 cm; 7.1 mm between passes; fake bumps 0.84 and 0.72 mm RMS, 2.7 and
-2.3 mm peak. All pass. The data has not changed since.
+2.3 mm peak. All pass. The data has not changed since: on 2026-12-29 the
+tools here rebuilt it from the scan byte for byte.
 
 Checks 4 to 6, here, 2026-12-25 (headless, `apps/sandbox/src/scanned/geometry.test.ts`):
 

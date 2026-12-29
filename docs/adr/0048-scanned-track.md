@@ -35,7 +35,10 @@ The circuit's name is a trademark.
   unchanged. Paint is drawn, not collided with. No barriers, as in Contact
   Patch: a car that leaves keeps going.
 - **The tools come too.** `tools/scanned-track` is Contact Patch's Python,
-  writing JSON instead of C++.
+  writing JSON instead of C++. Since 2026-12-29 a small file per circuit
+  says where it is and what was judged by eye, so they build other circuits
+  too. Parts of a circuit that run close to each other squeeze the outer
+  verge between them (`vergeReach`); Hollowmere Park has none.
 
 ## Consequences
 

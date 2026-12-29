@@ -51,6 +51,12 @@ export interface TrackData {
   verge: number[];
   /** Per knot and verge column: 0 grass, 1 asphalt, 2 kerb. */
   vergeKind: number[];
+  /**
+   * Per knot: how far the left and right verge go beyond the road edge, mm, on a track whose parts
+   * run close to each other. The columns past {@link FIXED_COLUMN} are squeezed to fit. Without it
+   * every verge is as wide as `vergeOut` says.
+   */
+  vergeReach?: number[];
   /** Terrain height per grid node, cm, rows along x. */
   terrain: number[];
   /** 1 where the terrain node is paved. */
@@ -74,6 +80,8 @@ const START_BAND = 3.0;
 /** Where the car's origin sits above the road at the start, m. */
 export const START_HEIGHT = 0.6;
 
+/** Verge columns up to this one never move: kerbs and the first metres beside the road. */
+const FIXED_COLUMN = 4;
 type V3 = [number, number, number];
 
 /** The four periodic cubic B-spline knots over a place, with weights for the value and the slope per metre. */
@@ -163,13 +171,23 @@ export class Section {
     );
   }
 
+  /** How far beyond the road's edge a verge column ends, m: hand 0 left, 1 right. */
+  vergeOut(hand: 0 | 1, column: number): number {
+    const { vergeOut, vergeReach } = this.d;
+    const out = vergeOut[column]!;
+    if (!vergeReach || column <= FIXED_COLUMN) return out;
+    const fixed = vergeOut[FIXED_COLUMN]!;
+    const reach = 0.001 * this.b.sum(this.b.value, vergeReach, 2, hand);
+    return fixed + ((out - fixed) * (reach - fixed)) / (vergeOut[vergeOut.length - 1]! - fixed);
+  }
+
   /** The outer edge of a verge column: hand 0 left, 1 right. */
   verge(hand: 0 | 1, column: number): V3 {
     const cols = this.d.vergeOut.length;
     const edge = hand === 0 ? this.leftEdge : -this.rightEdge;
     const sign = hand === 0 ? 1 : -1;
     const rise = 0.001 * this.b.sum(this.b.value, this.d.verge, 2 * cols, hand * cols + column);
-    return this.at(edge + sign * this.d.vergeOut[column]!, this.roadHeight(edge) + rise);
+    return this.at(edge + sign * this.vergeOut(hand, column), this.roadHeight(edge) + rise);
   }
 
   rimFoot(hand: 0 | 1): V3 {

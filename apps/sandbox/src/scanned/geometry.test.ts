@@ -204,6 +204,22 @@ describe("the scanned track", () => {
     expect(least).toBeGreaterThan(0);
   });
 
+  // For tracks whose parts run close to each other; this one has the room.
+  it("squeezes a verge that may not go so far, and only its outer part", () => {
+    const wide = new Section(D, 900);
+    const reach = Array.from({ length: D.knots * 2 }, (_, i) => (i % 2 ? 15000 : 8000));
+    const tight = new Section({ ...D, vergeReach: reach }, 900);
+    const last = D.vergeOut.length - 1;
+    D.vergeOut.forEach((out, c) => {
+      expect(wide.vergeOut(0, c)).toBe(out);
+      expect(tight.vergeOut(1, c)).toBeCloseTo(out, 9);
+      if (c <= 4) expect(tight.vergeOut(0, c)).toBe(out);
+      else expect(tight.vergeOut(0, c)).toBeGreaterThan(tight.vergeOut(0, c - 1));
+    });
+    expect(tight.vergeOut(0, last)).toBeCloseTo(8, 9);
+    expect(tight.verge(0, last)[2]).toBe(wide.verge(0, last)[2]);
+  });
+
   it("has meshes that are manifold and face up", () => {
     for (const m of [meshes.asphalt, meshes.kerb, meshes.grass, meshes.paint]) {
       const edges = new Map<number, number>();
