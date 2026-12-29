@@ -334,6 +334,16 @@ helps. Parameters are per tire unless noted.
 - `lowSpeedFloor` only shapes the slip channels in telemetry near standstill
   and the point at which a pushed car goes from stiction to sliding.
 
+## Tires last too long, or not long enough
+
+- Tires stay new unless `tireWear.enabled` is on ([tire wear](/concepts/tire-wear)).
+  Lower `axles[].wear.abradability` to make a set last longer, in proportion;
+  `wornGripLoss` sets how much slower the car is by the end of it.
+- One axle worn out well before the other is the car's balance: the end that
+  slides more wears more.
+- If pushing hard costs too little, check that `tireHeat` is on as well, and
+  lower `hotWearWidth`.
+
 ## Tuning editor
 
 The sandbox has a Tuning panel that lists every parameter of the current

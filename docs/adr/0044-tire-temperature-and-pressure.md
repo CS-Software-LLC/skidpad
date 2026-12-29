@@ -75,7 +75,8 @@ recorded as a miss, and the test fails if it changes.
 - Twelve new telemetry channels: tread and carcass temperature and pressure
   per wheel. They read 0 while the feature is off.
 - Not modelled: rolling resistance changing with temperature or pressure,
-  longitudinal slip stiffness changing with temperature, wear, brake heat,
+  longitudinal slip stiffness changing with temperature, wear (now
+  ADR-0055), brake heat,
   the tread's own temperature spread, melting. In a very long burnout the
   tread gets hotter than a real one would; the grip loss stops at 70 %.
 - What would change this: a tire measured at several temperatures, speeds

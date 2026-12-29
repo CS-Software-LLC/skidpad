@@ -10,6 +10,7 @@ pub mod feel;
 pub mod magic_formula;
 pub mod thermal;
 pub mod tir;
+pub mod wear;
 
 use skidpad_math as m;
 

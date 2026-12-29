@@ -293,6 +293,12 @@ export interface AxleDefinition {
    * defaults, which suit a passenger-car tire of any size.
    */
   thermal?: Partial<TireThermalDefinition>;
+  /**
+   * How this axle's tires wear (ADR-0055). Used only when
+   * `tireWear.enabled`; four-wheel model only. Missing fields take the
+   * defaults, which suit a passenger-car tire of any size.
+   */
+  wear?: Partial<TireWearRates>;
 }
 
 /** How each tire finds the road (ADR-0045). */
@@ -365,6 +371,31 @@ export interface TireThermalDefinition {
   pressureGrip: number;
   /** Cornering stiffness change per pressure change, −2 to 2. Default 0. */
   pressureCorneringStiffness: number;
+}
+
+/** Tire wear for the whole car (ADR-0055). Four-wheel model only. */
+export interface TireWearDefinition {
+  /** Whether the tires wear. Default false: they stay new. */
+  enabled: boolean;
+  /**
+   * Share of each tire's tread already gone at the start and after a reset,
+   * 0 (new) to 1 (worn out): front left, front right, rear left, rear right.
+   * Default all 0. To put a car back with the tires it has, set this from
+   * its `TireWear_*` channels first.
+   */
+  startWorn?: [number, number, number, number];
+}
+
+/** How one axle's tires wear (ADR-0055). */
+export interface TireWearRates {
+  /** Rubber that can wear away, m, 0.0005 to 0.05. Default 0.0064. Higher: lasts longer. */
+  treadDepth: number;
+  /** Rubber lost per joule of sliding, mm³/J, 0 to 10. Default 0.02. Higher: wears faster. */
+  abradability: number;
+  /** Tread temperature above `thermal.warmTreadC` that doubles the wear, K, 5 to 500. Default 60. Only with `tireHeat` on. */
+  hotWearWidth: number;
+  /** Share of the grip gone when the tread is, 0 to 0.9, in proportion on the way. Default 0.1. */
+  wornGripLoss: number;
 }
 
 export interface SteeringDefinition {
@@ -730,6 +761,8 @@ export interface VehicleDefinition {
   assists: AssistsDefinition;
   /** Tire temperature and pressure (ADR-0044), off when missing. */
   tireHeat?: TireHeatDefinition;
+  /** Tire wear (ADR-0055), off when missing. */
+  tireWear?: TireWearDefinition;
   /** Road checks per tire (ADR-0045), one when missing. */
   tireContact?: TireContactDefinition;
   aero: AeroDefinition;
@@ -759,6 +792,7 @@ export type PartialVehicleDefinition = {
   drivetrain?: PartialDrivetrainDefinition;
   assists?: PartialAssistsDefinition;
   tireHeat?: Partial<TireHeatDefinition>;
+  tireWear?: Partial<TireWearDefinition>;
   tireContact?: Partial<TireContactDefinition>;
   aero?: Partial<AeroDefinition>;
   simulation?: Partial<SimulationDefinition>;

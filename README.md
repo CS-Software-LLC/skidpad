@@ -496,7 +496,7 @@ means an API freeze and format version 1. The bar:
 
 Until then the packages stay 0.x and breaking changes go in changesets.
 
-Not before 1.0: multibody suspension, tire thermals and wear, damage,
+Not before 1.0: multibody suspension, damage,
 motorcycles and trailers, netcode, a full racing AI, native bindings.
 Geometry that changes with travel does not wait for multibody suspension:
 toe, camber, roll-centre and anti-pitch curves against wheel travel are in

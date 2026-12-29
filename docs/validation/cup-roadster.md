@@ -74,6 +74,8 @@ trustworthy part of the car.
 | Toe per wheel                            | 1.5 mm out, 1 mm in                   | builder's starting set-up [G]                                           |
 | Tire size, vertical stiffness            | 610 mm, 31.6 kgf/mm                   | [B]                                                                     |
 | Tire pressure, best temperature          | 26 psi cold, 170 to 210 °F            | [B]                                                                     |
+| Tire heat (off by default)               | see `cup-roadster.json`               | estimates, see below                                                    |
+| Tire wear (off by default)               | see `cup-roadster.json`               | estimates, see below                                                    |
 | Tread width                              | 190 mm                                | the similar Michelin 20/61-17 [K]                                       |
 | Power, torque                            | 181 hp at 7000 rpm, 151 lb ft at 4000 | [R], [M]                                                                |
 | Rev limit                                | 7500 rpm                              | [C]                                                                     |
@@ -87,6 +89,28 @@ trustworthy part of the car.
 
 The engine figures are at the crank and the model has no gearbox or axle
 loss, so the car has a few per cent more at the wheels than it should.
+
+## Tire heat and wear
+
+Both are off, so nothing above depends on them. The values are for a game
+that turns them on. The maker's guide [B] gives only the best temperature
+range; no published stint with temperatures, wear or lap times was found for
+this slick, so all of these are estimates:
+
+- **Heat capacities.** Half the default's for the tread, which is about 5 mm
+  thick instead of 10, and 14 000 J/K for the carcass, a light tire without
+  the wheel.
+- **Conductances.** Tread to carcass 100 W/K, about double, because the
+  tread is thinner. Tread to road 30 W/K, chosen so that the car, driven hard
+  on a 25 °C day with a 35 °C road, settles with its tires between 84 and
+  113 °C, in and just over the best range, about five laps from cold.
+- **Wear.** 4 mm of rubber, and an abradability of 0.07 mm³/J and a grip loss
+  of 12 %, chosen so that a set lasts a 20-lap race at the scanned track
+  driven hard, with about 70 % of the most used tire gone after 18 laps. Lap
+  times then rise by 0.03 s a lap at a moderate pace and 0.12 s driven
+  hard, when the tires overheat. For comparison, a fit to Formula One laps with the fuel's
+  effect taken out gives 0.054 to 0.060 s a lap
+  ([arXiv 2512.00640](https://arxiv.org/pdf/2512.00640), Table 3).
 
 ## Sources
 

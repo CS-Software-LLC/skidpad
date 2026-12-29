@@ -58,7 +58,17 @@
         "coldPressure": 179000,
         "nominalColdPressure": 179000,
         "warmTreadC": 88,
-        "warmCarcassC": 88
+        "warmCarcassC": 88,
+        "treadHeatCapacity": 2800,
+        "carcassHeatCapacity": 14000,
+        "treadCarcassConductance": 100,
+        "treadRoadConductance": 30
+      },
+      "wear": {
+        "treadDepth": 0.004,
+        "abradability": 0.07,
+        "hotWearWidth": 60,
+        "wornGripLoss": 0.12
       },
       "driven": false,
       "steered": true,
@@ -122,7 +132,17 @@
         "coldPressure": 179000,
         "nominalColdPressure": 179000,
         "warmTreadC": 88,
-        "warmCarcassC": 88
+        "warmCarcassC": 88,
+        "treadHeatCapacity": 2800,
+        "carcassHeatCapacity": 14000,
+        "treadCarcassConductance": 100,
+        "treadRoadConductance": 30
+      },
+      "wear": {
+        "treadDepth": 0.004,
+        "abradability": 0.07,
+        "hotWearWidth": 60,
+        "wornGripLoss": 0.12
       },
       "driven": true,
       "steered": false,
