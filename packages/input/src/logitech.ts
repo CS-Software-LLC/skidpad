@@ -327,6 +327,8 @@ export class LogitechWebHidSink extends WebHidSink {
   private slot: number | undefined;
   private damperSlot: number | undefined;
   private frictionSlot: number | undefined;
+  /** Whether the HID++ effects run; `stop()` ends them and the next force starts them again. */
+  private playing = false;
   private pending: HidppWaiter[] = [];
   private readonly updateMode: "modify" | "recreate";
 
@@ -439,6 +441,7 @@ export class LogitechWebHidSink extends WebHidSink {
     this.resolveFor(device.productId);
     this.featureIndex = 0;
     this.slot = this.damperSlot = this.frictionSlot = undefined;
+    this.playing = false;
   }
 
   protected describe(): string {
@@ -538,6 +541,7 @@ export class LogitechWebHidSink extends WebHidSink {
     this.damperSlot = await this.download(conditionParams(0, FF_EFFECT_DAMPER, 0));
     this.frictionSlot = await this.download(conditionParams(0, FF_EFFECT_FRICTION, 0));
     this.lastColumn = COLUMN_OFF;
+    this.playing = true;
     return this.slot === undefined ? "the wheel did not accept a constant-force effect" : undefined;
   }
 
@@ -652,14 +656,21 @@ export class LogitechWebHidSink extends WebHidSink {
     // A positive HID++ constant force turns a G PRO left, so the sign is
     // flipped here (found on hardware; the G923 and G920 are [VERIFY]).
     const device = -out;
+    const restart = !this.playing && out !== 0;
+    if (restart) this.playing = true;
     if (this.updateMode === "modify" && this.slot !== undefined) {
-      // Re-downloading into the effect's own slot changes it in place.
-      await this.hidpp(
-        this.featureIndex,
-        FF_DOWNLOAD_EFFECT,
-        constantParams(this.slot, device, lifetimeMs),
-      );
+      // Re-downloading into the effect's own slot changes it in place, but
+      // does not start one that was stopped. The reports are handed over
+      // together, without waiting in between, so that those of a `stop()`
+      // can only come before all of them or after; the level goes first, so
+      // that the effect never starts on an old one.
+      const params = constantParams(this.slot, device, lifetimeMs);
+      await Promise.all([
+        this.hidpp(this.featureIndex, FF_DOWNLOAD_EFFECT, params),
+        ...(restart ? this.setStates(FF_STATE_PLAY) : []),
+      ]);
     } else {
+      if (restart) await Promise.all(this.setStates(FF_STATE_PLAY, false));
       if (this.slot !== undefined) {
         await this.hidpp(this.featureIndex, FF_DESTROY_EFFECT, [this.slot]);
       }
@@ -672,11 +683,16 @@ export class LogitechWebHidSink extends WebHidSink {
     if (this.protocol === "classic") {
       await this.send(CLASSIC_REPORT_ID, new Uint8Array([CLASSIC_SLOT1_STOP, 0, 0, 0, 0, 0, 0]));
     } else if (this.featureIndex !== 0) {
-      for (const slot of [this.slot, this.damperSlot, this.frictionSlot]) {
-        if (slot !== undefined) {
-          await this.hidpp(this.featureIndex, FF_SET_EFFECT_STATE, [slot, FF_STATE_STOP]);
-        }
-      }
+      this.playing = false;
+      // Together, as in `sendForce`.
+      await Promise.all(this.setStates(FF_STATE_STOP));
     }
+  }
+
+  /** Start or stop every effect that has a slot, or only the damper and friction. */
+  private setStates(state: number, constant = true): Promise<HidppReply>[] {
+    return [constant ? this.slot : undefined, this.damperSlot, this.frictionSlot]
+      .filter((slot) => slot !== undefined)
+      .map((slot) => this.hidpp(this.featureIndex, FF_SET_EFFECT_STATE, [slot, state]));
   }
 }
