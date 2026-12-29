@@ -317,6 +317,8 @@ def write(path, d, road, verge):
     }
     if d["track"].narrow_verge:
         out["vergeReach"] = ints(d["reach"], 1000)  # how far the verge goes past the left and right edge; mm
+    if d["track"].road_strips:
+        out["roadStrips"] = d["track"].road_strips
     with open(path, "w", newline="\n") as f:
         json.dump(out, f, separators=(",", ":"))
         f.write("\n")

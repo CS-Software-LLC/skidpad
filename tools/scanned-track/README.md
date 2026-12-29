@@ -26,7 +26,8 @@ Give each circuit a cache folder of its own.
   verge then stops half way to the next piece of road, and the data file gets
   a `vergeReach` table, which `geometry.ts` follows.
 - `roadCutoff` smooths the road more than the usual 12 m. It is for a scan
-  whose noise fails check 3 at 12 m. The limits of the checks never move.
+  whose noise fails check 3 at 12 m, and `roadStrips` cuts a wide road finer
+  where its mesh fails check 4. The limits of the checks never move.
 
 The coordinates are UTM zone 18N, and the tile paths are in NOAA's bucket, so
 a circuit elsewhere needs changes in `survey.py`.

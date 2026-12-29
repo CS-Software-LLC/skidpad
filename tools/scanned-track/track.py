@@ -13,6 +13,7 @@ narrowVerge true where parts of the lap run close to each other or bends are tig
             then stops short of the next piece of road
 roadCutoff  m, optional: bumps in the road shorter than this are smoothed away as noise. More than
             the default only where a noisier scan fails check 3 with it
+roadStrips  optional: mesh strips across the road, where a wide road fails check 4 with 32
 """
 import json
 
@@ -33,4 +34,5 @@ class Track:
         self.line = np.array(t["line"], float)
         self.kerbs, self.shade = t["kerbs"], t["shade"]
         self.narrow_verge = t.get("narrowVerge", False)
+        self.road_strips = t.get("roadStrips")
         self.road_cutoff = float(t.get("roadCutoff", ROAD_CUTOFF))

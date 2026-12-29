@@ -57,6 +57,8 @@ export interface TrackData {
    * every verge is as wide as `vergeOut` says.
    */
   vergeReach?: number[];
+  /** Mesh strips across the road, where a wide road needs more than {@link ROAD_STRIPS} to follow the scan. */
+  roadStrips?: number;
   /** Terrain height per grid node, cm, rows along x. */
   terrain: number[];
   /** 1 where the terrain node is paved. */
@@ -65,8 +67,8 @@ export interface TrackData {
 
 export const TRACK_NAME = "Hollowmere Park";
 
-/** Road strips across the asphalt. */
-const ROAD_STRIPS = 32;
+/** Road strips across the asphalt, unless the data says otherwise. */
+export const ROAD_STRIPS = 32;
 /** The strip's outer rim drops this far, hiding its join with the terrain, m. */
 const SKIRT = 1.0;
 /** The rim's foot stands this far outside the rim, so it faces up, m. */
@@ -278,8 +280,9 @@ export interface ScannedMeshes {
  */
 export function buildMeshes(d: TrackData): ScannedMeshes {
   const cols = d.vergeOut.length;
+  const strips = d.roadStrips ?? ROAD_STRIPS;
   const sideNodes = cols + 1;
-  const nodesPerRow = 2 * sideNodes + ROAD_STRIPS + 1;
+  const nodesPerRow = 2 * sideNodes + strips + 1;
   const rows = Math.round(d.length);
   const nodes: V3[] = [];
   for (let r = 0; r < rows; r++) {
@@ -287,8 +290,8 @@ export function buildMeshes(d: TrackData): ScannedMeshes {
     const s = new Section(d, (r * d.length) / rows);
     nodes.push(s.rimFoot(1));
     for (let k = cols - 1; k >= 0; k--) nodes.push(s.verge(1, k));
-    for (let k = 0; k <= ROAD_STRIPS; k++) {
-      const side = -s.rightEdge + ((s.leftEdge + s.rightEdge) * k) / ROAD_STRIPS;
+    for (let k = 0; k <= strips; k++) {
+      const side = -s.rightEdge + ((s.leftEdge + s.rightEdge) * k) / strips;
       nodes.push(s.at(side, s.roadHeight(side)));
     }
     for (let k = 0; k < cols; k++) nodes.push(s.verge(0, k));
@@ -305,9 +308,8 @@ export function buildMeshes(d: TrackData): ScannedMeshes {
       // Which verge column this strip belongs to; the road and the rims have none.
       let column = -1;
       if (k >= 1 && k < sideNodes) column = cols + cols - k;
-      else if (k >= sideNodes + ROAD_STRIPS && k + 2 < nodesPerRow)
-        column = k - sideNodes - ROAD_STRIPS;
-      const road = k >= sideNodes && k < sideNodes + ROAD_STRIPS;
+      else if (k >= sideNodes + strips && k + 2 < nodesPerRow) column = k - sideNodes - strips;
+      const road = k >= sideNodes && k < sideNodes + strips;
       const kind = road ? 1 : column < 0 ? 0 : d.vergeKind[cell * 2 * cols + column]!;
       // Forward is the next row, left is the next node.
       const [a, b, c, e] = [here + k, next + k, next + k + 1, here + k + 1];
