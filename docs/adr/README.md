@@ -61,3 +61,4 @@ Rejected.
 | [0052](0052-freeze-guard.md)                            | A worker zeroes the wheel when the page hangs                           | Proposed                  |
 | [0053](0053-h-shifter.md)                               | H-shifters                                                              | Proposed                  |
 | [0054](0054-usb-standard-force-feedback.md)             | Force feedback by the USB standard, on wheels nobody here has driven    | Proposed                  |
+| [0055](0055-tire-wear.md)                               | Tire wear                                                               | Proposed                  |

@@ -277,6 +277,12 @@ channels! {
     TIRE_PRESSURE_FR => ("TirePressure_FR", "Pa"),
     TIRE_PRESSURE_RL => ("TirePressure_RL", "Pa"),
     TIRE_PRESSURE_RR => ("TirePressure_RR", "Pa"),
+    // Share of each tire's tread worn away (ADR-0055), 0 new to 1 worn
+    // out. Zero unless `tireWear.enabled` (four-wheel model only).
+    TIRE_WEAR_FL => ("TireWear_FL", "-"),
+    TIRE_WEAR_FR => ("TireWear_FR", "-"),
+    TIRE_WEAR_RL => ("TireWear_RL", "-"),
+    TIRE_WEAR_RR => ("TireWear_RR", "-"),
     // Divergence guard: how many times the world has found this vehicle's
     // state non-finite or running away and reset it (`World::health`).
     // Zero for a healthy car; a host watches it for a change.
@@ -323,6 +329,7 @@ pub const WHEEL_GROUPS: &[usize] = &[
     TREAD_TEMP_FL,
     CARCASS_TEMP_FL,
     TIRE_PRESSURE_FL,
+    TIRE_WEAR_FL,
 ];
 
 /// Number of `f64` slots in one vehicle's telemetry record.

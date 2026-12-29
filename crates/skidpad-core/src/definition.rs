@@ -9,6 +9,7 @@ use crate::geom::Vec3;
 use crate::kinematics::KinematicsDef;
 use crate::tire::envelope::TireContactDef;
 use crate::tire::thermal::{TireHeatDef, TireThermalParams};
+use crate::tire::wear::{TireWearDef, TireWearParams};
 use crate::tire::TireModel;
 use skidpad_math as m;
 
@@ -37,6 +38,8 @@ pub struct VehicleDefinition {
     /// Tire temperature and pressure (ADR-0044), off by default. Four-wheel
     /// model only.
     pub tire_heat: TireHeatDef,
+    /// Tire wear (ADR-0055), off by default. Four-wheel model only.
+    pub tire_wear: TireWearDef,
     /// Road checks per tire (ADR-0045): one by default. Four-wheel model
     /// under an external host only.
     pub tire_contact: TireContactDef,
@@ -59,6 +62,7 @@ impl Default for VehicleDefinition {
             drivetrain: DrivetrainDef::default(),
             assists: AssistsDef::default(),
             tire_heat: TireHeatDef::default(),
+            tire_wear: TireWearDef::default(),
             tire_contact: TireContactDef::default(),
             aero: AeroDef::default(),
             simulation: SimulationDef::default(),
@@ -149,6 +153,9 @@ pub struct AxleDef {
     /// Heat and pressure properties of this axle's tires (ADR-0044). Used
     /// only when `tireHeat.enabled`. Four-wheel model only.
     pub thermal: TireThermalParams,
+    /// How this axle's tires wear (ADR-0055). Used only when
+    /// `tireWear.enabled`. Four-wheel model only.
+    pub wear: TireWearParams,
 }
 
 /// One corner's spring, damper, travel limits and the axle's anti-roll bar.
@@ -443,6 +450,7 @@ impl AxleDef {
             tire_width: DEFAULT_TIRE_WIDTH,
             suspension: SuspensionDef::front_default(),
             thermal: TireThermalParams::default(),
+            wear: TireWearParams::default(),
         }
     }
 
@@ -460,6 +468,7 @@ impl AxleDef {
             tire_width: DEFAULT_TIRE_WIDTH,
             suspension: SuspensionDef::rear_default(),
             thermal: TireThermalParams::default(),
+            wear: TireWearParams::default(),
         }
     }
 }
@@ -812,6 +821,8 @@ impl VehicleDefinition {
                 .validate(&format!("axles[{i}] ({name}).suspension"), &mut e);
             a.thermal
                 .validate(&format!("axles[{i}] ({name}).thermal"), &mut e);
+            a.wear
+                .validate(&format!("axles[{i}] ({name}).wear"), &mut e);
             a.validate_kinematics(
                 &format!("axles[{i}] ({name}).suspension.kinematics"),
                 &mut e,
@@ -971,6 +982,7 @@ impl VehicleDefinition {
         self.drivetrain.validate("drivetrain", &mut e);
         self.assists.validate("assists", &mut e);
         self.tire_heat.validate("tireHeat", &mut e);
+        self.tire_wear.validate("tireWear", &mut e);
         if !(self.aero.drag_coefficient >= 0.0
             && self.aero.frontal_area >= 0.0
             && self.aero.air_density >= 0.0)

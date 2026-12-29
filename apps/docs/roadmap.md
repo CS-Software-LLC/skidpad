@@ -32,7 +32,7 @@ means an API freeze and format version 1. The bar:
 
 Until then the packages stay 0.x and breaking changes go in changesets.
 
-Post-1.0, not committed: tire thermals, wear and pressure; trailers; motorcycles;
+Post-1.0, not committed: trailers; motorcycles;
 tracked vehicles; a rollback netcode example; native bindings.
 
 Force feedback targets WebHID in Chromium-based browsers: the core produces the

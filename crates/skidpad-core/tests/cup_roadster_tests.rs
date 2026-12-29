@@ -347,4 +347,5 @@ fn tire_temperature_is_off_and_carries_the_slicks_figures() {
         assert!(m::abs(a.thermal.cold_pressure - 179_000.0) <= 1000.0); // 26 psi
         assert!(m::abs(a.thermal.nominal_cold_pressure - a.thermal.cold_pressure) < 1e-9);
     }
+    assert!(!d.tire_wear.enabled);
 }

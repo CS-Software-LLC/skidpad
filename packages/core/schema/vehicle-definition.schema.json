@@ -682,6 +682,30 @@
       },
       "additionalProperties": false
     },
+    "tireWear": {
+      "type": "object",
+      "description": "Tire wear (ADR-0055). Sliding wears rubber off each tire's tread, faster when it is over its warm temperature, and grip falls as the tread goes. Off by default; four-wheel model only.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether the tires wear. Off: they stay new."
+        },
+        "startWorn": {
+          "type": "array",
+          "description": "Share of each tire's tread already gone at the start and after a reset, 0 new to 1 worn out: front left, front right, rear left, rear right.",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "default": [0, 0, 0, 0]
+        }
+      },
+      "additionalProperties": false
+    },
     "aero": {
       "type": "object",
       "properties": {
@@ -968,6 +992,41 @@
               "default": 0,
               "minimum": -2,
               "maximum": 2
+            }
+          },
+          "additionalProperties": false
+        },
+        "wear": {
+          "type": "object",
+          "description": "How this axle's tires wear (ADR-0055), used only when tireWear.enabled. The tread area grows with thermal.ratedLoad.",
+          "properties": {
+            "treadDepth": {
+              "type": "number",
+              "description": "Rubber that can wear away, m. Higher: lasts longer.",
+              "default": 0.0064,
+              "minimum": 0.0005,
+              "maximum": 0.05
+            },
+            "abradability": {
+              "type": "number",
+              "description": "Rubber lost per joule of sliding, mm³/J. Higher: wears faster.",
+              "default": 0.02,
+              "minimum": 0,
+              "maximum": 10
+            },
+            "hotWearWidth": {
+              "type": "number",
+              "description": "Tread temperature above thermal.warmTreadC that doubles the wear, K. Used only with tireHeat on.",
+              "default": 60,
+              "minimum": 5,
+              "maximum": 500
+            },
+            "wornGripLoss": {
+              "type": "number",
+              "description": "Share of the grip gone when the tread is, in proportion on the way.",
+              "default": 0.1,
+              "minimum": 0,
+              "maximum": 0.9
             }
           },
           "additionalProperties": false

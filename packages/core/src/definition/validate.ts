@@ -68,6 +68,20 @@ function validateThermal(errors: string[], path: string, t: unknown): void {
   for (const [k, lo, hi] of ranges) inRange(errors, `${path}.${k}`, v[k], lo, hi);
 }
 
+/** An axle's tire wear (ADR-0055), as the core checks it. */
+function validateWear(errors: string[], path: string, w: unknown): void {
+  if (w === undefined) return;
+  if (typeof w !== "object" || w === null) {
+    errors.push(`${path} must be an object`);
+    return;
+  }
+  const v = w as Record<string, unknown>;
+  inRange(errors, `${path}.treadDepth`, v.treadDepth, 0.0005, 0.05);
+  inRange(errors, `${path}.abradability`, v.abradability, 0, 10);
+  inRange(errors, `${path}.hotWearWidth`, v.hotWearWidth, 5, 500);
+  inRange(errors, `${path}.wornGripLoss`, v.wornGripLoss, 0, 0.9);
+}
+
 /** Largest contact-patch radius the parking twist accepts, m (ADR-0039). */
 const CONTACT_RADIUS_MAX = 0.5;
 
@@ -621,6 +635,7 @@ export function validateDefinition(def: unknown): ValidationResult {
         }
         validateTire(errors, warnings, `${path}.tire`, a?.tire);
         validateThermal(errors, `${path}.thermal`, a?.thermal);
+        validateWear(errors, `${path}.wear`, a?.wear);
         positive(errors, `${path}.wheelInertia`, a?.wheelInertia);
         nonNegative(errors, `${path}.maxBrakeTorque`, a?.maxBrakeTorque);
         const camber = a?.staticCamberDeg;
@@ -830,6 +845,12 @@ export function validateDefinition(def: unknown): ValidationResult {
   if (heat !== undefined) {
     inRange(errors, "tireHeat.ambientC", heat.ambientC, -60, 60);
     inRange(errors, "tireHeat.roadC", heat.roadC, -60, 90);
+  }
+  const startWorn: unknown = d.tireWear?.startWorn;
+  if (startWorn !== undefined) {
+    if (!Array.isArray(startWorn) || startWorn.length !== 4) {
+      errors.push("tireWear.startWorn must be a list of four numbers");
+    } else startWorn.forEach((v, i) => inRange(errors, `tireWear.startWorn[${i}]`, v, 0, 1));
   }
   const as = d.assists;
   if (as !== undefined) {

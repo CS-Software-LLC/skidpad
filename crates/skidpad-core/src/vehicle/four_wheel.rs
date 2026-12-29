@@ -44,6 +44,7 @@ use crate::tire::envelope::{
 use crate::tire::thermal::{
     self, TireThermalEffects, TireThermalFlows, TireThermalInput, TireThermalState,
 };
+use crate::tire::wear;
 use crate::tire::{
     clamp_to_friction, kinematic_slip, low_speed_fade, TireInput, TireModel, TireOutput,
     TireTransient,
@@ -339,7 +340,11 @@ pub struct WheelState {
     pub thermal_effects: TireThermalEffects,
     /// Inflation pressure, Pa gauge (ADR-0044).
     pub pressure: f64,
-    /// Power the contact force lost to sliding this substep, W (ADR-0044).
+    /// Share of the tread worn away, 0 to 1 (ADR-0055). Stays at 0 while
+    /// `tireWear` is off.
+    pub tread_worn: f64,
+    /// Power the contact force lost to sliding this substep, W (ADR-0044);
+    /// only with `tireHeat` or `tireWear` on.
     pub sliding_power: f64,
     /// Mean heat flows of this substep, W (ADR-0044).
     pub heat_flows: TireThermalFlows,
@@ -644,6 +649,11 @@ impl FourWheelVehicle {
                     self.def.tire_heat.ambient_c,
                     thermal_start.gas_c,
                 ),
+                tread_worn: if self.def.tire_wear.enabled {
+                    self.def.tire_wear.start_worn[i]
+                } else {
+                    0.0
+                },
                 ..WheelState::default()
             };
         }
@@ -1343,6 +1353,13 @@ impl FourWheelVehicle {
                 } else {
                     1.0
                 };
+                let mut grip = surface.grip;
+                if self.def.tire_heat.enabled {
+                    grip *= w.thermal_effects.grip;
+                }
+                if self.def.tire_wear.enabled {
+                    grip *= wear::grip(&adef.wear, w.tread_worn);
+                }
                 let mut o = tire.eval_at(
                     shape,
                     &at,
@@ -1352,11 +1369,7 @@ impl FourWheelVehicle {
                         slip_angle: mirror * w.transient.slip_angle,
                         camber: mirror * w.camber,
                         vx: wx,
-                        grip: if self.def.tire_heat.enabled {
-                            surface.grip * w.thermal_effects.grip
-                        } else {
-                            surface.grip
-                        },
+                        grip,
                         rolling_resistance: surface.rolling_resistance,
                         peak_slip_scale: surface.grip,
                         slide_scale: surface.slide_scale(),
@@ -1439,8 +1452,21 @@ impl FourWheelVehicle {
             // sliding, and the rolling-resistance moment at the wheel's
             // speed. The surface's extra rolling resistance is work done on
             // the ground, not in the tire.
-            if self.def.tire_heat.enabled {
+            if self.def.tire_heat.enabled || self.def.tire_wear.enabled {
                 w.sliding_power = m::max(out.fx * slip_vx - out.fy * wy, 0.0);
+            }
+            // Tire wear (ADR-0055), at the temperature the substep began with.
+            if self.def.tire_wear.enabled {
+                let over = if self.def.tire_heat.enabled {
+                    w.thermal.tread_c - adef.thermal.warm_tread_c
+                } else {
+                    0.0
+                };
+                let rated = adef.thermal.rated_load_for(tire.nominal_load());
+                w.tread_worn =
+                    wear::step(&adef.wear, rated, w.sliding_power, over, dt, w.tread_worn);
+            }
+            if self.def.tire_heat.enabled {
                 let speed = m::hypot(wx, wy);
                 // The air's share changes slowly, and its pow is most of
                 // the heat step's cost, so it is refreshed AIR_REFRESH_HZ
@@ -2022,6 +2048,7 @@ impl FourWheelVehicle {
             rec[t::TREAD_TEMP_FL + i] = tread;
             rec[t::CARCASS_TEMP_FL + i] = carcass;
             rec[t::TIRE_PRESSURE_FL + i] = pressure;
+            rec[t::TIRE_WEAR_FL + i] = w.tread_worn;
             rec[t::TOE_FL + i] = w.toe;
             rec[t::COMPLIANCE_STEER_FL + i] = w.compliance_steer;
             rec[t::TIRE_DEFLECTION_FL + i] = if self.geometry[i].unsprung_mass > 0.0 {
@@ -2154,6 +2181,10 @@ pub const TWIST_STATE_LEN: usize = 2 * WHEEL_COUNT + 1;
 /// wheel's tread, carcass and inside-air temperatures and its air factor.
 pub const THERMAL_STATE_LEN: usize = 4 * WHEEL_COUNT;
 
+/// Values appended to the snapshot when tire wear is on (ADR-0055): the
+/// share of each wheel's tread gone.
+pub const WEAR_STATE_LEN: usize = WHEEL_COUNT;
+
 /// How often each tire's air factor follows its speed, Hz (ADR-0044).
 /// Heat moves through a tire over seconds, so 100 Hz is ample.
 const AIR_REFRESH_HZ: f64 = 100.0;
@@ -2163,6 +2194,16 @@ const AIR_REFRESH_HZ: f64 = 100.0;
 /// travel and rate after it, and the parking twist its own state after
 /// that.
 pub fn state_len(def: &VehicleDefinition) -> usize {
+    thermal_state_end(def)
+        + if def.tire_wear.enabled {
+            WEAR_STATE_LEN
+        } else {
+            0
+        }
+}
+
+/// Where the tire wear's snapshot values start.
+fn thermal_state_end(def: &VehicleDefinition) -> usize {
     twist_state_end(def)
         + if def.tire_heat.enabled {
             THERMAL_STATE_LEN
@@ -2249,6 +2290,12 @@ impl Snapshottable for FourWheelVehicle {
                 out[o + 3 * WHEEL_COUNT + i] = w.air_factor;
             }
         }
+        if self.def.tire_wear.enabled {
+            let o = thermal_state_end(&self.def);
+            for (i, w) in self.wheels.iter().enumerate() {
+                out[o + i] = w.tread_worn;
+            }
+        }
     }
 
     fn read_state(&mut self, v: &[f64]) {
@@ -2302,6 +2349,12 @@ impl Snapshottable for FourWheelVehicle {
                     self.def.tire_heat.ambient_c,
                     w.thermal.gas_c,
                 );
+            }
+        }
+        if self.def.tire_wear.enabled {
+            let o = thermal_state_end(&self.def);
+            for (i, w) in self.wheels.iter_mut().enumerate() {
+                w.tread_worn = v[o + i];
             }
         }
     }
