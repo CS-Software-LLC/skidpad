@@ -7,7 +7,7 @@ statewide laser scan (NOAA Digital Coast dataset 10296), under a made-up
 name. Ported from Contact Patch's track tools.
 
 ```sh
-pip install numpy scipy "laspy[lazrs]" pyproj
+pip install numpy scipy "laspy[lazrs]" pyproj requests
 ./build_track.py hollowmere.json CACHE ../../apps/sandbox/src/scanned/track-data.json
 ./check_surface.py hollowmere.json CACHE   # checks 1 to 3 of docs/validation/scanned-track.md
 ```
@@ -29,5 +29,15 @@ Give each circuit a cache folder of its own.
   whose noise fails check 3 at 12 m, and `roadStrips` cuts a wide road finer
   where its mesh fails check 4. The limits of the checks never move.
 
-The coordinates are UTM zone 18N, and the tile paths are in NOAA's bucket, so
-a circuit elsewhere needs changes in `survey.py`.
+- `landPaved` is for a circuit in woods, whose ground is as dark as asphalt in
+  the scan: only inside these outlines can the land around the track be paved.
+
+A circuit outside Connecticut gives its scan's projection as `crs` and its
+tiles as full `https://` addresses. They must be COPC files (cloud-optimized
+point clouds) with metres for units and ground points marked as class 2, and
+only the part over the track is downloaded. Without `check`, an older second scan, check 1 is
+left out, so nothing independent confirms the heights: say so where you
+publish the track.
+
+Where parts of the lap run close to each other at different heights, the land
+is lowered wherever it would show through the lower one.

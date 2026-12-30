@@ -1,8 +1,9 @@
 """Downloads the laser scans over a track and keeps what the track needs.
 
-The track itself: tiles on NOAA Digital Coast's public bucket, in UTM zone 18N metres and
-NAVD88 height. An older USGS 3DEP survey is used only to check the result.
-Coordinates are kept relative to the track file's origin.
+The track itself: tiles on NOAA Digital Coast's public bucket, or full addresses of cloud
+optimized (COPC) tiles anywhere, of which only the part over the track is downloaded. An older
+USGS 3DEP survey, where there is one, is used only to check the result. Everything is in metres
+in the scan's own map projection, relative to the track file's origin.
 """
 import concurrent.futures as cf
 import json
@@ -13,6 +14,7 @@ import urllib.request
 import laspy
 import numpy as np
 import pyproj
+from laspy.copc import Bounds
 
 NOAA = "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/"
 USGS = "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/"
@@ -39,11 +41,22 @@ def ground(track, cache):
     if os.path.exists(kept):
         return np.load(kept)
 
-    def tile(name):
+    def part(url):
+        with laspy.CopcReader.open(url) as f:
+            low = np.maximum(track.origin, f.header.mins[:2])
+            high = np.minimum(track.origin + track.size, f.header.maxs[:2])
+            return f.query(bounds=Bounds(mins=low, maxs=high)) if (high > low).all() else None
+
+    def whole(name):
         path = os.path.join(cache, name.split("/")[-1])
         if not os.path.exists(path):
             download(NOAA + name, path)
-        las = laspy.read(path)
+        return laspy.read(path)
+
+    def tile(name):
+        las = part(name) if name.startswith("https://") else whole(name)
+        if las is None:
+            return np.empty((0, 6))
         k = np.asarray(las.classification)
         x, y = np.asarray(las.x) - track.origin[0], np.asarray(las.y) - track.origin[1]
         m = (k == 2) & (x > 0) & (x < track.size[0]) & (y > 0) & (y < track.size[1])
@@ -63,8 +76,8 @@ def ground_check(track, cache):
     usgs = f"{USGS}{track.check}/"
     head = json.loads(download(usgs + "ept.json"))
     b = head["bounds"]
-    to_web = pyproj.Transformer.from_crs(32618, 3857, always_xy=True)
-    to_utm = pyproj.Transformer.from_crs(3857, 32618, always_xy=True)
+    to_web = pyproj.Transformer.from_crs(track.crs, 3857, always_xy=True)
+    to_utm = pyproj.Transformer.from_crs(3857, track.crs, always_xy=True)
     x0, y0 = to_web.transform(*track.origin)
     x1, y1 = to_web.transform(*(track.origin + track.size))
 
