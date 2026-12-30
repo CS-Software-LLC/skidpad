@@ -273,7 +273,58 @@ def terrain(d, to_local, from_local, zero):
     soft = uniform_filter(d["bright"], 9)
     rough = np.sqrt(np.maximum(uniform_filter(d["bright"] ** 2, 9) - soft**2, 0))
     paved = (sample(soft, d["cell"], *xy.T) < d["track"].asphalt_max) & (sample(rough, d["cell"], *xy.T) < 5000)
+    if d["track"].land_paved is not None:
+        paved &= np.any([within(xy, np.array(o, float)) for o in d["track"].land_paved], axis=0)
     return low, nx, ny, z.reshape(ny, nx), paved.reshape(ny, nx)
+
+
+def within(p, outline):
+    """Which points lie inside a closed outline."""
+    odd = np.zeros(len(p), bool)
+    for a, b in zip(outline, np.roll(outline, -1, axis=0)):
+        if a[1] != b[1]:
+            crosses = (a[1] > p[:, 1]) != (b[1] > p[:, 1])
+            odd ^= crosses & (p[:, 0] < a[0] + (p[:, 1] - a[1]) * (b[0] - a[0]) / (b[1] - a[1]))
+    return odd
+
+
+def under_strip(z, low, nx, line, road, verge, reach, length):
+    """The land again, with its corners lowered wherever it would still show through the road or the first 8 m beside it.
+
+    That happens where two parts of the lap run close together at different heights: a grid square
+    can then span both, and a corner that is low enough for the upper part stands too high for the lower one.
+    """
+    z = z.copy().ravel()
+    s = np.arange(0, length, 0.9)
+    here, ahead = (splines.evaluate(line, s + ds, length) for ds in (0, 0.01))
+    along = ahead[:, :2] - here[:, :2]
+    along /= np.hypot(*along.T)[:, None]
+    left = np.c_[-along[:, 1], along[:, 0]]
+    span = splines.evaluate(reach, s, length)
+    columns = np.array([w for w, _ in VERGE])
+    fixed = columns[FIXED]
+    for hand, sign in ((0, 1), (1, -1)):
+        edge = here[:, 2 + hand]
+        middle, half = (here[:, 2] - here[:, 3]) / 2, (here[:, 2] + here[:, 3]) / 2
+        rim = splines.evaluate(road, s, length, splines.crown(np.full(len(s), float(sign))))
+        rise = np.c_[np.zeros(len(s)), splines.evaluate(verge["left" if hand == 0 else "right"][0], s, length)]
+        for out in np.arange(-4, 8, 0.31):
+            side = sign * (edge + out)
+            if out < 0:
+                top = splines.evaluate(road, s, length, splines.crown((side - middle) / half))
+            else:
+                outs = np.where(columns > fixed, fixed + (columns - fixed) * (span[:, hand, None] - fixed) / (columns[-1] - fixed), columns)
+                top = rim + np.array([np.interp(out, np.r_[0, o], r, right=np.inf) for o, r in zip(outs, rise)])
+            at = (here[:, :2] + left * side[:, None] - low) / GRID
+            i, j = np.floor(at).astype(int).T
+            u, v = (at - np.floor(at)).T
+            a = j * nx + i
+            corners = np.array([a, np.where(u > v, a + 1, a + nx), a + nx + 1])  # the two triangles of a square
+            weights = np.array([1 - np.maximum(u, v), np.abs(u - v), np.minimum(u, v)])
+            shows = (weights * z[corners]).sum(0) >= top
+            for c in corners:
+                np.minimum.at(z, c[shows], top[shows] - 0.4)
+    return z.reshape(-1, nx)
 
 
 def write(path, d, road, verge):
@@ -294,6 +345,7 @@ def write(path, d, road, verge):
     road = road.copy()
     road[:, 0] -= zero
     low, nx, ny, z, paved = terrain(d, to_local, from_local, zero)
+    z = under_strip(z, low, nx, line, road, verge, d["reach"], lap.length)
 
     def ints(table, scale):
         return np.round(np.asarray(table) * scale).astype(int).ravel().tolist()

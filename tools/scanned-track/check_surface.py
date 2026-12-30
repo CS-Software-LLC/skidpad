@@ -2,6 +2,8 @@
 """Checks 1 to 3 of docs/validation/scanned-track.md on the fitted road surface.
 
 Usage: check_surface.py TRACK.json CACHE_DIR [PICTURE.png]   (after build_track.py)
+
+Check 1 needs a second scan of the place: without one in the track file it is reported as not made.
 """
 import sys
 
@@ -34,24 +36,27 @@ def main():
         print(f"check {number}: {text}: {'pass' if passed else 'FAIL'}")
 
     # 1. The older scan, averaged over cells 5 m long and half the road wide.
-    old = survey.ground_check(track, cache)
-    old = old[cKDTree(lap.p[::4]).query(old[:, :2], distance_upper_bound=12, workers=-1)[0] < 12]
-    so, no = lap.locate(old[:, :2])
-    a, b = lap.edge(so)
-    m = (no < a - 0.5) & (no > -b + 0.5)
-    so, no, zo = so[m], no[m], old[m, 2]
-    gap = zo - splines.evaluate(road, so, lap.length, splines.crown(lap.across(so, no)))
-    m = np.abs(gap - np.median(gap)) < 0.5  # cars, bridge
-    cell = ((so / 5).astype(int) * 2 + (lap.across(so, no) > 0))[m]
-    count = np.bincount(cell)
-    mean = np.bincount(cell, gap[m])[count >= 5] / count[count >= 5]
-    where = np.where(count >= 5)[0] // 2 * 5
-    offset = np.median(mean)
-    rest = np.abs(mean - offset)
-    rms = np.sqrt((rest**2).mean())
-    report(1, f"older scan, {len(mean)} cells: offset {100 * offset:+.1f} cm, RMS {100 * rms:.1f} cm, 99 % within "
-              f"{100 * np.percentile(rest, 99):.1f} cm", abs(offset) <= 0.10 and rms <= 0.03 and np.percentile(rest, 99) <= 0.08)
-    print("  worst cells at", sorted(set(where[np.argsort(rest)[-12:]].tolist())), "m")
+    if track.check:
+        old = survey.ground_check(track, cache)
+        old = old[cKDTree(lap.p[::4]).query(old[:, :2], distance_upper_bound=12, workers=-1)[0] < 12]
+        so, no = lap.locate(old[:, :2])
+        a, b = lap.edge(so)
+        m = (no < a - 0.5) & (no > -b + 0.5)
+        so, no, zo = so[m], no[m], old[m, 2]
+        gap = zo - splines.evaluate(road, so, lap.length, splines.crown(lap.across(so, no)))
+        m = np.abs(gap - np.median(gap)) < 0.5  # cars, bridge
+        cell = ((so / 5).astype(int) * 2 + (lap.across(so, no) > 0))[m]
+        count = np.bincount(cell)
+        mean = np.bincount(cell, gap[m])[count >= 5] / count[count >= 5]
+        where = np.where(count >= 5)[0] // 2 * 5
+        offset = np.median(mean)
+        rest = np.abs(mean - offset)
+        rms = np.sqrt((rest**2).mean())
+        report(1, f"older scan, {len(mean)} cells: offset {100 * offset:+.1f} cm, RMS {100 * rms:.1f} cm, 99 % within "
+                  f"{100 * np.percentile(rest, 99):.1f} cm", abs(offset) <= 0.10 and rms <= 0.03 and np.percentile(rest, 99) <= 0.08)
+        print("  worst cells at", sorted(set(where[np.argsort(rest)[-12:]].tolist())), "m")
+    else:
+        print("check 1: not made, the track file names no older scan")
 
     # 2 and 3. The two passes, where both cover the road.
     passes = sorted(np.unique(flight), key=lambda f: -(flight == f).sum())[:2]
@@ -96,7 +101,8 @@ def main():
         ax[1].set_ylabel("grade, %")
         ax[2].plot(grid, 100 * tilt)
         ax[2].set_ylabel("camber, % (+ right side low)")
-        ax[3].plot(where, 100 * (mean - offset), ".")
+        if track.check:
+            ax[3].plot(where, 100 * (mean - offset), ".")
         ax[3].set_ylabel("older scan minus track, cm")
         for x in ax:
             x.grid()
