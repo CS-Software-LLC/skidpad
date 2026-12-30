@@ -1,5 +1,5 @@
 /**
- * Hollowmere Park: a real circuit measured from a public laser scan, under a
+ * Dunning Hill Park: a real circuit measured from a public laser scan, under a
  * made-up name (ADR-0048). Ported from Contact Patch's track geometry
  * (ADR-0025 there), Colin's own C++ port of this engine: the data file is
  * its generated splines number for number, and this file evaluates them the
@@ -65,7 +65,7 @@ export interface TrackData {
   terrainPaved: number[];
 }
 
-export const TRACK_NAME = "Hollowmere Park";
+export const TRACK_NAME = "Dunning Hill Park";
 
 /** Road strips across the asphalt, unless the data says otherwise. */
 export const ROAD_STRIPS = 32;

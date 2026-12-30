@@ -289,7 +289,7 @@ export function App() {
                 {k === "circuit"
                   ? "Map: circuit (Rapier)"
                   : k === "scanned"
-                    ? "Map: Hollowmere Park, scanned (Rapier)"
+                    ? "Map: Dunning Hill Park, scanned (Rapier)"
                     : "Map: proving ground"}
               </option>
             ))}
