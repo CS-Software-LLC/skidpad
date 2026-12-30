@@ -87,8 +87,25 @@ def bridge(d, sigma):
     return gaussian_filter1d(x, sigma)[n:2 * n]
 
 
+def crossing(p, out, lines, far=16.0):
+    """How far from each p along its unit vector `out` the nearest of some lines lies, m; NaN where none does."""
+    d = np.full(len(p), np.nan)
+    for line in lines:
+        a = np.array(line, float)
+        for a, b in zip(a[:-1], a[1:]):
+            along = b - a
+            det = out[:, 1] * along[0] - out[:, 0] * along[1]
+            with np.errstate(all="ignore"):
+                t = ((a[1] - p[:, 1]) * along[0] - (a[0] - p[:, 0]) * along[1]) / det
+                u = ((a[1] - p[:, 1]) * out[:, 0] - (a[0] - p[:, 0]) * out[:, 1]) / det
+            d = np.fmin(d, np.where((t > 0) & (t < far) & (u >= 0) & (u <= 1), t, np.nan))
+    return d
+
+
 def find_road(track, bright, cell):
-    """Centreline at 1 m steps and the distance to each edge, from where the brightness jumps."""
+    """Centreline at 1 m steps and the distance to each edge, from where the brightness jumps.
+
+    Where the track file traces an edge by hand, that is the edge."""
     soft = gaussian_filter(bright, 0.7)
     p, length = even(track.line)
     reach = np.arange(0, 16, 0.1)
@@ -103,7 +120,14 @@ def find_road(track, bright, cell):
             # Drop stations where the paving runs on past the road (pit lane, chicanes).
             limit = [6, 5, 4, 3, 2.5, 2, 1.5, 1.2, 1.2, 1.2][turn]
             d[np.abs(d - wrap_median(d)) > limit] = np.nan
-            edges.append(bridge(d, 6))
+            drawn = crossing(p, sign * left, track.edges["left" if sign == 1 else "right"])
+            traced = np.isfinite(drawn)
+            edge = bridge(np.where(traced, drawn, d), 6)
+            if traced.any():
+                # A traced edge needs no smoothing against noise, and in a tight corner it would cut the corner.
+                share = gaussian_filter1d(traced.astype(float), 3, mode="wrap")
+                edge = share * bridge(np.where(traced, drawn, d), 1.5) + (1 - share) * edge
+            edges.append(edge)
         if turn == 9:
             return p, length, edges[0], edges[1]
         p = p + left * ((edges[0] - edges[1]) / 2)[:, None]
@@ -184,7 +208,7 @@ def verge_reach(track, lap):
     reach = np.empty((count, 2))
     for side, sign in enumerate((1, -1)):
         edge = lap.edges[:, side]
-        reach[:, side] = np.minimum(full, 0.65 / np.clip(sign * lap.bend, 1e-9, None) - edge)
+        reach[:, side] = np.minimum(full, track.bend_share / np.clip(sign * lap.bend, 1e-9, None) - edge)
         for i in index:
             # Distance past the edges of the parts of the lap more than 40 m from here.
             other = np.abs((index - i + count / 2) % count - count / 2) * spacing > 40
@@ -274,18 +298,8 @@ def terrain(d, to_local, from_local, zero):
     rough = np.sqrt(np.maximum(uniform_filter(d["bright"] ** 2, 9) - soft**2, 0))
     paved = (sample(soft, d["cell"], *xy.T) < d["track"].asphalt_max) & (sample(rough, d["cell"], *xy.T) < 5000)
     if d["track"].land_paved is not None:
-        paved &= np.any([within(xy, np.array(o, float)) for o in d["track"].land_paved], axis=0)
+        paved &= np.any([survey.within(xy, np.array(o, float)) for o in d["track"].land_paved], axis=0)
     return low, nx, ny, z.reshape(ny, nx), paved.reshape(ny, nx)
-
-
-def within(p, outline):
-    """Which points lie inside a closed outline."""
-    odd = np.zeros(len(p), bool)
-    for a, b in zip(outline, np.roll(outline, -1, axis=0)):
-        if a[1] != b[1]:
-            crosses = (a[1] > p[:, 1]) != (b[1] > p[:, 1])
-            odd ^= crosses & (p[:, 0] < a[0] + (p[:, 1] - a[1]) * (b[0] - a[0]) / (b[1] - a[1]))
-    return odd
 
 
 def under_strip(z, low, nx, line, road, verge, reach, length):
