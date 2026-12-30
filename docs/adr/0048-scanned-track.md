@@ -23,7 +23,7 @@ The circuit's name is a trademark.
   carried over number for number as `apps/sandbox/src/scanned/track-data.json`.
   Contact Patch's ADR-0025 says what was measured and what estimated; bumps
   shorter than about 12 m are smoothed away as scan noise.
-- **A made-up name: Hollowmere Park.** The real name, its corner names and
+- **A made-up name: Dunning Hill Park.** The real name, its corner names and
   its logo appear nowhere. The data credit names the survey, as NOAA asks.
 - **Sandbox only.** It is a map in `apps/sandbox`, like Contact Patch kept it
   in its demo project and out of the plugin, so no published package
@@ -38,7 +38,7 @@ The circuit's name is a trademark.
   writing JSON instead of C++. Since 2026-12-29 a small file per circuit
   says where it is and what was judged by eye, so they build other circuits
   too. Parts of a circuit that run close to each other squeeze the outer
-  verge between them (`vergeReach`); Hollowmere Park has none.
+  verge between them (`vergeReach`); Dunning Hill Park has none.
 
 ## Consequences
 

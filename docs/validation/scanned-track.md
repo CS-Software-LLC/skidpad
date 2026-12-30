@@ -1,4 +1,4 @@
-# Scanned track (Hollowmere Park): checks
+# Scanned track (Dunning Hill Park): checks
 
 The sandbox's scanned track is a real circuit, measured from the State of
 Connecticut's 2023 laser scan, under a made-up name (ADR-0048). Its data is

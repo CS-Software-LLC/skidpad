@@ -1,7 +1,7 @@
 # Scanned track tools
 
 Turn a public laser scan of a circuit into a track's data file, and check it.
-`hollowmere.json` describes Hollowmere Park, the sandbox's scanned track
+`hollowmere.json` describes Dunning Hill Park, the sandbox's scanned track
 (ADR-0048): a real circuit measured from the State of Connecticut's 2023
 statewide laser scan (NOAA Digital Coast dataset 10296), under a made-up
 name. Ported from Contact Patch's track tools.
@@ -12,7 +12,7 @@ pip install numpy scipy "laspy[lazrs]" pyproj requests
 ./check_surface.py hollowmere.json CACHE   # checks 1 to 3 of docs/validation/scanned-track.md
 ```
 
-The first run downloads about 700 MB into `CACHE`. Rebuilding Hollowmere Park
+The first run downloads about 700 MB into `CACHE`. Rebuilding Dunning Hill Park
 gives the committed file byte for byte (checked 2026-12-29).
 
 ## Another circuit

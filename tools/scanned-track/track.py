@@ -31,7 +31,7 @@ import json
 
 import numpy as np
 
-# The two flight passes over Hollowmere Park agree on undulations longer than about 12 m and
+# The two flight passes over Dunning Hill Park agree on undulations longer than about 12 m and
 # not on shorter ones, which are under 1 mm RMS: noise.
 ROAD_CUTOFF = 12.0
 
