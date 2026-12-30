@@ -1,5 +1,12 @@
 @import "@fontsource-variable/overpass";
 
+/* The game's lettering, made from Overpass. Its licence is in public/fonts. */
+@font-face {
+  font-family: "Skidpad Road";
+  src: url("/fonts/skidpad-road.woff2") format("woff2");
+  font-display: swap;
+}
+
 /* Colours from the subject: worn asphalt, road paint, cone orange. */
 :root {
   color-scheme: light;
@@ -231,26 +238,65 @@ footer a:hover {
   margin-block: 14px 20px;
 }
 
-/* The game's own green. */
+/* The game's own look: road paint on tarmac, and yellow. The pictures, the
+   lettering and the colours come from its front page. */
 .game {
+  --game-paint: #f4f3ee;
+  --game-yellow: #ffc800;
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  background: #0b3f33;
-  color: var(--paint);
-}
-.game div {
-  align-self: center;
-  padding: 40px 48px 40px var(--gutter);
-}
-.game p {
-  margin-block: 14px 24px;
+  align-items: center;
+  min-height: clamp(480px, 44vw, 820px);
+  padding: 48px var(--gutter);
+  background: #48494b url("/tarmac.webp") center / 512px;
+  color: var(--game-paint);
 }
 .game img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
-  max-height: 620px;
   object-fit: cover;
+  object-position: 100% 56%;
+}
+.game div {
+  position: relative;
+  width: min(480px, 42vw);
+}
+.game h2 {
+  font:
+    clamp(58px, 6.6vw, 118px) / 1 "Skidpad Road",
+    "Arial Narrow",
+    Arial,
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.game p {
+  margin-block: 18px 26px;
+  font-size: 19px;
+  font-weight: 600;
+}
+.game .button {
+  min-height: 60px;
+  padding: 0 26px;
+  border: 0;
+  border-radius: 0;
+  background: var(--game-yellow);
+  color: #141517;
+  font:
+    30px/1 "Skidpad Road",
+    "Arial Narrow",
+    Arial,
+    sans-serif;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.game .button:hover {
+  background: var(--game-paint);
+  filter: none;
 }
 
 .code,
@@ -351,8 +397,7 @@ footer span {
     max-width: none;
     margin-top: 12px;
   }
-  .code,
-  .game {
+  .code {
     grid-template-columns: minmax(0, 1fr);
   }
   .checked dl {
@@ -360,11 +405,24 @@ footer span {
   }
 }
 @media (max-width: 900px) {
+  .game {
+    min-height: 0;
+    padding: 0;
+  }
   .game img {
-    order: -1;
+    position: static;
+    height: auto;
+    aspect-ratio: 16 / 9;
   }
   .game div {
-    padding: 28px var(--gutter) 36px;
+    width: auto;
+    padding: 24px var(--gutter) 36px;
+  }
+  .game h2 {
+    font-size: min(13vw, 96px);
+  }
+  .game .button {
+    font-size: min(8.2vw, 30px);
   }
 }
 @media (max-width: 600px) {
