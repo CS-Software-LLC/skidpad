@@ -1,8 +1,8 @@
 # Friction log
 
-Problems and good surprises found while building Skidpad Time Trial on the
-published `@skidpad` packages. Newest entries first. See `KICKOFF.md` for the
-entry format.
+Problems and good surprises found while building Skidpad Sim (first
+called Skidpad Time Trial) on the published `@skidpad` packages. Newest
+entries first. See `KICKOFF.md` for the entry format.
 
 ## Summary
 
