@@ -284,6 +284,16 @@ function validateTire(errors: string[], warnings: string[], path: string, tire: 
     if (isNum(t.peakSlipAngleDeg) && t.peakSlipAngleDeg > 45) {
       errors.push(`${path}.peakSlipAngleDeg must be at most 45 (got ${t.peakSlipAngleDeg})`);
     }
+    for (const [k, max] of [
+      ["camberGripLoss", 20],
+      ["camberGripLossFromDeg", 45],
+      ["camberGripLossMax", 0.95],
+    ] as const) {
+      const v = t[k];
+      if (v !== undefined && (!isNum(v) || v < 0 || v > max)) {
+        errors.push(`${path}.${k} must be in [0, ${max}] (got ${String(v)})`);
+      }
+    }
     const ls = t.loadSensitivity;
     if (ls !== undefined && (!isNum(ls) || ls < 0 || ls >= 1)) {
       errors.push(`${path}.loadSensitivity must be in [0, 1) (got ${String(ls)})`);

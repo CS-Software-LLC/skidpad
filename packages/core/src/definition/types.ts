@@ -38,6 +38,19 @@ export interface FeelTireParams {
   falloffLat?: number;
   /** Lateral force per radian of camber, normalised by load, 1/rad. */
   camberStiffness?: number;
+  /**
+   * Peak lateral friction lost per radian squared of camber when the tire
+   * leans away from the corner, 1/rad², 0 to 20 (Magic Formula PDY3,
+   * ADR-0056). Default 0: the whole grip at any lean.
+   */
+  camberGripLoss?: number;
+  /**
+   * Lean that `peakFriction` already allows for, degrees, 0 to 45: the loss
+   * starts there. Default 0.
+   */
+  camberGripLossFromDeg?: number;
+  /** Most of the peak lateral friction a lean can take, 0 to 0.95. Default 0.4. */
+  camberGripLossMax?: number;
   /** Pneumatic trail at zero slip, m. */
   pneumaticTrail?: number;
   /**

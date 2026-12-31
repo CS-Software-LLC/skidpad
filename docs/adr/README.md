@@ -62,3 +62,4 @@ Rejected.
 | [0053](0053-h-shifter.md)                               | H-shifters                                                              | Proposed                  |
 | [0054](0054-usb-standard-force-feedback.md)             | Force feedback by the USB standard, on wheels nobody here has driven    | Proposed                  |
 | [0055](0055-tire-wear.md)                               | Tire wear                                                               | Proposed                  |
+| [0056](0056-grip-loss-with-lean.md)                     | Grip loss with lean for the feel tire                                   | Proposed                  |
