@@ -1,5 +1,12 @@
 # @skidpad/validate
 
+## 0.20.0
+
+### Patch Changes
+
+- @skidpad/core@0.20.0
+- @skidpad/presets@0.20.0
+
 ## 0.19.0
 
 ### Patch Changes
