@@ -60,4 +60,4 @@ Highest tire load, head on at 11 m/s into the 73 degree face, kN:
 - The loads left are those of a hard, near-vertical step taken at 40 km/h.
   They are still high, because a wheel here has no side to its tire and no rim.
   Ground for a car to drive on should not have such steps.
-- Goldens and determinism hashes: see the pull request.
+- The goldens and the recorded determinism laps are unchanged.
