@@ -1217,3 +1217,128 @@ fn a_kickdown_at_the_upshift_point_is_rejected() {
     assert!(errors(-0.1).contains("kickdownAt"));
     assert!(errors(f64::NAN).contains("kickdownAt"));
 }
+
+// ------------------------------------------- downshifts on the brakes ----
+
+fn brake_down(mut d: VehicleDefinition, at: f64) -> VehicleDefinition {
+    d.drivetrain.transmission.brake_down_at = at;
+    d
+}
+
+/// Full throttle to 40 m/s, then `brake` until 3 m/s: each downshift as
+/// `(new gear, rpm the wheels give the new gear just before it)`, and
+/// whether any upshift came in between.
+fn braking_shifts(d: VehicleDefinition, brake: f64) -> (Vec<(i32, f64)>, bool) {
+    let tr = d.drivetrain.transmission.clone();
+    let mut w = World::new(1);
+    w.add_vehicle(d).unwrap();
+    w.set_input(0, throttle(1.0)).unwrap();
+    while w.telemetry_of(0)[t::SPEED] < 40.0 {
+        w.step(0.01);
+    }
+    w.set_input(
+        0,
+        VehicleInput {
+            brake,
+            ..VehicleInput::default()
+        },
+    )
+    .unwrap();
+    let mut gear = w.telemetry_of(0)[t::GEAR] as i32;
+    let mut shifts = Vec::new();
+    let mut up = false;
+    // The hatchback drives its front wheels.
+    let driven = |w: &World| {
+        let v = w.telemetry_of(0);
+        0.5 * (v[t::WHEEL_SPEED_FL] + v[t::WHEEL_SPEED_FR])
+    };
+    for _ in 0..3000 {
+        let before = driven(&w);
+        w.step(0.01);
+        let g = w.telemetry_of(0)[t::GEAR] as i32;
+        if g > gear {
+            up = true;
+        } else if g < gear {
+            let ratio = tr.gears[g as usize - 1] * tr.final_drive;
+            shifts.push((g, before * ratio * 30.0 / std::f64::consts::PI));
+        }
+        gear = g;
+        if w.telemetry_of(0)[t::SPEED] < 3.0 {
+            break;
+        }
+    }
+    (shifts, up)
+}
+
+#[test]
+fn on_the_brakes_each_downshift_comes_when_the_lower_gear_is_ready() {
+    // Light braking, so that no shift waits for the one before it.
+    for model in BOTH {
+        let d = hatchback(model);
+        let PowerUnitDef::Combustion(c) = &d.drivetrain.power_unit else {
+            unreachable!()
+        };
+        let red = c.redline_rpm;
+        let (shifts, up) = braking_shifts(brake_down(d.clone(), 0.8), 0.15);
+        assert!(!up, "{model:?}: shifted up on the brakes");
+        assert_eq!(shifts.last().unwrap().0, 1, "{model:?}: {shifts:?}");
+        // The first can be due the moment the brake goes on.
+        for &(gear, rpm) in &shifts[1..] {
+            assert!(
+                rpm > 0.77 * red && rpm < 0.81 * red,
+                "{model:?}: into {gear} at {rpm} of {red} rpm"
+            );
+        }
+        // Without it every one comes later, at a lower speed.
+        let (plain, _) = braking_shifts(d, 0.15);
+        for (gear, rpm) in plain {
+            let early = shifts.iter().find(|s| s.0 == gear).unwrap().1;
+            assert!(rpm < early, "{model:?}: into {gear} at {rpm}, {early} with");
+        }
+    }
+}
+
+#[test]
+fn hard_braking_never_takes_a_gear_past_the_limit() {
+    for model in BOTH {
+        let d = hatchback(model);
+        let PowerUnitDef::Combustion(c) = &d.drivetrain.power_unit else {
+            unreachable!()
+        };
+        let red = c.redline_rpm;
+        let (shifts, up) = braking_shifts(brake_down(d, 0.8), 0.6);
+        assert!(!up && !shifts.is_empty(), "{model:?}: {shifts:?}");
+        for (gear, rpm) in shifts {
+            assert!(rpm < 0.81 * red, "{model:?}: into {gear} at {rpm} rpm");
+        }
+    }
+}
+
+#[test]
+fn off_the_brakes_the_brake_downshift_point_does_nothing() {
+    for model in BOTH {
+        for pedal in [0.0, 0.5, 1.0] {
+            assert_eq!(
+                cruise_then(brake_down(hatchback(model), 0.8), pedal),
+                cruise_then(hatchback(model), pedal),
+                "{model:?} pedal {pedal}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_brake_downshift_at_the_upshift_point_is_rejected() {
+    let errors = |at: f64| {
+        let mut e = Vec::new();
+        brake_down(hatchback(VehicleModelKind::FourWheel), at)
+            .drivetrain
+            .validate("drivetrain", &mut e);
+        e.join(" ")
+    };
+    assert_eq!(errors(0.0), "");
+    assert_eq!(errors(0.85), "");
+    assert!(errors(0.9).contains("brakeDownAt"));
+    assert!(errors(-0.1).contains("brakeDownAt"));
+    assert!(errors(f64::NAN).contains("brakeDownAt"));
+}

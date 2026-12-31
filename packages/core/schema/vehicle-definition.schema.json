@@ -453,6 +453,13 @@
               "default": 0,
               "description": "With the pedal on the floor an automatic takes the lower gear that pulls hardest, if it stays below this fraction of redline (ADR-0059); below shiftUpAt, 0 is off"
             },
+            "brakeDownAt": {
+              "type": "number",
+              "minimum": 0,
+              "exclusiveMaximum": 1.05,
+              "default": 0,
+              "description": "With the brake on an automatic also shifts down as soon as the next lower gear's speed is below this fraction of redline (ADR-0061); below shiftUpAt, 0 is off"
+            },
             "clutchMaxTorque": {
               "type": "number",
               "exclusiveMinimum": 0,

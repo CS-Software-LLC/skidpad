@@ -69,6 +69,9 @@ uses the full-throttle points, so lifting off to brake does not upshift.
 `kickdownAt` (off by default) brings the lower gear that pulls hardest when the
 pedal is on the floor, in one shift
 ([ADR-0059](https://github.com/CS-Software-LLC/skidpad/blob/main/docs/adr/0059-kickdown.md)).
+`brakeDownAt` (off by default) shifts down on the brakes as soon as the lower
+gear is slow enough for the engine
+([ADR-0061](https://github.com/CS-Software-LLC/skidpad/blob/main/docs/adr/0061-downshifts-on-the-brakes.md)).
 While the clutch is open for an upshift the automatic lifts the throttle, so
 the engine falls toward the new gear's speed. For a downshift it keeps the
 driver's throttle until the engine has flared up to the lower gear's speed,

@@ -194,6 +194,10 @@ pub struct TransmissionDef {
     /// the lower gear that pulls hardest, if its speed stays below this
     /// fraction of redline. Zero is off.
     pub kickdown_at: f64,
+    /// Downshifts on the brakes (ADR-0061): with the brake on an automatic
+    /// also shifts down as soon as the next lower gear's speed is below
+    /// this fraction of redline. Zero is off.
+    pub brake_down_at: f64,
     /// Largest torque the clutch transmits when fully engaged, N·m.
     pub clutch_max_torque: f64,
     /// Time the clutch takes to re-engage after a shift, s.
@@ -222,6 +226,7 @@ impl Default for TransmissionDef {
             shift_down_at: 0.45,
             shift_light_factor: 0.55,
             kickdown_at: 0.0,
+            brake_down_at: 0.0,
             clutch_max_torque: 400.0,
             clutch_engage_time: 0.3,
             clutch_bite_rpm: 1200.0,
@@ -484,6 +489,13 @@ impl DrivetrainDef {
             e.push(format!(
                 "{prefix}.transmission.kickdownAt must be 0 (off) or below shiftUpAt (got {})",
                 t.kickdown_at
+            ));
+        }
+        if !(t.brake_down_at >= 0.0 && (t.brake_down_at == 0.0 || t.brake_down_at < t.shift_up_at))
+        {
+            e.push(format!(
+                "{prefix}.transmission.brakeDownAt must be 0 (off) or below shiftUpAt (got {})",
+                t.brake_down_at
             ));
         }
         if !(t.shift_down_at >= 0.0 && t.shift_down_at < t.shift_up_at) {
