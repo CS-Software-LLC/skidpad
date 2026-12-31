@@ -509,6 +509,10 @@ function validateDrivetrain(
     if (isNum(t.kickdownAt) && t.kickdownAt > 0 && t.kickdownAt >= (t.shiftUpAt ?? 0.9)) {
       errors.push("drivetrain.transmission.kickdownAt must be 0 (off) or below shiftUpAt");
     }
+    nonNegative(errors, "drivetrain.transmission.brakeDownAt", t.brakeDownAt);
+    if (isNum(t.brakeDownAt) && t.brakeDownAt > 0 && t.brakeDownAt >= (t.shiftUpAt ?? 0.9)) {
+      errors.push("drivetrain.transmission.brakeDownAt must be 0 (off) or below shiftUpAt");
+    }
     if (isNum(t.shiftTime) && t.shiftTime > 2) {
       warnings.push(
         `drivetrain.transmission.shiftTime of ${t.shiftTime} s is long; 0.1 to 0.5 s is typical`,

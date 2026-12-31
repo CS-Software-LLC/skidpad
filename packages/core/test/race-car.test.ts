@@ -120,3 +120,21 @@ describe("kickdown (ADR-0059)", () => {
     expect(errors(-0.1)).toContain("kickdownAt");
   });
 });
+
+describe("downshifts on the brakes (ADR-0061)", () => {
+  it("are off by default and must stay below the upshift point", () => {
+    const d = sp.defaultDefinition();
+    expect(d.drivetrain.transmission.brakeDownAt).toBe(0);
+    const errors = (brakeDownAt: number) =>
+      validateDefinition({
+        ...d,
+        drivetrain: {
+          ...d.drivetrain,
+          transmission: { ...d.drivetrain.transmission, brakeDownAt },
+        },
+      }).errors.join();
+    expect(errors(0.8)).toBe("");
+    expect(errors(0.9)).toContain("brakeDownAt");
+    expect(errors(-0.1)).toContain("brakeDownAt");
+  });
+});

@@ -587,6 +587,12 @@ export interface TransmissionDefinition {
    * redline. 0 (default) is off; otherwise below `shiftUpAt`.
    */
   kickdownAt: number;
+  /**
+   * Downshifts on the brakes (ADR-0061): with the brake on an automatic also
+   * shifts down as soon as the next lower gear's speed is below this fraction
+   * of redline. 0 (default) is off; otherwise below `shiftUpAt`.
+   */
+  brakeDownAt: number;
   /** Largest torque the clutch transmits when fully engaged, N·m. */
   clutchMaxTorque: number;
   /** Clutch re-engagement time after a shift, s. */

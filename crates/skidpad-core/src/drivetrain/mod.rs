@@ -342,26 +342,25 @@ impl Drivetrain {
                 } else {
                     let w_in = self.ratio(self.gear) * carrier_omega;
                     let redline = self.def.redline();
-                    let pedal = if input.brake > SHIFT_BRAKE_THRESHOLD {
-                        1.0
-                    } else {
-                        pedal
-                    };
+                    let braking = input.brake > SHIFT_BRAKE_THRESHOLD;
+                    let pedal = if braking { 1.0 } else { pedal };
                     if self.gear < n_gears && w_in > self.upshift_point(self.gear, pedal) * redline
                     {
                         self.begin_shift(self.gear + 1);
                     } else if self.gear > 1 {
-                        let floored = t.kickdown_at > 0.0
-                            && pedal >= KICKDOWN_PEDAL
-                            && input.brake <= SHIFT_BRAKE_THRESHOLD;
+                        let floored = t.kickdown_at > 0.0 && pedal >= KICKDOWN_PEDAL && !braking;
                         let kick = if floored {
                             self.kickdown_gear(self.gear, carrier_omega)
                         } else {
                             self.gear
                         };
+                        // The next gear down, by its own speed: the steps
+                        // between gears differ (ADR-0061). At zero never.
+                        let lower = self.ratio(self.gear - 1) * carrier_omega;
+                        let early = braking && lower < t.brake_down_at * redline;
                         if kick < self.gear {
                             self.begin_shift(kick);
-                        } else if w_in < self.downshift_point(pedal) * redline {
+                        } else if early || w_in < self.downshift_point(pedal) * redline {
                             self.begin_shift(self.gear - 1);
                         }
                     }

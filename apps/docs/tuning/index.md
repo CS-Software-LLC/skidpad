@@ -119,6 +119,11 @@ helps. Parameters are per tire unless noted.
   car shifts straight up again. For a racing car, 0.9 with `shiftUpAt` 0.97.
 - If it shifts up when you ease off in a corner, raise `shiftLightFactor`
   toward 1.
+- If it shifts down too late when you brake for a corner, set `brakeDownAt`, off
+  by default. With the brake on the automatic then shifts down as soon as the
+  next lower gear stays below this fraction of redline. Keep it below
+  `shiftUpAt`, with `shiftLightFactor` 1. For a racing car, 0.9 to 0.96 with
+  `shiftUpAt` 0.97.
 - A `direct` power unit has none of this and pulls from rest at its full
   `maxWheelTorque`; use it for traffic.
 
