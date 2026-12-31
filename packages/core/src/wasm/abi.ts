@@ -53,6 +53,17 @@ export interface CpExports {
   sp_world_set_surfaces(handle: number, jsonPtr: number, jsonLen: number): number;
   /** `wheel` 0 … 3, or 4 for every wheel. */
   sp_world_set_surface(handle: number, vehicle: number, wheel: number, surface: number): number;
+  sp_world_set_extra_mass(handle: number, vehicle: number, extra: number): number;
+  /** NaN leaves a value as it is. */
+  sp_world_set_tire(
+    handle: number,
+    vehicle: number,
+    wheel: number,
+    worn: number,
+    treadC: number,
+    carcassC: number,
+  ): number;
+  sp_world_set_slipstream(handle: number, on: number): number;
   sp_world_set_step_count(handle: number, count: number): number;
   sp_world_wheel_rays(handle: number, vehicle: number, out: number, cap: number): number;
   sp_world_contact_rays(handle: number, vehicle: number, out: number, cap: number): number;

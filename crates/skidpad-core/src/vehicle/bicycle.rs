@@ -13,7 +13,7 @@
 
 use super::Derived;
 use crate::assists::{self, AssistTelemetry, WheelObs};
-use crate::definition::VehicleDefinition;
+use crate::definition::{ChassisDef, VehicleDefinition};
 use crate::drivetrain::{Drivetrain, WheelDyn};
 use crate::input::VehicleInput;
 use crate::snapshot::Snapshottable;
@@ -89,6 +89,12 @@ pub struct BicycleVehicle {
     pub assist_telemetry: AssistTelemetry,
     /// Aero lift at each axle, N, positive up (ADR-0015).
     pub aero_lift: [f64; 2],
+    /// Shares of the drag and the lift lost to a car ahead (ADR-0058), set
+    /// by the world every host step; zero without the slipstream.
+    pub slipstream: [f64; 2],
+    /// Mass on board beyond the definition's, kg (ADR-0057). Set by the
+    /// host; not in the snapshot.
+    pub extra_mass: f64,
     /// Surface id of the flat ground under each wheel (ADR-0014), in the
     /// four-wheel order. Each axle runs on the mean of its two wheels'
     /// surfaces.
@@ -134,6 +140,8 @@ impl BicycleVehicle {
             steering_parts: [0.0; 5],
             assist_telemetry: AssistTelemetry::default(),
             aero_lift: [0.0, 0.0],
+            slipstream: [0.0, 0.0],
+            extra_mass: 0.0,
             surface_ids: [0; 4],
             surface_grips: [1.0; 4],
             ground_slope: [0.0, 0.0],
@@ -254,6 +262,12 @@ impl BicycleVehicle {
         self.drivetrain.reset();
     }
 
+    /// See [`super::VehicleModel::set_loaded_chassis`].
+    pub(crate) fn set_loaded_chassis(&mut self, chassis: ChassisDef, extra: f64) {
+        self.def.chassis = chassis;
+        self.extra_mass = extra;
+    }
+
     /// Set a forward speed with wheels rolling to match.
     pub fn set_speed(&mut self, vx: f64) {
         self.vx = vx;
@@ -320,7 +334,7 @@ impl BicycleVehicle {
         // (ADR-0015); the lift at each axle adds to its load directly, the
         // single-track model having no springs for it to go through.
         let aero = &self.def.aero;
-        let q_lift = aero.q_area() * self.vx * self.vx;
+        let q_lift = aero.q_area() * self.vx * self.vx * (1.0 - self.slipstream[1]);
         self.aero_lift = [
             aero.lift_coefficient_front * q_lift,
             aero.lift_coefficient_rear * q_lift,
@@ -610,7 +624,7 @@ impl BicycleVehicle {
 
         // --- aero drag (ADR-0015) --------------------------------------------
         let speed = self.speed();
-        let q = aero.q_area() * aero.drag_coefficient * speed;
+        let q = aero.q_area() * aero.drag_coefficient * speed * (1.0 - self.slipstream[0]);
         self.drag_force = q * speed;
         body_fx -= q * self.vx;
         body_fy -= q * self.vy;
@@ -778,9 +792,13 @@ impl BicycleVehicle {
             rec[t::TREAD_TEMP_FL + i] = 0.0;
             rec[t::CARCASS_TEMP_FL + i] = 0.0;
             rec[t::TIRE_PRESSURE_FL + i] = 0.0;
+            rec[t::TIRE_GRIP_FL + i] = 1.0;
             let tire = &self.def.axles[i / 2].tire;
             super::four_wheel::write_grip_telemetry(&ax.out, 0.5, &ax.transient, tire, i, rec);
         }
+        rec[t::EXTRA_MASS] = self.extra_mass;
+        rec[t::SLIPSTREAM_DRAG] = self.slipstream[0];
+        rec[t::SLIPSTREAM_LIFT] = self.slipstream[1];
         rec[t::AERO_LIFT_F] = self.aero_lift[0];
         rec[t::AERO_LIFT_R] = self.aero_lift[1];
         rec[t::GEOMETRIC_TRANSFER_F] = 0.0;

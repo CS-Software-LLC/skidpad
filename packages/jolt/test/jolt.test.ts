@@ -145,3 +145,32 @@ describe("Jolt host on a slope", () => {
     world.free();
   });
 });
+
+describe.each<UpAxis>(["y", "z"])("extra mass on Jolt with %s up (ADR-0057)", (up) => {
+  it("gives the core and the body the same mass and inertia", () => {
+    const jolt = groundScene(up);
+    const world = sp.createWorld(1);
+    const def = preset("sportsRwd");
+    const car = world.addVehicle(def);
+    const body = createChassisBody(Jolt, jolt, def, { up, objectLayer: MOVING });
+    const host = new JoltVehicle(Jolt, jolt, world, car, body, { up });
+    host.setExtraMass(100, def);
+    for (let k = 0; k < 240; k++) {
+      host.step(1 / 60);
+      jolt.Step(1 / 60, 1);
+    }
+    const mass = def.chassis.mass + 100;
+    const motion = body.GetMotionProperties();
+    expect(motion.GetInverseMass() * mass).toBeCloseTo(1, 4);
+    const share = mass / def.chassis.mass;
+    const inverse = motion.GetLocalSpaceInverseInertia();
+    const diagonal = (k: number) => inverse.GetColumn3(k).GetComponent(k);
+    expect(diagonal(0) * def.chassis.rollInertia * share).toBeCloseTo(1, 4);
+    expect(diagonal(up === "y" ? 1 : 2) * def.chassis.yawInertia * share).toBeCloseTo(1, 4);
+    const loads = ["FL", "FR", "RL", "RR"].map((s) => world.read(car, `TireLoad_${s}`));
+    expect(loads.reduce((a, b) => a + b, 0) / (mass * 9.80665)).toBeCloseTo(1, 2);
+    expect(position(body, up).z).toBeLessThan(def.chassis.cgHeight - 0.001);
+    host.dispose();
+    world.free();
+  });
+});

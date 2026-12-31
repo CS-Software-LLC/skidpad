@@ -57,8 +57,17 @@ referenced to, and the air density. `liftCoefficientFront` and
 `liftCoefficientRear` (default 0, accepted within ±10) give a lift force at
 each axle from the forward speed squared; negative is downforce.
 `dragHeightAboveCg` (m, default 0) is how far above the centre of mass the
-drag acts, which pitches the nose up at speed. See
+drag acts, which pitches the nose up at speed. `slipstreamDragLoss` (default
+0.31) and `slipstreamLiftLoss` (default 0.54), both 0 to 1, are the most the
+car loses close behind another while `World.setSlipstream` is on. See
 [aerodynamics](/concepts/aero).
+
+## Fuel and other load
+
+`chassis.mass` is the car as it starts. For mass that changes while it drives,
+use `world.setExtraMass(vehicle, kg)`, or the adapter's `setExtraMass` on
+Rapier and Jolt so that the host's body changes too. It can be called as often
+as you like; the car sits lower under it, and it stays through a reset.
 
 `validateDefinition()` warns when the static load would compress a spring
 beyond its bump travel, which means the car rests on its bump stops.

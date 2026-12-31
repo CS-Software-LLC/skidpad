@@ -203,6 +203,13 @@ export const CHANNEL_NAMES = [
   "Diverged",
   "ShiftTimer",
   "RevLimiter",
+  "TireGrip_FL",
+  "TireGrip_FR",
+  "TireGrip_RL",
+  "TireGrip_RR",
+  "ExtraMass",
+  "SlipstreamDrag",
+  "SlipstreamLift",
 ] as const;
 
 /** A telemetry channel name; `World.read` checks it at compile time. */

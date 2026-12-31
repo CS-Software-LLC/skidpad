@@ -63,3 +63,5 @@ Rejected.
 | [0054](0054-usb-standard-force-feedback.md)             | Force feedback by the USB standard, on wheels nobody here has driven    | Proposed                  |
 | [0055](0055-tire-wear.md)                               | Tire wear                                                               | Proposed                  |
 | [0056](0056-grip-loss-with-lean.md)                     | Grip loss with lean for the feel tire                                   | Proposed                  |
+| [0057](0057-changing-a-car-while-it-drives.md)          | Changing a car while it drives                                          | Proposed                  |
+| [0058](0058-slipstream.md)                              | Slipstream                                                              | Proposed                  |

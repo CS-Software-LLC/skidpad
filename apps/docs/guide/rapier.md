@@ -78,6 +78,12 @@ A collider the map does not know reads as id 0, the reference surface, as
 does any id beyond the table. If you drive the core without the adapter,
 set `surfaceId` on the `WheelContact` you pass to `writeWheelContact`.
 
+## Fuel and other load
+
+`car.setExtraMass(kg, def)` changes the mass of the car while it drives, in
+the core and on the Rapier body alike. `world.setExtraMass` changes only the
+core's side.
+
 ## Determinism
 
 The core is bit-exact for a given sequence of body states and contacts. Rapier

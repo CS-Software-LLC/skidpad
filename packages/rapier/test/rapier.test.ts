@@ -182,3 +182,61 @@ describe("Rapier builds and definitions", () => {
     expect(body.mass()).toBeCloseTo(full.chassis.mass, 6);
   });
 });
+
+describe.each<UpAxis>(["y", "z"])("extra mass on Rapier with %s up (ADR-0057)", (up) => {
+  it("gives the core and the body the same mass and inertia", () => {
+    const scene = groundScene(up);
+    const world = sp.createWorld(1);
+    const def = preset("sportsRwd");
+    const car = world.addVehicle(def);
+    const body = createChassisBody(RAPIER, scene, def, { up });
+    const host = new RapierVehicle(RAPIER, world, car, body, scene, { up });
+    host.setExtraMass(100, def);
+    for (let k = 0; k < 240; k++) {
+      host.step(1 / 60);
+      scene.step();
+    }
+    const mass = def.chassis.mass + 100;
+    expect(body.mass()).toBeCloseTo(mass, 2);
+    const share = mass / def.chassis.mass;
+    const inertia = body.principalInertia();
+    expect(inertia.x / (def.chassis.rollInertia * share)).toBeCloseTo(1, 4);
+    expect((up === "y" ? inertia.y : inertia.z) / (def.chassis.yawInertia * share)).toBeCloseTo(
+      1,
+      4,
+    );
+    const loads = ["FL", "FR", "RL", "RR"].map((s) => world.read(car, `TireLoad_${s}`));
+    expect(loads.reduce((a, b) => a + b, 0) / (mass * 9.80665)).toBeCloseTo(1, 2);
+    // The springs keep their preload, so the car sits lower.
+    expect(heightOf(body, up)).toBeLessThan(def.chassis.cgHeight - 0.001);
+    host.setExtraMass(0, def);
+    host.step(1 / 60);
+    scene.step(); // Rapier takes new mass properties at its next step
+    expect(body.mass()).toBeCloseTo(def.chassis.mass, 2);
+    world.free();
+  });
+
+  it("finds the car ahead for the slipstream", () => {
+    const scene = groundScene(up);
+    const world = sp.createWorld(2);
+    world.setSlipstream(true);
+    const def = preset("sportsRwd");
+    const hosts = [12, 0].map((x) => {
+      const car = world.addVehicle(def);
+      const z = def.chassis.cgHeight;
+      const position: [number, number, number] = up === "y" ? [x, z, 0] : [x, 0, z];
+      const body = createChassisBody(RAPIER, scene, def, { up, position });
+      body.setLinvel({ x: 50, y: 0, z: 0 }, true);
+      return new RapierVehicle(RAPIER, world, car, body, scene, { up });
+    });
+    for (let k = 0; k < 30; k++) {
+      for (const h of hosts) h.beforeStep();
+      world.step(1 / 60);
+      for (const h of hosts) h.afterStep(1 / 60);
+      scene.step();
+    }
+    expect(world.read(0, "SlipstreamDrag")).toBe(0);
+    expect(world.read(1, "SlipstreamDrag")).toBeGreaterThan(0.05);
+    world.free();
+  });
+});

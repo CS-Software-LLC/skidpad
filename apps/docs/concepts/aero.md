@@ -45,6 +45,21 @@ weight again pressing down on it. The balance of front to rear lift sets the aer
 shifts the handling balance with speed in the same way the static weight
 distribution sets it at low speed.
 
+## Slipstream
+
+With `world.setSlipstream(true)` a car close behind another in the same world
+drives in its wake ([ADR-0058](https://github.com/CS-Software-LLC/skidpad/blob/main/docs/adr/0058-slipstream.md)). It loses a share of
+its drag, so it catches up on the straight, and a larger share of its
+downforce, so it has less grip in the corner behind.
+`aero.slipstreamDragLoss` (default 0.31) and `aero.slipstreamLiftLoss`
+(default 0.54) are the most it can lose. The loss fades with the gap and is
+gone at 24 car lengths, or where the cars no longer overlap sideways. It is
+off by default.
+
+The curves run through published measurements. The default for downforce comes
+from Formula 1 cars up to 2021, which lost more than most, and both axles lose
+the same share. The car ahead is not affected.
+
 ## The open-wheeler preset
 
 `openWheeler` is a junior single-seater in the 600 kg class with lift
@@ -63,7 +78,9 @@ sheets; the kart has none.
 
 `DragForce` is the drag magnitude in newtons. `AeroLift_F` and `AeroLift_R`
 are the lift forces at each axle, positive up, so a car with downforce shows
-negative values that grow with the square of speed.
+negative values that grow with the square of speed. `SlipstreamDrag` and
+`SlipstreamLift` are the shares of each lost to the car ahead, 0 to 1; the
+forces already have them taken off.
 
 ## Tuning
 

@@ -20,7 +20,7 @@ use skidpad_core::validation::{
     understeer, weave,
 };
 use skidpad_core::vehicle::{HostMode, WHEEL_COUNT};
-use skidpad_core::world::{Lod, WorldError};
+use skidpad_core::world::{Lod, TireChange, WorldError};
 use skidpad_core::world::{
     HOST_CONTACT_STRIDE, HOST_IN_BODY_LEN, HOST_IN_STRIDE, HOST_OUT_BODY_LEN, HOST_OUT_STRIDE,
     HOST_OUT_WHEEL_STRIDE, WHEEL_RAY_STRIDE,
@@ -755,6 +755,53 @@ pub extern "C" fn sp_world_set_surface(handle: u32, vehicle: u32, wheel: u32, su
             Err(e) => world_error_code(e),
         },
     )
+}
+
+/// Mass on board a vehicle beyond its definition's, kg (ADR-0057).
+#[no_mangle]
+pub extern "C" fn sp_world_set_extra_mass(handle: u32, vehicle: u32, extra: f64) -> i32 {
+    unwrap_code(
+        with_world(handle, |w| w.set_extra_mass(vehicle as usize, extra)),
+        |r| match r {
+            Ok(()) => OK,
+            Err(e) => world_error_code(e),
+        },
+    )
+}
+
+/// Change the tire on wheel 0 … 3 of a vehicle (ADR-0057). NaN leaves a
+/// value as it is.
+#[no_mangle]
+pub extern "C" fn sp_world_set_tire(
+    handle: u32,
+    vehicle: u32,
+    wheel: u32,
+    worn: f64,
+    tread_c: f64,
+    carcass_c: f64,
+) -> i32 {
+    let given = |v: f64| if v.is_nan() { None } else { Some(v) };
+    let change = TireChange {
+        worn: given(worn),
+        tread_c: given(tread_c),
+        carcass_c: given(carcass_c),
+    };
+    unwrap_code(
+        with_world(handle, |w| {
+            w.set_tire(vehicle as usize, wheel as usize, change)
+        }),
+        |r| match r {
+            Ok(()) => OK,
+            Err(e) => world_error_code(e),
+        },
+    )
+}
+
+/// Turn the slipstream between a world's vehicles on (1) or off (0)
+/// (ADR-0058).
+#[no_mangle]
+pub extern "C" fn sp_world_set_slipstream(handle: u32, on: u32) -> i32 {
+    unwrap_code(with_world(handle, |w| w.set_slipstream(on != 0)), |()| OK)
 }
 
 /// Reset a vehicle at `(x, y)` facing `yaw`, or along `(dx, dy)` when that

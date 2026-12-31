@@ -3,14 +3,14 @@
 //! layer can expose them as typed-array views with no copying.
 
 use crate::ai::{AiConfig, AiDriver, AiStatus};
-use crate::definition::{VehicleDefinition, VehicleModelKind};
+use crate::definition::{ChassisDef, VehicleDefinition, VehicleModelKind};
 use crate::geom::{Quat, Vec3};
 use crate::input::VehicleInput;
 use crate::snapshot::{SnapshotError, Snapshottable};
 use crate::surface::{Surface, SurfaceTable};
 use crate::telemetry;
 use crate::tire::envelope::{TIRE_POINTS, TIRE_POINT_COUNT};
-use crate::vehicle::{HostMode, VehicleModel, WheelContact, WHEEL_COUNT};
+use crate::vehicle::{slipstream, HostMode, VehicleModel, WheelContact, WHEEL_COUNT};
 use skidpad_math as m;
 
 /// Largest state any vehicle type can have, in `f64` values.
@@ -144,6 +144,43 @@ pub struct Vehicle {
     /// Planar pose `(x, y, yaw)` at the end of the last healthy step: where
     /// the divergence guard puts the vehicle back.
     last_good: [f64; 3],
+    /// Mass on board beyond the definition's, kg (ADR-0057).
+    extra_mass: f64,
+}
+
+/// New values for one tire (ADR-0057); what is `None` stays as it is.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct TireChange {
+    /// Share of the tread gone, 0 (new) to 1 (worn out). Needs `tireWear`.
+    pub worn: Option<f64>,
+    /// Tread temperature, °C, -60 to 300. Needs `tireHeat`.
+    pub tread_c: Option<f64>,
+    /// Temperature of the carcass and the air inside, °C, the same limits.
+    pub carcass_c: Option<f64>,
+}
+
+/// The chassis with `extra` kg in it, spread as the car's own mass is, so
+/// the centre of mass stays and the inertias grow in proportion.
+fn loaded_chassis(def: &VehicleDefinition, extra: f64) -> Result<ChassisDef, WorldError> {
+    let mut c = def.chassis.clone();
+    if extra == 0.0 {
+        return Ok(c);
+    }
+    let share = 1.0 + extra / c.mass;
+    if !(0.5..=2.0).contains(&share) {
+        return Err(WorldError::Invalid(vec![format!(
+            "extra mass must leave the car between half and twice chassis.mass (got {extra} kg on {} kg)",
+            c.mass
+        )]));
+    }
+    c.mass += extra;
+    c.yaw_inertia *= share;
+    c.roll_inertia *= share;
+    c.pitch_inertia *= share;
+    let mut loaded = def.clone();
+    loaded.chassis = c.clone();
+    loaded.validate().map_err(WorldError::Invalid)?;
+    Ok(c)
 }
 
 impl Vehicle {
@@ -178,6 +215,8 @@ pub struct World {
     scratch: Vec<f64>,
     /// What each contact surface id means (ADR-0014).
     surfaces: SurfaceTable,
+    /// Whether cars take the air off those behind them (ADR-0058).
+    slipstream: bool,
     /// Path-following drivers (ADR-0020), one slot per vehicle.
     ai: Vec<Option<AiDriver>>,
     /// Number of host steps taken.
@@ -227,6 +266,7 @@ impl World {
             host_out: vec![0.0; capacity * HOST_OUT_STRIDE],
             scratch: vec![0.0; MAX_STATE_LEN],
             surfaces: SurfaceTable::REFERENCE,
+            slipstream: false,
             ai: Vec::with_capacity(capacity),
             step_count: 0,
         }
@@ -309,6 +349,7 @@ impl World {
             lod_rate_hz: 0.0,
             health: Health::default(),
             last_good: [0.0; 3],
+            extra_mass: 0.0,
         });
         self.ai.push(None);
         self.clear_host_records(idx);
@@ -495,6 +536,9 @@ impl World {
         if !(dt > 0.0) {
             return;
         }
+        if self.slipstream {
+            self.find_slipstreams();
+        }
         for (i, v) in self.vehicles.iter_mut().enumerate() {
             let external =
                 matches!(&v.model, VehicleModel::FourWheel(f) if f.host_mode == HostMode::External);
@@ -633,7 +677,9 @@ impl World {
             if matches!(&v.model, VehicleModel::FourWheel(f) if f.host_mode == HostMode::External) {
                 return Err(WorldError::WrongModel(i));
             }
+            let chassis = loaded_chassis(&v.authored, v.extra_mass)?;
             v.model.convert_to(target, &v.authored);
+            v.model.set_loaded_chassis(chassis, v.extra_mass);
         }
         v.lod = lod;
         v.lod_rate_hz = substep_rate_hz;
@@ -754,7 +800,9 @@ impl World {
                 && bytes[4..8] == crate::snapshot::VERSION.to_le_bytes()
                 && bytes.len() >= 12 + 8 * count
             {
+                let chassis = loaded_chassis(&v.authored, v.extra_mass)?;
                 v.model.convert_to(other, &v.authored);
+                v.model.set_loaded_chassis(chassis, v.extra_mass);
                 v.model
                     .restore_from(bytes, &mut self.scratch)
                     .map_err(WorldError::Snapshot)?;
@@ -791,6 +839,117 @@ impl World {
         let rec = &mut self.telemetry[i * telemetry::STRIDE..(i + 1) * telemetry::STRIDE];
         self.vehicles[i].model.write_telemetry(&input, rec);
         self.remember_pose(i);
+    }
+
+    /// Mass on board vehicle `i` beyond its definition's, kg: fuel, a
+    /// passenger, ballast; negative for less (ADR-0057). It stays through
+    /// resets, new definitions and levels of detail, and is not in the
+    /// snapshot. An external host's body must be given it too.
+    pub fn set_extra_mass(&mut self, i: usize, extra: f64) -> Result<(), WorldError> {
+        let v = self
+            .vehicles
+            .get_mut(i)
+            .ok_or(WorldError::NoSuchVehicle(i))?;
+        let chassis = loaded_chassis(&v.authored, extra)?;
+        v.extra_mass = extra;
+        v.model.set_loaded_chassis(chassis, extra);
+        self.telemetry[i * telemetry::STRIDE + telemetry::EXTRA_MASS] = extra;
+        Ok(())
+    }
+
+    /// Change the tire on one wheel of vehicle `i` and nothing else about
+    /// the car (ADR-0057).
+    pub fn set_tire(&mut self, i: usize, wheel: usize, c: TireChange) -> Result<(), WorldError> {
+        let v = self
+            .vehicles
+            .get_mut(i)
+            .ok_or(WorldError::NoSuchVehicle(i))?;
+        let bad = |what: &str| Err(WorldError::Invalid(vec![String::from(what)]));
+        if wheel >= WHEEL_COUNT {
+            return bad("wheel index must be 0 to 3 (FL, FR, RL, RR)");
+        }
+        let Some(four) = v.model.as_four_wheel_mut() else {
+            return bad("a tire can only be changed on the four-wheel model");
+        };
+        if let Some(worn) = c.worn {
+            if !four.definition().tire_wear.enabled {
+                return bad("a tire's wear needs tireWear.enabled");
+            }
+            if !(0.0..=1.0).contains(&worn) {
+                return bad("a tire's wear must be between 0 and 1");
+            }
+        }
+        for t in [c.tread_c, c.carcass_c].into_iter().flatten() {
+            if !four.definition().tire_heat.enabled {
+                return bad("a tire's temperature needs tireHeat.enabled");
+            }
+            if !(-60.0..=300.0).contains(&t) {
+                return bad("a tire's temperature must be between -60 and 300 °C");
+            }
+        }
+        four.set_tire(wheel, &c);
+        self.refresh_telemetry(i);
+        Ok(())
+    }
+
+    /// Whether a car close behind another has less drag and less lift
+    /// (ADR-0058). Default off. Not in the snapshot.
+    pub fn set_slipstream(&mut self, on: bool) {
+        self.slipstream = on;
+        if !on {
+            for v in &mut self.vehicles {
+                v.model.set_slipstream([0.0, 0.0]);
+            }
+        }
+    }
+
+    /// Every car's slipstream for the coming step, from where all of them
+    /// are at its start, so their order does not matter. The strongest one
+    /// counts.
+    #[inline(never)]
+    fn find_slipstreams(&mut self) {
+        for i in 0..self.vehicles.len() {
+            if self.vehicles[i].lod == Lod::Frozen {
+                continue;
+            }
+            let own = self.motion(i);
+            let mut most = [0.0, 0.0];
+            for j in 0..self.vehicles.len() {
+                if j == i || self.vehicles[j].lod == Lod::Frozen {
+                    continue;
+                }
+                let s = slipstream::strength(&self.vehicles[j].authored, self.motion(j), own);
+                most = [m::max(most[0], s[0]), m::max(most[1], s[1])];
+            }
+            let v = &mut self.vehicles[i];
+            let aero = &v.authored.aero;
+            let loss = [
+                aero.slipstream_drag_loss * most[0],
+                aero.slipstream_lift_loss * most[1],
+            ];
+            v.model.set_slipstream(loss);
+        }
+    }
+
+    /// Where vehicle `i`'s centre of mass is and how it moves as the next
+    /// step begins. An external host has already written its own.
+    fn motion(&self, i: usize) -> (Vec3, Vec3) {
+        let model = &self.vehicles[i].model;
+        match model {
+            VehicleModel::FourWheel(f) if f.host_mode == HostMode::External => {
+                let rec = &self.host_in[i * HOST_IN_STRIDE..(i + 1) * HOST_IN_STRIDE];
+                (
+                    Vec3::new(rec[0], rec[1], rec[2]),
+                    Vec3::new(rec[7], rec[8], rec[9]),
+                )
+            }
+            VehicleModel::FourWheel(f) => (f.pos, f.vel),
+            VehicleModel::SingleTrack(b) => {
+                let (vx, vy) = model.planar_velocity();
+                let z = b.definition().chassis.cg_height;
+                (Vec3::new(b.x, b.y, z), Vec3::new(vx, vy, 0.0))
+            }
+        }
     }
 
     pub fn reset_vehicle(&mut self, i: usize, x: f64, y: f64, yaw: f64) -> Result<(), WorldError> {
@@ -835,6 +994,7 @@ impl World {
             .vehicles
             .get_mut(i)
             .ok_or(WorldError::NoSuchVehicle(i))?;
+        let chassis = loaded_chassis(&def, v.extra_mass)?;
         v.substep_rate_hz = def.simulation.substep_rate_hz;
         if let Some(ai) = self.ai[i].as_mut() {
             ai.set_definition(&def);
@@ -847,6 +1007,7 @@ impl World {
         }
         v.authored = def;
         v.model.set_definition(running);
+        v.model.set_loaded_chassis(chassis, v.extra_mass);
         let rec = &mut self.telemetry[i * telemetry::STRIDE..(i + 1) * telemetry::STRIDE];
         v.model.write_telemetry(&VehicleInput::default(), rec);
         Ok(())

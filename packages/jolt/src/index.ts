@@ -130,7 +130,7 @@ export class Frame {
   readonly toScene: Quat;
   private readonly tmp: Quat = [0, 0, 0, 1];
 
-  constructor(up: UpAxis) {
+  constructor(readonly up: UpAxis) {
     this.toCore = up === "y" ? Y_TO_Z : IDENTITY;
     this.toScene = up === "y" ? Z_TO_Y : IDENTITY;
   }
@@ -186,6 +186,26 @@ export function chassisSizing(def: PartialVehicleDefinition): ChassisSizing {
   return c as ChassisSizing;
 }
 
+/** Set mass and principal inertia to the definition's chassis with `extra` kg in it. */
+function setMassProperties(
+  Jolt: JoltModule,
+  out: JoltNs.MassProperties,
+  c: ChassisSizing,
+  up: UpAxis,
+  extra: number,
+): void {
+  const share = 1 + extra / c.mass;
+  const roll = c.rollInertia * share;
+  const pitch = c.pitchInertia * share;
+  const yaw = c.yawInertia * share;
+  // Principal inertia in the body's local frame: with y up, local y is the
+  // core's z (yaw) and local z the core's −y (pitch).
+  const diag = up === "y" ? new Jolt.Vec3(roll, yaw, pitch) : new Jolt.Vec3(roll, pitch, yaw);
+  out.mMass = c.mass + extra;
+  out.mInertia = Jolt.Mat44.prototype.sScaleVec3(diag);
+  Jolt.destroy(diag);
+}
+
 export function createChassisBody(
   Jolt: JoltModule,
   jolt: JoltNs.JoltInterface,
@@ -205,12 +225,6 @@ export function createChassisBody(
     Math.max(0.1, Math.min(0.3, c.cgHeight - 0.12)),
   ];
   const heScene = up === "y" ? [he[0], he[2], he[1]] : he;
-  // Principal inertia in the body's local frame: with y up, local y is the
-  // core's z (yaw) and local z the core's −y (pitch).
-  const inertia: Vec3 =
-    up === "y"
-      ? [c.rollInertia, c.yawInertia, c.pitchInertia]
-      : [c.rollInertia, c.pitchInertia, c.yawInertia];
 
   const half = new Jolt.Vec3(heScene[0]!, heScene[1]!, heScene[2]!);
   const shape = new Jolt.BoxShape(half, 0.02, undefined as unknown as JoltNs.PhysicsMaterial);
@@ -224,9 +238,7 @@ export function createChassisBody(
     options.objectLayer ?? 1,
   );
   settings.mOverrideMassProperties = Jolt.EOverrideMassProperties_MassAndInertiaProvided;
-  settings.mMassPropertiesOverride.mMass = c.mass;
-  const diag = new Jolt.Vec3(inertia[0], inertia[1], inertia[2]);
-  settings.mMassPropertiesOverride.mInertia = Jolt.Mat44.prototype.sScaleVec3(diag);
+  setMassProperties(Jolt, settings.mMassPropertiesOverride, c, up, 0);
   settings.mAllowSleeping = false;
   settings.mLinearDamping = 0;
   settings.mAngularDamping = 0;
@@ -237,7 +249,6 @@ export function createChassisBody(
   Jolt.destroy(half);
   Jolt.destroy(pos);
   Jolt.destroy(rot);
-  Jolt.destroy(diag);
   return body;
 }
 
@@ -482,6 +493,21 @@ export class JoltVehicle {
   /** Hand the vehicle back to the built-in host. */
   detach(): void {
     this.world.setHostMode(this.vehicle, "builtin");
+  }
+
+  /**
+   * Mass on board beyond the definition's, kg (`World.setExtraMass`), for
+   * the core and the body alike. `def` is the vehicle's definition, whose
+   * mass and inertia the body was made with.
+   */
+  setExtraMass(kg: number, def: PartialVehicleDefinition): void {
+    const { Jolt } = this;
+    const c = chassisSizing(def);
+    this.world.setExtraMass(this.vehicle, kg);
+    const mass = new Jolt.MassProperties();
+    setMassProperties(Jolt, mass, c, this.frame.up, kg);
+    this.body.GetMotionProperties().SetMassProperties(Jolt.EAllowedDOFs_All, mass);
+    Jolt.destroy(mass);
   }
 
   /** Free the adapter's Jolt-heap scratch objects. The body stays yours. */

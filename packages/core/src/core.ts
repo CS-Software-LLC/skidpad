@@ -103,6 +103,16 @@ function wheelIndex(wheel: Wheel): number {
   return i;
 }
 
+/** New values for one tire ({@link World.setTire}). */
+export interface TireChange {
+  /** Share of the tread gone, 0 (new) to 1 (worn out). */
+  worn?: number;
+  /** Tread temperature, °C, −60 to 300. */
+  treadC?: number;
+  /** Temperature of the carcass and the air inside, °C, −60 to 300. */
+  carcassC?: number;
+}
+
 export interface TireInput {
   fz: number;
   slipRatio: number;
@@ -1436,6 +1446,61 @@ export class World {
         surfaceId >>> 0,
       ),
     );
+  }
+
+  /**
+   * Mass on board beyond the definition's, kg (ADR-0057): fuel, a
+   * passenger, ballast; negative for less, such as a tank that empties.
+   * Nothing else about the car changes, so it is cheap enough for every few
+   * steps. It counts as spread like the car's own mass, and the springs
+   * keep their preload, so a heavier car sits lower. It stays through
+   * `resetVehicle`, `setDefinition` and `setLod`, and is not in a snapshot.
+   * The car must keep between half and twice its mass.
+   *
+   * On an external host use the adapter's `setExtraMass`, which gives the
+   * host's body the same mass.
+   */
+  setExtraMass(vehicle: number, kg: number): void {
+    this.sp.check(this.sp.exports.sp_world_set_extra_mass(this.handle, vehicle, kg));
+  }
+
+  /**
+   * Change the tire on one wheel, or its state, and nothing else about the
+   * car (ADR-0057): `{ worn: 0 }` at a pit stop, or what the telemetry said
+   * before a `resetVehicle`, to keep the tires. A field left out stays as it
+   * is. `worn` needs `tireWear.enabled`, the temperatures `tireHeat.enabled`.
+   * Four-wheel model only.
+   */
+  setTire(vehicle: number, wheel: Wheel, tire: TireChange): void {
+    const { worn, treadC, carcassC } = tire;
+    for (const [name, v] of Object.entries({ worn, treadC, carcassC })) {
+      if (v !== undefined && !Number.isFinite(v)) {
+        throw new SkidpadError(
+          `a tire's ${name} must be a number (got ${String(v)})`,
+          ErrorCode.InvalidDefinition,
+        );
+      }
+    }
+    this.sp.check(
+      this.sp.exports.sp_world_set_tire(
+        this.handle,
+        vehicle,
+        wheelIndex(wheel),
+        worn ?? Number.NaN,
+        treadC ?? Number.NaN,
+        carcassC ?? Number.NaN,
+      ),
+    );
+  }
+
+  /**
+   * Whether a car close behind another in this world has less drag, and
+   * less downforce (ADR-0058). Default off. How much is in each car's
+   * `aero.slipstreamDragLoss` and `aero.slipstreamLiftLoss`. Not in a
+   * snapshot.
+   */
+  setSlipstream(on: boolean): void {
+    this.sp.check(this.sp.exports.sp_world_set_slipstream(this.handle, on ? 1 : 0));
   }
 
   /**

@@ -623,6 +623,14 @@ pub struct AeroDef {
     /// moves load rearward at speed; zero puts it through the centre of
     /// mass.
     pub drag_height_above_cg: f64,
+    /// Most of its drag the car loses close behind another, 0 to 1
+    /// (ADR-0058). Default 0.31. Higher: a stronger tow. Used only while
+    /// the world's slipstream is on.
+    pub slipstream_drag_loss: f64,
+    /// Most of its lift or downforce the car loses there, 0 to 1. Default
+    /// 0.54, for a car that lives by its wings. Higher: it slides wide
+    /// sooner when it follows through a corner.
+    pub slipstream_lift_loss: f64,
 }
 
 impl Default for AeroDef {
@@ -634,6 +642,8 @@ impl Default for AeroDef {
             lift_coefficient_front: 0.0,
             lift_coefficient_rear: 0.0,
             drag_height_above_cg: 0.0,
+            slipstream_drag_loss: 0.31,
+            slipstream_lift_loss: 0.54,
         }
     }
 }
@@ -998,6 +1008,14 @@ impl VehicleDefinition {
                     "aero.{name} must be within ±{} (got {v})",
                     AeroDef::MAX_LIFT_COEFFICIENT
                 ));
+            }
+        }
+        for (name, v) in [
+            ("slipstreamDragLoss", self.aero.slipstream_drag_loss),
+            ("slipstreamLiftLoss", self.aero.slipstream_lift_loss),
+        ] {
+            if !(0.0..=1.0).contains(&v) {
+                e.push(format!("aero.{name} must be between 0 and 1 (got {v})"));
             }
         }
         if !self.aero.drag_height_above_cg.is_finite()

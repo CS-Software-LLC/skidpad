@@ -683,6 +683,13 @@ export interface AeroDefinition {
   liftCoefficientRear: number;
   /** Height of the drag's line of action above the centre of mass, m; drag up high lifts the nose. */
   dragHeightAboveCg: number;
+  /**
+   * Most of its drag the car loses close behind another, 0 to 1 (ADR-0058).
+   * Default 0.31. Used only with `World.setSlipstream` on.
+   */
+  slipstreamDragLoss: number;
+  /** Most of its lift or downforce the car loses there, 0 to 1. Default 0.54, for a winged car. */
+  slipstreamLiftLoss: number;
 }
 
 /**
