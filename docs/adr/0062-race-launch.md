@@ -58,7 +58,7 @@ is with both pedals down for a second first:
 | ------------ | -------------- | --------------------- | ------------- | -------- |
 | Cup roadster | 5.48           | 4.95                  | 5.36 (5,000)  | 5.20     |
 | GT car       | 3.31           | 3.39                  | 3.29 (4,000)  | 3.24     |
-| Formula car  | 3.16           | spun, never got there | 2.86 (3,500)  | 2.85     |
+| Formula car  | 3.16           | spun, never got there | 3.04 (3,000)  | 3.05     |
 
 These ran in a throwaway copy of the game with this core, not in this
 repository's tests.
@@ -75,15 +75,17 @@ in mph.
 | GT car 50 %       | 1,256, 12.5    | 1,675, 15.7    |
 | GT car 75 %       | 1,612, 25.7    | 2,644, 29.3    |
 | Formula car 25 %  | 1,627, 3.6     | 1,627, 3.6     |
-| Formula car 50 %  | 1,864, 11.0    | 2,000, 11.6    |
-| Formula car 75 %  | 2,184, 20.8    | 2,625, 24.2    |
+| Formula car 50 %  | 1,864, 11.0    | 1,875, 11.1    |
+| Formula car 75 %  | 2,184, 20.8    | 2,344, 22.0    |
 
 **The cup roadster loses 0.25 s against a start off the limiter.** That one
 used the engine's own momentum from 7,500 rpm with the wheels spinning.
 
 **Too high a speed spins the wheels** in a car with more torque than grip. The
-formula car, without traction control, held on at 3,750 rpm and broke loose at
-4,000 from idle.
+formula car, without traction control, did 0-60 mph in 2.86 s with 3,500 rpm
+when it stood still first. With the pedal already down as the game set it on the
+road, it broke loose at 3,250 and 3,500 on all four tracks and spun round on
+two. At 3,000 it was no worse than without a launch.
 
 ## Alternatives considered
 
