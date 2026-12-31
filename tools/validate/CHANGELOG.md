@@ -1,5 +1,13 @@
 # @skidpad/validate
 
+## 0.21.0
+
+### Patch Changes
+
+- Updated dependencies [2fd0b3c]
+  - @skidpad/core@0.21.0
+  - @skidpad/presets@0.21.0
+
 ## 0.20.0
 
 ### Patch Changes
