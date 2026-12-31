@@ -65,3 +65,4 @@ Rejected.
 | [0056](0056-grip-loss-with-lean.md)                     | Grip loss with lean for the feel tire                                   | Proposed                  |
 | [0057](0057-changing-a-car-while-it-drives.md)          | Changing a car while it drives                                          | Proposed                  |
 | [0058](0058-slipstream.md)                              | Slipstream                                                              | Proposed                  |
+| [0059](0059-kickdown.md)                                | A kickdown for the automatic                                            | Proposed                  |

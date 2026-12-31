@@ -505,6 +505,10 @@ function validateDrivetrain(
         `drivetrain.transmission.shiftLightFactor must be in (0, 1] (got ${String(t.shiftLightFactor)})`,
       );
     }
+    nonNegative(errors, "drivetrain.transmission.kickdownAt", t.kickdownAt);
+    if (isNum(t.kickdownAt) && t.kickdownAt > 0 && t.kickdownAt >= (t.shiftUpAt ?? 0.9)) {
+      errors.push("drivetrain.transmission.kickdownAt must be 0 (off) or below shiftUpAt");
+    }
     if (isNum(t.shiftTime) && t.shiftTime > 2) {
       warnings.push(
         `drivetrain.transmission.shiftTime of ${t.shiftTime} s is long; 0.1 to 0.5 s is typical`,

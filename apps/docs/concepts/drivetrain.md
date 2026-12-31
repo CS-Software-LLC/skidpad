@@ -66,6 +66,9 @@ a higher gear. Pressing the pedal raises the downshift point, which kicks
 down. An upshift is never so early that the new gear lands near its own
 downshift point, so the gearbox does not hunt. With the brake applied it
 uses the full-throttle points, so lifting off to brake does not upshift.
+`kickdownAt` (off by default) brings the lower gear that pulls hardest when the
+pedal is on the floor, in one shift
+([ADR-0059](https://github.com/CS-Software-LLC/skidpad/blob/main/docs/adr/0059-kickdown.md)).
 While the clutch is open for an upshift the automatic lifts the throttle, so
 the engine falls toward the new gear's speed. For a downshift it keeps the
 driver's throttle until the engine has flared up to the lower gear's speed,

@@ -38,6 +38,10 @@ pub const UPSHIFT_MARGIN: f64 = 1.15;
 /// points, so lifting to brake does not upshift and downshifts come at the
 /// usual speed.
 pub const SHIFT_BRAKE_THRESHOLD: f64 = 0.05;
+/// Throttle from which the pedal counts as on the floor (ADR-0059).
+pub const KICKDOWN_PEDAL: f64 = 0.95;
+/// How much harder a lower gear must pull for a kickdown (ADR-0059).
+pub const KICKDOWN_GAIN: f64 = 1.03;
 /// Number of `f64` values of drivetrain state in a snapshot.
 pub const STATE_LEN: usize = 4;
 
@@ -276,6 +280,31 @@ impl Drivetrain {
         m::min(m::max(up, floor), t.shift_up_at)
     }
 
+    /// The gear a kickdown brings at this carrier speed (ADR-0059): of the
+    /// lower gears that keep the gearbox input under `kickdown_at`, the one
+    /// with the most full-throttle torque at the carrier, if that is clearly
+    /// more than `gear` has; else `gear`.
+    pub fn kickdown_gear(&self, gear: i32, carrier_omega: f64) -> i32 {
+        let limit = self.def.transmission.kickdown_at * self.def.redline();
+        let pull = |g: i32| {
+            let r = self.ratio(g);
+            r * self.power_unit_torque(r * carrier_omega, 1.0).0
+        };
+        let mut best = gear;
+        let mut most = pull(gear) * KICKDOWN_GAIN;
+        for g in (1..gear).rev() {
+            if self.ratio(g) * carrier_omega >= limit {
+                break;
+            }
+            let p = pull(g);
+            if p > most {
+                most = p;
+                best = g;
+            }
+        }
+        best
+    }
+
     fn update_shift(&mut self, dt: f64, input: &VehicleInput, pedal: f64, carrier_omega: f64) {
         let t = &self.def.transmission;
         let n_gears = t.gears.len() as i32;
@@ -321,8 +350,20 @@ impl Drivetrain {
                     if self.gear < n_gears && w_in > self.upshift_point(self.gear, pedal) * redline
                     {
                         self.begin_shift(self.gear + 1);
-                    } else if self.gear > 1 && w_in < self.downshift_point(pedal) * redline {
-                        self.begin_shift(self.gear - 1);
+                    } else if self.gear > 1 {
+                        let floored = t.kickdown_at > 0.0
+                            && pedal >= KICKDOWN_PEDAL
+                            && input.brake <= SHIFT_BRAKE_THRESHOLD;
+                        let kick = if floored {
+                            self.kickdown_gear(self.gear, carrier_omega)
+                        } else {
+                            self.gear
+                        };
+                        if kick < self.gear {
+                            self.begin_shift(kick);
+                        } else if w_in < self.downshift_point(pedal) * redline {
+                            self.begin_shift(self.gear - 1);
+                        }
                     }
                 }
             }

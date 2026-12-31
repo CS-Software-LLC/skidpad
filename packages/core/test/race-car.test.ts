@@ -102,3 +102,21 @@ describe("slipstream (ADR-0058)", () => {
     expect(errors({ slipstreamLiftLoss: -0.1 })).toContain("aero.slipstreamLiftLoss");
   });
 });
+
+describe("kickdown (ADR-0059)", () => {
+  it("is off by default and must stay below the upshift point", () => {
+    const d = sp.defaultDefinition();
+    expect(d.drivetrain.transmission.kickdownAt).toBe(0);
+    const errors = (kickdownAt: number) =>
+      validateDefinition({
+        ...d,
+        drivetrain: {
+          ...d.drivetrain,
+          transmission: { ...d.drivetrain.transmission, kickdownAt },
+        },
+      }).errors.join();
+    expect(errors(0.8)).toBe("");
+    expect(errors(0.9)).toContain("kickdownAt");
+    expect(errors(-0.1)).toContain("kickdownAt");
+  });
+});

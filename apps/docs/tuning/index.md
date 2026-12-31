@@ -110,6 +110,15 @@ helps. Parameters are per tire unless noted.
   whatever the throttle). Upshifts are kept far enough above the next gear's
   downshift point that the car does not hunt, and pressing the pedal raises
   the downshift point, which is the kickdown.
+
+## Automatic stays in too high a gear at full throttle
+
+- Set `kickdownAt`, off by default. With the pedal on the floor the automatic
+  then takes the lower gear that pulls hardest, as long as it stays below this
+  fraction of redline. Keep it a little below `shiftUpAt`; too close and the
+  car shifts straight up again. For a racing car, 0.9 with `shiftUpAt` 0.97.
+- If it shifts up when you ease off in a corner, raise `shiftLightFactor`
+  toward 1.
 - A `direct` power unit has none of this and pulls from rest at its full
   `maxWheelTorque`; use it for traffic.
 
