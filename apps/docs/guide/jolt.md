@@ -23,8 +23,8 @@ host.afterStep(dt); // impulse out as a force and torque
 jolt.Step(dt, 1);
 ```
 
-The body gets the definition's mass and principal inertia and a box shape
-that only collides. Jolt's default damping and sleeping are switched off, so
+The body gets the definition's mass and principal inertia and a low,
+plain shape that only collides. Jolt's default damping and sleeping are switched off, so
 the only forces on the car are the core's, gravity and contacts. The wheel
 rays query as the chassis body's object layer, so they hit whatever the
 chassis would collide with, and skip the chassis itself.

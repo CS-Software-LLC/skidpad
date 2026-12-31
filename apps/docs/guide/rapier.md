@@ -26,7 +26,10 @@ the world once, then `afterStep` on each.
 ## Setting up
 
 `createChassisBody` builds a dynamic body with the definition's mass and
-inertia and a massless box collider for the chassis. Wheels have no
+inertia and a massless collider for the chassis: a low, plain shape that
+keeps the floor off the ground. A car on its roof lies on it with its cabin in the
+ground, so for a car that can roll over, pass `colliderHalfExtents: null` and
+add an outline of your own, such as a `roundConvexHull`. Wheels have no
 colliders: the rays are the wheels, so a car can drive over a kerb a box
 collider would stop at. Rapier is axis-agnostic; pass `up: "y"` (default,
 the three.js convention) or `up: "z"` and the adapter converts between the

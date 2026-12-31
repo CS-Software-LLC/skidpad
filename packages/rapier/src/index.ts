@@ -145,7 +145,10 @@ interface ColliderDescLike {
  */
 export interface RapierModuleLike {
   RigidBodyDesc: { dynamic(): RigidBodyDescLike };
-  ColliderDesc: { cuboid(hx: number, hy: number, hz: number): ColliderDescLike };
+  ColliderDesc: {
+    cuboid(hx: number, hy: number, hz: number): ColliderDescLike;
+    convexHull(points: Float32Array): ColliderDescLike | null;
+  };
   Ray: new (origin: RapierVector, dir: RapierVector) => RapierRayLike;
 }
 
@@ -189,8 +192,12 @@ export interface ChassisBodyOptions {
   yaw?: number;
   /**
    * Half extents of the massless chassis box collider in the core's body
-   * frame `[x, y, z]`, m. Default: derived from wheelbase, track and
-   * centre-of-mass height. Pass `null` for no collider.
+   * frame `[x, y, z]`, m, centred on the centre of mass. Default: a shape
+   * from the wheelbase, track and centre-of-mass height, with its underside
+   * raised at both ends, so that the wheels meet a bank before the nose
+   * does (ADR-0063). It is only a floor: a car on its roof lies on it,
+   * lower than its bodywork. Pass `null` for no collider and add your own
+   * for more.
    */
   colliderHalfExtents?: [number, number, number] | null;
   /** Rapier collision groups for the chassis collider. */
@@ -316,6 +323,27 @@ function massProperties(
 }
 
 /**
+ * The default chassis shape's corners, core frame about the centre of mass,
+ * m (ADR-0063): a box over the wheelbase, whose underside rises from the
+ * axles to its ends, 0.2 wheelbases further out. A full box is hard and
+ * has sharp corners: its nose stopped the car dead on any bank steeper than
+ * 14 degrees, before the tires were on it.
+ */
+function chassisCorners(c: ChassisSizing, toFront = 0.5 * c.wheelbase): Vec3[] {
+  const half = Math.max(0.1, Math.min(0.3, c.cgHeight - 0.12));
+  const beyond = 0.2 * c.wheelbase;
+  const out: Vec3[] = [];
+  for (const [past, z] of [
+    [beyond, half],
+    [beyond, 0],
+    [0, -half],
+  ] as const)
+    for (const x of [toFront + past, toFront - c.wheelbase - past])
+      for (const y of [0.5 * c.trackWidth, -0.5 * c.trackWidth]) out.push([x, y, z]);
+  return out;
+}
+
+/**
  * Create a dynamic Rapier body with the definition's mass and inertia and,
  * by default, a massless box collider for the chassis. Wheels have no
  * colliders: the rays are the wheels. Takes a partial definition (a preset)
@@ -342,13 +370,14 @@ export function createChassisBody<B extends RapierBodyLike, C extends RapierColl
     .setAdditionalMassProperties(...massProperties(c, up, 0));
   const body = scene.createRigidBody(desc as never);
   if (options.colliderHalfExtents !== null) {
-    const he = options.colliderHalfExtents ?? [
-      0.7 * c.wheelbase,
-      0.5 * c.trackWidth,
-      Math.max(0.1, Math.min(0.3, c.cgHeight - 0.12)),
-    ];
-    const heScene = up === "y" ? [he[0], he[2], he[1]] : he;
-    const collider = rapier.ColliderDesc.cuboid(heScene[0]!, heScene[1]!, heScene[2]!).setMass(0);
+    const scenic = (v: Vec3): Vec3 => (up === "y" ? [v[0], v[2], -v[1]] : v);
+    const he = options.colliderHalfExtents;
+    const collider = he
+      ? rapier.ColliderDesc.cuboid(he[0], up === "y" ? he[2] : he[1], up === "y" ? he[1] : he[2])
+      : rapier.ColliderDesc.convexHull(
+          new Float32Array(chassisCorners(c, def.chassis?.cgToFrontAxle).flatMap(scenic)),
+        )!;
+    collider.setMass(0);
     if (options.collisionGroups !== undefined) collider.setCollisionGroups(options.collisionGroups);
     scene.createCollider(collider as never, body);
   }

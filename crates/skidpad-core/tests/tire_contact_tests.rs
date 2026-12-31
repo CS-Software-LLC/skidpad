@@ -455,6 +455,7 @@ fn slope_matches_the_rise() {
                     base: Vec3::new(base, 0.0, 0.0),
                     normal: Vec3::Z,
                     incidence: 1.0,
+                    up: Vec3::Z,
                     forward: Vec3::new(1.0, 0.0, 0.0),
                     left: Vec3::new(0.0, 1.0, 0.0),
                     radius: 0.33,

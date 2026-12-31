@@ -87,8 +87,11 @@ export interface ChassisBodyOptions {
   yaw?: number;
   /**
    * Half extents of the chassis box in the core's body frame `[x, y, z]`,
-   * m. Default: from the wheelbase, track and centre-of-mass height. The
-   * box only collides; mass and inertia come from the definition.
+   * m, centred on the centre of mass. Default: a shape from the wheelbase, track
+   * and centre-of-mass height, with its underside raised at both ends, so
+   * that the wheels meet a bank before the nose does (ADR-0063). It only
+   * collides; mass and inertia come from the definition. It is only a
+   * floor: a car on its roof lies on it, lower than its bodywork.
    */
   halfExtents?: [number, number, number];
 }
@@ -206,6 +209,46 @@ function setMassProperties(
   Jolt.destroy(diag);
 }
 
+/**
+ * The default chassis shape's corners, core frame about the centre of mass,
+ * m (ADR-0063): a box over the wheelbase, whose underside rises from the
+ * axles to its ends, 0.2 wheelbases further out. A full box is hard and
+ * has sharp corners: its nose stopped the car dead on any bank steeper than
+ * 14 degrees, before the tires were on it.
+ */
+function chassisCorners(c: ChassisSizing, toFront = 0.5 * c.wheelbase): Vec3[] {
+  const half = Math.max(0.1, Math.min(0.3, c.cgHeight - 0.12));
+  const beyond = 0.2 * c.wheelbase;
+  const out: Vec3[] = [];
+  for (const [past, z] of [
+    [beyond, half],
+    [beyond, 0],
+    [0, -half],
+  ] as const)
+    for (const x of [toFront + past, toFront - c.wheelbase - past])
+      for (const y of [0.5 * c.trackWidth, -0.5 * c.trackWidth]) out.push([x, y, z]);
+  return out;
+}
+
+/** The default chassis shape, with the body's own position as its centre of mass. */
+function chassisShape(Jolt: JoltModule, corners: readonly Vec3[], up: UpAxis): JoltNs.Shape {
+  const settings = new Jolt.ConvexHullShapeSettings();
+  const p = new Jolt.Vec3(0, 0, 0);
+  for (const [x, y, z] of corners) {
+    if (up === "y") p.Set(x, z, -y);
+    else p.Set(x, y, z);
+    settings.mPoints.push_back(p);
+  }
+  settings.mMaxConvexRadius = 0.02;
+  const hull = settings.Create().Get();
+  const centre = hull.GetCenterOfMass();
+  p.Set(-centre.GetX(), -centre.GetY(), -centre.GetZ());
+  const shape = new Jolt.OffsetCenterOfMassShape(hull, p);
+  Jolt.destroy(p);
+  Jolt.destroy(settings);
+  return shape;
+}
+
 export function createChassisBody(
   Jolt: JoltModule,
   jolt: JoltNs.JoltInterface,
@@ -219,15 +262,14 @@ export function createChassisBody(
   const qCore: Quat = [0, 0, Math.sin(yaw / 2), Math.cos(yaw / 2)];
   const qs = frame.quatToScene(qCore, [0, 0, 0, 1]);
   const p = options.position ?? frame.vecToScene([0, 0, c.cgHeight], [0, 0, 0]);
-  const he = options.halfExtents ?? [
-    0.7 * c.wheelbase,
-    0.5 * c.trackWidth,
-    Math.max(0.1, Math.min(0.3, c.cgHeight - 0.12)),
-  ];
-  const heScene = up === "y" ? [he[0], he[2], he[1]] : he;
-
-  const half = new Jolt.Vec3(heScene[0]!, heScene[1]!, heScene[2]!);
-  const shape = new Jolt.BoxShape(half, 0.02, undefined as unknown as JoltNs.PhysicsMaterial);
+  const he = options.halfExtents;
+  let shape: JoltNs.Shape;
+  if (he) {
+    const half =
+      up === "y" ? new Jolt.Vec3(he[0], he[2], he[1]) : new Jolt.Vec3(he[0], he[1], he[2]);
+    shape = new Jolt.BoxShape(half, 0.02, undefined as unknown as JoltNs.PhysicsMaterial);
+    Jolt.destroy(half);
+  } else shape = chassisShape(Jolt, chassisCorners(c, def.chassis?.cgToFrontAxle), up);
   const pos = new Jolt.RVec3(p[0], p[1], p[2]);
   const rot = new Jolt.Quat(qs[0], qs[1], qs[2], qs[3]);
   const settings = new Jolt.BodyCreationSettings(
@@ -246,7 +288,6 @@ export function createChassisBody(
   const body = bodies.CreateBody(settings);
   bodies.AddBody(body.GetID(), Jolt.EActivation_Activate);
   Jolt.destroy(settings);
-  Jolt.destroy(half);
   Jolt.destroy(pos);
   Jolt.destroy(rot);
   return body;
