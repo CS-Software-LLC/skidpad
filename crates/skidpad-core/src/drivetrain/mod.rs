@@ -42,6 +42,12 @@ pub const SHIFT_BRAKE_THRESHOLD: f64 = 0.05;
 pub const KICKDOWN_PEDAL: f64 = 0.95;
 /// How much harder a lower gear must pull for a kickdown (ADR-0059).
 pub const KICKDOWN_GAIN: f64 = 1.03;
+/// How far the engine must turn above the gearbox input for a race launch
+/// (ADR-0062) to count as still slipping, as a share of the launch speed.
+pub const LAUNCH_SLIP: f64 = 0.01;
+/// Time constant with which a race launch brings the engine to the speed it
+/// holds, s.
+pub const LAUNCH_SETTLE: f64 = 0.15;
 /// Number of `f64` values of drivetrain state in a snapshot.
 pub const STATE_LEN: usize = 4;
 
@@ -511,6 +517,36 @@ impl Drivetrain {
         }
     }
 
+    /// Whether a race launch (ADR-0062) is on: in first, from a gearbox
+    /// input below idle until it turns with the engine or passes the launch
+    /// speed. The engine speed tells the two apart, so this needs
+    /// no memory: a car rolling with its clutch locked never starts one.
+    fn launching(&self, gearbox_input_omega: f64) -> bool {
+        let t = &self.def.transmission;
+        let PowerUnitDef::Combustion(c) = &self.def.power_unit else {
+            return false;
+        };
+        let launch = t.launch_rpm * RPM_TO_RAD;
+        launch > 0.0
+            && t.clutch_bite_rpm > 0.0
+            && self.gear == 1
+            && gearbox_input_omega < launch
+            && (gearbox_input_omega < c.idle_rpm * RPM_TO_RAD
+                || self.engine_omega - gearbox_input_omega > LAUNCH_SLIP * launch)
+    }
+
+    /// What the clutch carries during a race launch, N·m: what the engine
+    /// makes, less what takes the engine to the held speed with the time
+    /// constant `LAUNCH_SETTLE`. The held speed goes from idle to
+    /// `launch_rpm` with the square of the pedal, so a gentle start stays
+    /// gentle.
+    fn launch_capacity(&self, pedal: f64, engine_torque: f64) -> f64 {
+        let launch = self.def.transmission.launch_rpm * RPM_TO_RAD;
+        let held = m::lerp(self.def.idle(), launch, pedal * pedal);
+        let to_engine = self.def.engine_inertia() * (held - self.engine_omega) / LAUNCH_SETTLE;
+        m::max(engine_torque - to_engine, 0.0)
+    }
+
     /// Throttle ceiling an automatic applies while its clutch re-engages
     /// after a shift and the engine is still above the gearbox input speed:
     /// enough for the engine to make a fraction of what the clutch can
@@ -655,6 +691,14 @@ impl Drivetrain {
                 self.sync_throttle_limit(input, r * carrier_omega),
             )
         };
+        // A race launch also limits the revs to the launch speed, so they wait
+        // there with the brakes held and the pedal on the floor.
+        let launching = !interrupted && self.launching(r * carrier_omega);
+        let engine_throttle = if launching {
+            engine_throttle * Self::limiter(t.launch_rpm * RPM_TO_RAD, self.engine_omega)
+        } else {
+            engine_throttle
+        };
         let (engine_torque, k_engine) = if has_engine {
             self.power_unit_torque(self.engine_omega, engine_throttle)
         } else {
@@ -702,7 +746,11 @@ impl Drivetrain {
                 j[i] = r * a[i];
             }
             j[e] = -1.0;
-            let cap = self.clutch_capacity(input, r * carrier_omega) * dt;
+            let mut cap = self.clutch_capacity(input, r * carrier_omega);
+            if launching {
+                cap = m::min(cap, self.launch_capacity(pedal, engine_torque));
+            }
+            let cap = cap * dt;
             cs[count] = Constraint::new(j, -cap, cap);
             clutch_idx = Some(count);
             count += 1;

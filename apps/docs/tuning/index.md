@@ -98,6 +98,10 @@ helps. Parameters are per tire unless noted.
   smaller value engages sooner and stalls less speed off the engine, a
   larger one lets the engine rev first (a kart's centrifugal clutch). Raise
   `clutchMaxTorque` if the clutch slips at full throttle in first.
+- For a racing car, set `launchRpm`, off by default. Flooring it from a stop in
+  first then holds the engine at this speed until the car has caught up, in
+  manual too. Start near the speed of most torque. Go lower if the driven
+  wheels spin, and higher if the car starts lazily.
 - `shiftUpAt` and `shiftDownAt` are fractions of redline on the gearbox
   input speed at full throttle; a long `shiftTime` is a visible torque hole.
 

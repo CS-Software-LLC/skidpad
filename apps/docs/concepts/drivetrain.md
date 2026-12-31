@@ -85,6 +85,13 @@ under throttle and idles with the brakes held, and it opens with the brake
 once the gearbox input has dropped below idle speed, as a driver stopping
 would. A manual definition with `clutchBiteRpm: 0` is pedal-only.
 
+With that law alone the revs hang where the clutch first carries the engine's
+torque, which can be low. `launchRpm` (off by default) is a race launch: with
+the pedal on the floor in first the clutch slips so that the engine
+holds this speed until the car has caught up. On a lighter pedal it holds less.
+With the brakes held as well, the revs wait there for the start
+([ADR-0062](https://github.com/CS-Software-LLC/skidpad/blob/main/docs/adr/0062-race-launch.md)).
+
 ## Differentials
 
 An **open** differential sends equal torque to both outputs. A **locked**

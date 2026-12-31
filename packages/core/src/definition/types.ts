@@ -593,6 +593,14 @@ export interface TransmissionDefinition {
    * of redline. 0 (default) is off; otherwise below `shiftUpAt`.
    */
   brakeDownAt: number;
+  /**
+   * Race launch (ADR-0062): engine speed the automatic clutch holds by
+   * slipping, with the pedal on the floor in first, until the car
+   * has caught up, rpm. With the brakes held too the revs wait there. Works
+   * in manual and automatic. 0 (default) is off;
+   * otherwise between idle and redline. Needs `clutchBiteRpm`.
+   */
+  launchRpm: number;
   /** Largest torque the clutch transmits when fully engaged, N·m. */
   clutchMaxTorque: number;
   /** Clutch re-engagement time after a shift, s. */

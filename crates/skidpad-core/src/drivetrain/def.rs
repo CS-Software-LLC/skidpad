@@ -198,6 +198,10 @@ pub struct TransmissionDef {
     /// also shifts down as soon as the next lower gear's speed is below
     /// this fraction of redline. Zero is off.
     pub brake_down_at: f64,
+    /// Race launch (ADR-0062): engine speed the automatic clutch holds, by
+    /// slipping, with the pedal on the floor in first, until the
+    /// car has caught up, rpm. Zero is off.
+    pub launch_rpm: f64,
     /// Largest torque the clutch transmits when fully engaged, N·m.
     pub clutch_max_torque: f64,
     /// Time the clutch takes to re-engage after a shift, s.
@@ -227,6 +231,7 @@ impl Default for TransmissionDef {
             shift_light_factor: 0.55,
             kickdown_at: 0.0,
             brake_down_at: 0.0,
+            launch_rpm: 0.0,
             clutch_max_torque: 400.0,
             clutch_engage_time: 0.3,
             clutch_bite_rpm: 1200.0,
@@ -496,6 +501,18 @@ impl DrivetrainDef {
             e.push(format!(
                 "{prefix}.transmission.brakeDownAt must be 0 (off) or below shiftUpAt (got {})",
                 t.brake_down_at
+            ));
+        }
+        let launch_ok = match &self.power_unit {
+            PowerUnitDef::Combustion(c) => {
+                t.launch_rpm > c.idle_rpm && t.launch_rpm < c.redline_rpm
+            }
+            _ => t.launch_rpm > 0.0 && t.launch_rpm.is_finite(),
+        };
+        if !(t.launch_rpm == 0.0 || launch_ok) {
+            e.push(format!(
+                "{prefix}.transmission.launchRpm must be 0 (off) or between idle and redline (got {})",
+                t.launch_rpm
             ));
         }
         if !(t.shift_down_at >= 0.0 && t.shift_down_at < t.shift_up_at) {

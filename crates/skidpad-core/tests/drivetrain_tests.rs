@@ -1342,3 +1342,204 @@ fn a_brake_downshift_at_the_upshift_point_is_rejected() {
     assert!(errors(-0.1).contains("brakeDownAt"));
     assert!(errors(f64::NAN).contains("brakeDownAt"));
 }
+
+// ------------------------------------------------------- race launch ----
+
+fn cup_roadster(model: VehicleModelKind) -> VehicleDefinition {
+    let mut d: VehicleDefinition = serde_json::from_str(include_str!(
+        "../../../apps/sandbox/src/cars/cup-roadster.json"
+    ))
+    .unwrap();
+    d.simulation.model = model;
+    d.drivetrain.transmission.launch_rpm = 0.0;
+    d
+}
+
+fn launching(mut d: VehicleDefinition, rpm: f64) -> VehicleDefinition {
+    d.drivetrain.transmission.launch_rpm = rpm;
+    d
+}
+
+/// `[engine rpm, clutch slip in rpm, speed]` every 5 ms after `input` from rest.
+fn from_rest(d: VehicleDefinition, input: VehicleInput, seconds: f64) -> Vec<[f64; 3]> {
+    let mut w = World::new(1);
+    w.add_vehicle(d).unwrap();
+    // Sit first, so the car has settled on its springs.
+    let gear = VehicleInput {
+        gear: input.gear,
+        brake: 1.0,
+        ..VehicleInput::default()
+    };
+    drive(&mut w, gear, 1.0);
+    w.set_input(0, input).unwrap();
+    (0..(seconds * 200.0) as usize)
+        .map(|_| {
+            w.step(0.005);
+            let v = w.telemetry_of(0);
+            [
+                v[t::ENGINE_RPM],
+                -v[t::CLUTCH_SLIP] / RPM_TO_RAD,
+                v[t::SPEED],
+            ]
+        })
+        .collect()
+}
+
+#[test]
+fn a_race_launch_holds_the_revs_and_then_locks_the_clutch() {
+    for model in BOTH {
+        for mode in [TransmissionMode::Automatic, TransmissionMode::Manual] {
+            let mut d = launching(cup_roadster(model), 4000.0);
+            d.drivetrain.transmission.mode = mode;
+            let case = format!("{model:?} {mode:?}");
+            let flat = VehicleInput {
+                gear: 1.0,
+                ..throttle(1.0)
+            };
+            let run = from_rest(d, flat, 3.0);
+            let locked = run
+                .iter()
+                .position(|s| s[1] < 1.0 && s[0] > 2000.0)
+                .unwrap_or_else(|| panic!("{case}: the clutch never locked"));
+            // Within 2 % once the engine has had 0.8 s, five time constants
+            // (`LAUNCH_SETTLE`), until the car is nearly there.
+            assert!(locked > 200, "{case}: locked after {locked} steps");
+            for s in &run[160..locked - 20] {
+                assert!((s[0] - 4000.0).abs() < 80.0, "{case}: {} rpm", s[0]);
+            }
+            // Locked, it stays locked and pulls on from there.
+            let on = &run[locked..locked + 60];
+            assert!(on.iter().all(|s| s[1] < 1.0), "{case}: slipped again");
+            assert!(on[59][0] > on[0][0] + 500.0, "{case}: {:?}", on[59]);
+        }
+    }
+}
+
+#[test]
+fn a_race_launch_is_for_first_gear_only() {
+    // Flat out in reverse it would spin the rear wheels, which the car's
+    // weight then leaves.
+    for model in BOTH {
+        for gear in [-1.0, 2.0] {
+            let run = |rpm| {
+                let input = VehicleInput {
+                    gear,
+                    ..throttle(1.0)
+                };
+                from_rest(launching(cup_roadster(model), rpm), input, 2.0)
+            };
+            assert_eq!(run(4000.0), run(0.0), "{model:?} {gear}");
+        }
+    }
+}
+
+#[test]
+fn a_race_launch_waits_at_its_speed_with_the_brakes_held() {
+    // Pedal on the floor at the lights: the revs stay at the launch speed
+    // instead of the limiter's 7,500, and hold there once the brakes let go.
+    for model in BOTH {
+        let mut d = launching(cup_roadster(model), 4000.0);
+        d.drivetrain.transmission.mode = TransmissionMode::Automatic;
+        let mut w = World::new(1);
+        w.add_vehicle(d).unwrap();
+        let held = VehicleInput {
+            brake: 1.0,
+            ..throttle(1.0)
+        };
+        drive(&mut w, held, 2.0);
+        let v = w.telemetry_of(0);
+        let (rpm, speed) = (v[t::ENGINE_RPM], v[t::SPEED]);
+        assert!((rpm - 4000.0).abs() < 120.0, "{model:?}: waits at {rpm}");
+        assert!(speed < 0.05, "{model:?}: creeps at {speed}");
+        w.set_input(0, throttle(1.0)).unwrap();
+        for _ in 0..80 {
+            w.step(0.01);
+            let rpm = w.telemetry_of(0)[t::ENGINE_RPM];
+            assert!((rpm - 4000.0).abs() < 120.0, "{model:?}: {rpm} rpm");
+        }
+    }
+}
+
+#[test]
+fn a_race_launch_leaves_a_pedal_only_clutch_to_the_driver() {
+    for model in BOTH {
+        let run = |rpm| {
+            let mut d = launching(cup_roadster(model), rpm);
+            d.drivetrain.transmission.clutch_bite_rpm = 0.0;
+            let input = VehicleInput {
+                gear: 1.0,
+                clutch: 0.6,
+                ..throttle(1.0)
+            };
+            from_rest(d, input, 1.0)
+        };
+        assert_eq!(run(4000.0), run(0.0), "{model:?}");
+    }
+}
+
+#[test]
+fn a_race_launch_is_quicker_than_the_bite_law_alone() {
+    for model in BOTH {
+        let after = |d| from_rest(d, throttle(1.0), 2.0).last().unwrap()[2];
+        let mut d = cup_roadster(model);
+        d.drivetrain.transmission.mode = TransmissionMode::Automatic;
+        let (with, without) = (after(launching(d.clone(), 4000.0)), after(d));
+        assert!(with > without + 0.2, "{model:?}: {with} against {without}");
+    }
+}
+
+#[test]
+fn a_race_launch_follows_the_pedal() {
+    // The held speed runs from idle, 900, on a closed throttle to the launch
+    // speed on the floor, with the square of the pedal.
+    for pedal in [0.25, 0.5, 0.75] {
+        let mut d = launching(cup_roadster(VehicleModelKind::FourWheel), 4000.0);
+        d.drivetrain.transmission.mode = TransmissionMode::Automatic;
+        let run = from_rest(d, throttle(pedal), 0.8);
+        let held = 900.0 + pedal * pedal * 3100.0;
+        let rpm = run.last().unwrap()[0];
+        assert!((rpm - held).abs() < 80.0, "{pedal}: {rpm} against {held}");
+    }
+}
+
+#[test]
+fn a_race_launch_leaves_a_rolling_car_alone() {
+    // From 6 m/s first gear turns near 2,700 rpm, where the bite law holds
+    // the engine: nothing slips, so nothing launches, through every shift.
+    for model in BOTH {
+        let run = |rpm| {
+            let mut d = cup_roadster(model);
+            d.drivetrain.transmission.mode = TransmissionMode::Automatic;
+            let mut w = World::new(1);
+            w.add_vehicle(d.clone()).unwrap();
+            w.set_input(0, throttle(1.0)).unwrap();
+            while w.telemetry_of(0)[t::SPEED] < 6.0 {
+                w.step(0.01);
+            }
+            w.set_definition(0, launching(d, rpm)).unwrap();
+            for _ in 0..800 {
+                w.step(0.01);
+            }
+            (w.telemetry_of(0)[t::GEAR], w.world_hash())
+        };
+        let off = run(0.0);
+        assert!(off.0 > 2.0, "{model:?}: {off:?}");
+        assert_eq!(run(4000.0), off, "{model:?}");
+    }
+}
+
+#[test]
+fn a_race_launch_must_lie_between_idle_and_redline() {
+    let errors = |rpm| {
+        let mut e = Vec::new();
+        launching(hatchback(VehicleModelKind::FourWheel), rpm)
+            .drivetrain
+            .validate("drivetrain", &mut e);
+        e.join(" ")
+    };
+    assert_eq!(errors(0.0), "");
+    assert_eq!(errors(3000.0), "");
+    for bad in [-1.0, 500.0, 6500.0, f64::NAN] {
+        assert!(errors(bad).contains("launchRpm"), "{bad}");
+    }
+}
