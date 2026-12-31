@@ -594,7 +594,7 @@ export interface TransmissionDefinition {
    */
   brakeDownAt: number;
   /**
-   * Race launch (ADR-0062): engine speed the automatic clutch holds by
+   * Race launch (ADR-0064): engine speed the automatic clutch holds by
    * slipping, with the pedal on the floor in first, until the car
    * has caught up, rpm. With the brakes held too the revs wait there. Works
    * in manual and automatic. 0 (default) is off;

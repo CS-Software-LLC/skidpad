@@ -20,7 +20,7 @@ since the race launch (`launchRpm` 5000, 2026-12-31).
 | Check                                                               | Expected                                             | Result                        |
 | ------------------------------------------------------------------- | ---------------------------------------------------- | ----------------------------- |
 | Steady cornering at 30 m/s                                          | 1.25 to 1.45 g                                       | 1.35 g (fitted, see below)    |
-| 0-60 mph from rest                                                  | 4.80 to 6.96 s                                       | 5.39 s (5.51 before ADR-0062) |
+| 0-60 mph from rest                                                  | 4.80 to 6.96 s                                       | 5.39 s (5.51 before ADR-0064) |
 | Road load at 60 km/h                                                | 290 N ± 10 %                                         | 274 N                         |
 | Road load at 100 km/h                                               | 509 N ± 10 %                                         | 489 N                         |
 | Understeer gradient                                                 | 0 to 3 deg/g                                         | 1.26 deg/g                    |

@@ -43,7 +43,7 @@ pub const KICKDOWN_PEDAL: f64 = 0.95;
 /// How much harder a lower gear must pull for a kickdown (ADR-0059).
 pub const KICKDOWN_GAIN: f64 = 1.03;
 /// How far the engine must turn above the gearbox input for a race launch
-/// (ADR-0062) to count as still slipping, as a share of the launch speed.
+/// (ADR-0064) to count as still slipping, as a share of the launch speed.
 pub const LAUNCH_SLIP: f64 = 0.01;
 /// Time constant with which a race launch brings the engine to the speed it
 /// holds, s.
@@ -517,7 +517,7 @@ impl Drivetrain {
         }
     }
 
-    /// Whether a race launch (ADR-0062) is on: in first, from a gearbox
+    /// Whether a race launch (ADR-0064) is on: in first, from a gearbox
     /// input below idle until it turns with the engine or passes the launch
     /// speed. The engine speed tells the two apart, so this needs
     /// no memory: a car rolling with its clutch locked never starts one.

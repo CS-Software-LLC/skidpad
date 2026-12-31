@@ -139,7 +139,7 @@ describe("downshifts on the brakes (ADR-0061)", () => {
   });
 });
 
-describe("race launch (ADR-0062)", () => {
+describe("race launch (ADR-0064)", () => {
   it("is off by default and must lie between idle and redline", () => {
     const d = sp.defaultDefinition();
     expect(d.drivetrain.transmission.launchRpm).toBe(0);

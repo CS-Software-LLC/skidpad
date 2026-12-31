@@ -198,7 +198,7 @@ pub struct TransmissionDef {
     /// also shifts down as soon as the next lower gear's speed is below
     /// this fraction of redline. Zero is off.
     pub brake_down_at: f64,
-    /// Race launch (ADR-0062): engine speed the automatic clutch holds, by
+    /// Race launch (ADR-0064): engine speed the automatic clutch holds, by
     /// slipping, with the pedal on the floor in first, until the
     /// car has caught up, rpm. Zero is off.
     pub launch_rpm: f64,

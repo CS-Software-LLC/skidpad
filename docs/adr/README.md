@@ -68,4 +68,4 @@ Rejected.
 | [0059](0059-kickdown.md)                                | A kickdown for the automatic                                            | Proposed                  |
 | [0060](0060-softer-force-at-a-standstill.md)            | Softer force at a standstill                                            | Proposed                  |
 | [0061](0061-downshifts-on-the-brakes.md)                | Downshifts on the brakes                                                | Proposed                  |
-| [0062](0062-race-launch.md)                             | A race launch                                                           | Proposed                  |
+| [0064](0064-race-launch.md)                             | A race launch                                                           | Proposed                  |

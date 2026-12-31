@@ -1,4 +1,4 @@
-# ADR-0062: A race launch
+# ADR-0064: A race launch
 
 - Status: Proposed
 - Date: 2026-12-31

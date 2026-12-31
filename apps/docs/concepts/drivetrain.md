@@ -90,7 +90,7 @@ torque, which can be low. `launchRpm` (off by default) is a race launch: with
 the pedal on the floor in first the clutch slips so that the engine
 holds this speed until the car has caught up. On a lighter pedal it holds less.
 With the brakes held as well, the revs wait there for the start
-([ADR-0062](https://github.com/CS-Software-LLC/skidpad/blob/main/docs/adr/0062-race-launch.md)).
+([ADR-0064](https://github.com/CS-Software-LLC/skidpad/blob/main/docs/adr/0064-race-launch.md)).
 
 ## Differentials
 
