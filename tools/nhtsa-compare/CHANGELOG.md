@@ -1,5 +1,11 @@
 # @skidpad/nhtsa-compare
 
+## 0.20.0
+
+### Patch Changes
+
+- @skidpad/core@0.20.0
+
 ## 0.19.0
 
 ### Patch Changes
