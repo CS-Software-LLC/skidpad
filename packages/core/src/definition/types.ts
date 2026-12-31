@@ -581,6 +581,12 @@ export interface TransmissionDefinition {
    * (ADR-0025). 1 shifts at the full-throttle points whatever the throttle.
    */
   shiftLightFactor: number;
+  /**
+   * Kickdown (ADR-0059): with the pedal on the floor an automatic takes the
+   * lower gear that pulls hardest, if it stays below this fraction of
+   * redline. 0 (default) is off; otherwise below `shiftUpAt`.
+   */
+  kickdownAt: number;
   /** Largest torque the clutch transmits when fully engaged, N·m. */
   clutchMaxTorque: number;
   /** Clutch re-engagement time after a shift, s. */
