@@ -1,5 +1,17 @@
 # @skidpad/core
 
+## 0.19.0
+
+### Minor Changes
+
+- 15ba9c4: The automatic can kick down (ADR-0059), off by default. With `transmission.kickdownAt` set and the pedal on the floor, it takes the lower gear that pulls hardest in one shift, as long as that gear stays below this fraction of redline. A racing car no longer sits in a tall gear out of a slow corner or up a hill.
+
+  physics: none unless `kickdownAt` is set; every preset and validation figure is unchanged.
+
+- b5dbea2: Change a car while it drives, and follow another one (ADR-0057, ADR-0058). `World.setTire` changes one tire's wear or temperatures without resetting the car, `World.setExtraMass` adds fuel or ballast, and `World.setSlipstream` gives a car close behind another less drag and less downforce, as much as `aero.slipstreamDragLoss` and `aero.slipstreamLiftLoss` allow. New channels: `TireGrip_*` (grip left with wear and heat), `ExtraMass`, `SlipstreamDrag` and `SlipstreamLift`. `RapierVehicle.setExtraMass` and `JoltVehicle.setExtraMass` change the host's body as well.
+
+  physics: none unless one of these is called; every preset and validation figure is unchanged.
+
 ## 0.18.0
 
 ### Minor Changes
