@@ -249,6 +249,16 @@ helps. Parameters are per tire unless noted.
   ([aerodynamics](/concepts/aero)).
 - `dragHeightAboveCg` moves load rearward at speed, which helps a little;
   it is a real effect only on tall cars and winged ones.
+- If it happens only close behind another car, that is the slipstream taking
+  downforce away: `SlipstreamLift` shows how much. Lower
+  `aero.slipstreamLiftLoss`.
+
+## Following another car helps too much, or too little
+
+- Nothing happens unless `World.setSlipstream(true)` is on.
+- `aero.slipstreamDragLoss` sets how much faster the car behind is on the
+  straight, `aero.slipstreamLiftLoss` how much grip it loses in fast corners.
+  A car without downforce loses hardly any grip whatever the second one says.
 
 ## Car is undrivable on ice or gravel
 
@@ -358,6 +368,7 @@ helps. Parameters are per tire unless noted.
   `wornGripLoss` sets how much slower the car is by the end of it.
 - One axle worn out well before the other is the car's balance: the end that
   slides more wears more.
+- `TireGrip_*` shows how much grip wear and heat have left each tire.
 - If pushing hard costs too little, check that `tireHeat` is on as well, and
   lower `hotWearWidth`.
 

@@ -904,6 +904,9 @@ export function validateDefinition(def: unknown): ValidationResult {
       errors.push(`aero.${k} must be within ±10 (got ${String(v)})`);
     }
   }
+  for (const k of ["slipstreamDragLoss", "slipstreamLiftLoss"] as const) {
+    if (d.aero?.[k] !== undefined) inRange(errors, `aero.${k}`, d.aero[k], 0, 1);
+  }
   const dh = d.aero?.dragHeightAboveCg;
   if (dh !== undefined && (!isNum(dh) || Math.abs(dh) > 5)) {
     errors.push(`aero.dragHeightAboveCg must be within ±5 m (got ${String(dh)})`);

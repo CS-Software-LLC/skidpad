@@ -296,6 +296,18 @@ channels! {
     // above it (always 0 without a combustion engine).
     SHIFT_TIMER => ("ShiftTimer", "s"),
     REV_LIMITER => ("RevLimiter", "-"),
+    // Each tire's grip from its temperature, pressure and wear (ADR-0057),
+    // 1 as defined; the surface's share is `SurfaceGrip_*`.
+    TIRE_GRIP_FL => ("TireGrip_FL", "-"),
+    TIRE_GRIP_FR => ("TireGrip_FR", "-"),
+    TIRE_GRIP_RL => ("TireGrip_RL", "-"),
+    TIRE_GRIP_RR => ("TireGrip_RR", "-"),
+    // Mass on board beyond the definition's (ADR-0057).
+    EXTRA_MASS => ("ExtraMass", "kg"),
+    // Shares of its drag and its lift the car loses to one ahead
+    // (ADR-0058). Zero unless the world's slipstream is on.
+    SLIPSTREAM_DRAG => ("SlipstreamDrag", "-"),
+    SLIPSTREAM_LIFT => ("SlipstreamLift", "-"),
 }
 
 /// Number of `SteeringTorqueSlice*` channels.
@@ -330,6 +342,7 @@ pub const WHEEL_GROUPS: &[usize] = &[
     CARCASS_TEMP_FL,
     TIRE_PRESSURE_FL,
     TIRE_WEAR_FL,
+    TIRE_GRIP_FL,
 ];
 
 /// Number of `f64` slots in one vehicle's telemetry record.
@@ -362,7 +375,7 @@ mod tests {
         assert_eq!(CHANNELS[WHEEL_LOCKED_R].name, "WheelLocked_R");
         assert_eq!(CHANNELS[SPIN_ANGLE_RR].name, "SpinAngle_RR");
         assert_eq!(CHANNELS[ENGINE_RPM].name, "EngineRpm");
-        assert_eq!(STRIDE, REV_LIMITER + 1);
+        assert_eq!(STRIDE, SLIPSTREAM_LIFT + 1);
         assert_eq!(
             STEERING_TORQUE_SLICE_7,
             STEERING_TORQUE_SLICE_0 + STEERING_TORQUE_SLICES - 1

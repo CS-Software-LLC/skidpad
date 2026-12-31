@@ -44,7 +44,7 @@ keyframe on a mismatch and counts it in `player.desyncs`. A replay played
 back on the core that recorded it reports zero.
 
 Replays need the playback world set up like the recording one: the same
-definitions, surface table and ground slopes. A car on an external host
+definitions, surface table, ground slopes and `setSlipstream`. A car on an external host
 (Rapier, Jolt) cannot be re-simulated without its host scene; record a
 ghost for it instead.
 
@@ -53,7 +53,9 @@ ghost for it instead.
 When the game itself changes the world as it runs (it tilts the ground,
 resets a car that left the track), re-apply that logic in the player's
 `beforeStep`, which runs after the recorded inputs and surfaces are written
-and before each step. If the game keeps state of its own (lap timing, a
+and before each step. `setTire` and `setExtraMass` belong here too: a replay
+does not store them, and a keyframe does not hold the extra mass, so set that
+again in `onRestore`. If the game keeps state of its own (lap timing, a
 race clock), capture it at every keyframe with the recorder's
 `keyframeState` and restore it in the player's `onRestore`, which runs
 whenever the player restores a keyframe: at the start, on a seek and on a

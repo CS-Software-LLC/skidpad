@@ -33,13 +33,22 @@ It is off by default, in every preset too.
 
 `resetVehicle` gives a car the tires its definition names, new ones by
 default. To put a car back on the road with the tires it has, read its four
-`TireWear_*` channels, pass them as `startWorn` to `setDefinition`, and then
-reset. `setDefinition` on its own never changes the tires a car is on.
+`TireWear_*` channels, reset, and hand each one back with
+`world.setTire(vehicle, "FL", { worn })`. The same call with `worn: 0` is a
+pit stop: it changes one tire and nothing else about the car
+([ADR-0057](https://github.com/CS-Software-LLC/skidpad/blob/main/docs/adr/0057-changing-a-car-while-it-drives.md)). With tire
+temperature on it can also set `treadC` and `carcassC`.
+
+`setDefinition` on its own never changes the tires a car is on.
 
 ## Telemetry
 
 `TireWear_FL` to `_RR`: the share of the tread gone, 0 new to 1 worn out.
 They read 0 while the feature is off.
+
+`TireGrip_FL` to `_RR`: the tire's peak grip as a share of the same tire new
+and at its best temperature, so it shows wear and heat together. The surface
+is not in it.
 
 ## How far to trust it
 

@@ -79,6 +79,13 @@ export interface RapierBodyLike {
   resetTorques(wakeUp: boolean): void;
   addForce(force: RapierVector, wakeUp: boolean): void;
   addTorque(torque: RapierVector, wakeUp: boolean): void;
+  setAdditionalMassProperties(
+    mass: number,
+    centerOfMass: RapierVector,
+    principalAngularInertia: RapierVector,
+    angularInertiaLocalFrame: RapierRotation,
+    wakeUp: boolean,
+  ): void;
 }
 
 /** The members of a Rapier collider the adapter uses. */
@@ -229,7 +236,7 @@ class Frame {
   readonly toScene: Quat;
   private readonly tmp: Quat = [0, 0, 0, 1];
 
-  constructor(up: UpAxis) {
+  constructor(readonly up: UpAxis) {
     this.toCore = up === "y" ? Y_TO_Z : IDENTITY;
     this.toScene = up === "y" ? Z_TO_Y : IDENTITY;
   }
@@ -288,6 +295,26 @@ export function chassisSizing(def: PartialVehicleDefinition): ChassisSizing {
   return c as ChassisSizing;
 }
 
+/** What Rapier's `setAdditionalMassProperties` takes, for the definition's chassis with `extra` kg in it. */
+function massProperties(
+  c: ChassisSizing,
+  up: UpAxis,
+  extra: number,
+): [number, RapierVector, RapierVector, RapierRotation] {
+  const share = 1 + extra / c.mass;
+  const roll = c.rollInertia * share;
+  const pitch = c.pitchInertia * share;
+  const yaw = c.yawInertia * share;
+  // Principal inertia in the body's local frame. With y up the body's local
+  // y is the core's z (yaw) and local z is the core's −y (pitch).
+  return [
+    c.mass + extra,
+    { x: 0, y: 0, z: 0 },
+    up === "y" ? { x: roll, y: yaw, z: pitch } : { x: roll, y: pitch, z: yaw },
+    { x: 0, y: 0, z: 0, w: 1 },
+  ];
+}
+
 /**
  * Create a dynamic Rapier body with the definition's mass and inertia and,
  * by default, a massless box collider for the chassis. Wheels have no
@@ -308,22 +335,11 @@ export function createChassisBody<B extends RapierBodyLike, C extends RapierColl
   const qCore: Quat = [0, 0, Math.sin(yaw / 2), Math.cos(yaw / 2)];
   const qScene = frame.quatToScene(qCore, [0, 0, 0, 1]);
   const p = options.position ?? frame.vecToScene([0, 0, c.cgHeight], [0, 0, 0]);
-  // Principal inertia in the body's local frame. With y up the body's local
-  // y is the core's z (yaw) and local z is the core's −y (pitch).
-  const inertia: Vec3 =
-    up === "y"
-      ? [c.rollInertia, c.yawInertia, c.pitchInertia]
-      : [c.rollInertia, c.pitchInertia, c.yawInertia];
   const desc = rapier.RigidBodyDesc.dynamic()
     .setTranslation(p[0], p[1], p[2])
     .setRotation({ x: qScene[0], y: qScene[1], z: qScene[2], w: qScene[3] })
     .setCanSleep(false)
-    .setAdditionalMassProperties(
-      c.mass,
-      { x: 0, y: 0, z: 0 },
-      { x: inertia[0], y: inertia[1], z: inertia[2] },
-      { x: 0, y: 0, z: 0, w: 1 },
-    );
+    .setAdditionalMassProperties(...massProperties(c, up, 0));
   const body = scene.createRigidBody(desc as never);
   if (options.colliderHalfExtents !== null) {
     const he = options.colliderHalfExtents ?? [
@@ -395,6 +411,17 @@ export class RapierVehicle<
     rays.forEach((r, i) => {
       this.rays[i] = r;
     });
+  }
+
+  /**
+   * Mass on board beyond the definition's, kg (`World.setExtraMass`), for
+   * the core and the body alike. `def` is the vehicle's definition, whose
+   * mass and inertia the body was made with.
+   */
+  setExtraMass(kg: number, def: PartialVehicleDefinition): void {
+    const c = chassisSizing(def);
+    this.world.setExtraMass(this.vehicle, kg);
+    this.body.setAdditionalMassProperties(...massProperties(c, this.frame.up, kg), true);
   }
 
   /** Copy the body state into the core and cast the wheel rays. Call before `world.step`. */

@@ -9,6 +9,7 @@ import {
   type PartialVehicleDefinition,
   type SurfaceDefinition,
   type TelemetryChannel,
+  type TireChange,
   type VehicleInput,
   type Wheel,
 } from "@skidpad/core";
@@ -247,6 +248,18 @@ export class WorkerWorld {
 
   setWheelSurface(vehicle: number, wheel: Wheel, surfaceId: number): Promise<void> {
     return this.call("setWheelSurface", vehicle, wheel, surfaceId);
+  }
+
+  setExtraMass(vehicle: number, kg: number): Promise<void> {
+    return this.call("setExtraMass", vehicle, kg);
+  }
+
+  setTire(vehicle: number, wheel: Wheel, tire: TireChange): Promise<void> {
+    return this.call("setTire", vehicle, wheel, tire);
+  }
+
+  setSlipstream(on: boolean): Promise<void> {
+    return this.call("setSlipstream", on);
   }
 
   async setLod(vehicle: number, lod: Lod, substepRateHz = 0): Promise<void> {

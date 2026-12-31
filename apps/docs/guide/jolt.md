@@ -37,6 +37,9 @@ Jolt is y-up by convention; the adapter converts to the core's ISO frame
 example from its user data. The adapter allocates its Jolt objects once;
 call `host.dispose()` to free them.
 
+`host.setExtraMass(kg, def)` changes the mass of the car while it drives, fuel
+for example, in the core and on the Jolt body alike.
+
 `examples/babylon` puts it together: a Babylon.js scene on Jolt with the
 player's car on the adapter, traffic on the core's path-following driver
 with level of detail, and a ghost of the best lap.

@@ -4,13 +4,14 @@
 
 pub mod bicycle;
 pub mod four_wheel;
+pub mod slipstream;
 
 pub use bicycle::BicycleVehicle;
 pub use four_wheel::{
     FourWheelVehicle, HostMode, WheelContact, WheelGeometry, FL, FR, RL, RR, WHEEL_COUNT,
 };
 
-use crate::definition::{KingpinAxis, VehicleDefinition, VehicleModelKind};
+use crate::definition::{ChassisDef, KingpinAxis, VehicleDefinition, VehicleModelKind};
 use crate::input::VehicleInput;
 use crate::snapshot::Snapshottable;
 use crate::surface::SurfaceTable;
@@ -166,6 +167,25 @@ impl VehicleModel {
             }
         };
         *self = fresh;
+    }
+
+    /// Run with `chassis` for the definition's: its mass with `extra` kg in
+    /// it (ADR-0057). The springs keep the preload of the car as defined,
+    /// so a heavier one sits lower.
+    pub(crate) fn set_loaded_chassis(&mut self, chassis: ChassisDef, extra: f64) {
+        match self {
+            VehicleModel::SingleTrack(v) => v.set_loaded_chassis(chassis, extra),
+            VehicleModel::FourWheel(v) => v.set_loaded_chassis(chassis, extra),
+        }
+    }
+
+    /// Shares of its drag and its lift the car loses to one ahead
+    /// (ADR-0058), until set again.
+    pub(crate) fn set_slipstream(&mut self, loss: [f64; 2]) {
+        match self {
+            VehicleModel::SingleTrack(v) => v.slipstream = loss,
+            VehicleModel::FourWheel(v) => v.slipstream = loss,
+        }
     }
 
     pub fn kind(&self) -> VehicleModelKind {

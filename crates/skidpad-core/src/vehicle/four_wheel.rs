@@ -30,7 +30,7 @@
 
 use super::Derived;
 use crate::assists::{self, AssistTelemetry, WheelObs};
-use crate::definition::{SuspensionKind, VehicleDefinition};
+use crate::definition::{ChassisDef, SuspensionKind, VehicleDefinition};
 use crate::drivetrain::{Drivetrain, WheelDyn};
 use crate::geom::{Quat, Vec3};
 use crate::input::VehicleInput;
@@ -49,6 +49,7 @@ use crate::tire::{
     clamp_to_friction, kinematic_slip, low_speed_fade, TireInput, TireModel, TireOutput,
     TireTransient,
 };
+use crate::world::TireChange;
 use crate::GRAVITY;
 use skidpad_math as m;
 
@@ -411,6 +412,12 @@ pub struct FourWheelVehicle {
     /// Aero lift at the front and rear axle this substep, N, positive up
     /// (ADR-0015).
     pub aero_lift: [f64; 2],
+    /// Shares of the drag and the lift lost to a car ahead (ADR-0058), set
+    /// by the world every host step; zero without the slipstream.
+    pub slipstream: [f64; 2],
+    /// Mass on board beyond the definition's, kg (ADR-0057). Set by the
+    /// host; not in the snapshot.
+    pub extra_mass: f64,
     /// Lateral tire force of each axle in the body frame at the end of the
     /// last substep, N: the input to the next substep's geometric load
     /// transfer through the roll centres (ADR-0016). Lagging one substep
@@ -484,6 +491,8 @@ impl FourWheelVehicle {
             steer_twist_friction: 0.0,
             assist_telemetry: AssistTelemetry::default(),
             aero_lift: [0.0, 0.0],
+            slipstream: [0.0, 0.0],
+            extra_mass: 0.0,
             axle_fy_prev: [0.0, 0.0],
             axle_fx_prev: [0.0, 0.0],
             wheel_fy_prev: [0.0; WHEEL_COUNT],
@@ -664,6 +673,47 @@ impl FourWheelVehicle {
             }
         }
         self.drivetrain.reset();
+    }
+
+    /// See [`super::VehicleModel::set_loaded_chassis`].
+    pub(crate) fn set_loaded_chassis(&mut self, chassis: ChassisDef, extra: f64) {
+        self.def.chassis = chassis;
+        self.extra_mass = extra;
+    }
+
+    /// Grip of tire `i` from its temperature, pressure and wear, 1 as
+    /// defined: what the next substep starts with (ADR-0057).
+    pub fn tire_grip(&self, i: usize) -> f64 {
+        let (w, a) = (&self.wheels[i], &self.def.axles[i / 2]);
+        let mut grip = 1.0;
+        if self.def.tire_heat.enabled {
+            grip *= thermal::effects_at(&a.thermal, &self.def.tire_heat, &w.thermal).grip;
+        }
+        if self.def.tire_wear.enabled {
+            grip *= wear::grip(&a.wear, w.tread_worn);
+        }
+        grip
+    }
+
+    /// Another tire on wheel `i`, or the same one in another state
+    /// (ADR-0057). The inside air takes the carcass's temperature.
+    pub(crate) fn set_tire(&mut self, i: usize, change: &TireChange) {
+        let w = &mut self.wheels[i];
+        if let Some(worn) = change.worn {
+            w.tread_worn = worn;
+        }
+        if let Some(c) = change.tread_c {
+            w.thermal.tread_c = c;
+        }
+        if let Some(c) = change.carcass_c {
+            w.thermal.carcass_c = c;
+            w.thermal.gas_c = c;
+            w.pressure = thermal::pressure(
+                &self.def.axles[i / 2].thermal,
+                self.def.tire_heat.ambient_c,
+                c,
+            );
+        }
     }
 
     /// Set a forward speed with the wheels rolling to match.
@@ -1182,7 +1232,7 @@ impl FourWheelVehicle {
         // real car, so the raycast suspension needs no special case.
         {
             let aero = &self.def.aero;
-            let q = aero.q_area() * vb.x * vb.x;
+            let q = aero.q_area() * vb.x * vb.x * (1.0 - self.slipstream[1]);
             let c = &self.def.chassis;
             let xs = [c.cg_to_front_axle, -self.def.cg_to_rear_axle()];
             let cls = [aero.lift_coefficient_front, aero.lift_coefficient_rear];
@@ -1622,7 +1672,7 @@ impl FourWheelVehicle {
         // centre of mass, so drag high on the body lifts the nose.
         let aero = &self.def.aero;
         let speed = self.vel.length();
-        let q = aero.q_area() * aero.drag_coefficient * speed;
+        let q = aero.q_area() * aero.drag_coefficient * speed * (1.0 - self.slipstream[0]);
         self.drag_force = q * speed;
         let f_drag = -self.vel * q;
         force = force + f_drag;
@@ -2049,6 +2099,7 @@ impl FourWheelVehicle {
             rec[t::CARCASS_TEMP_FL + i] = carcass;
             rec[t::TIRE_PRESSURE_FL + i] = pressure;
             rec[t::TIRE_WEAR_FL + i] = w.tread_worn;
+            rec[t::TIRE_GRIP_FL + i] = self.tire_grip(i);
             rec[t::TOE_FL + i] = w.toe;
             rec[t::COMPLIANCE_STEER_FL + i] = w.compliance_steer;
             rec[t::TIRE_DEFLECTION_FL + i] = if self.geometry[i].unsprung_mass > 0.0 {
@@ -2059,6 +2110,9 @@ impl FourWheelVehicle {
             let tire = &self.def.axles[i / 2].tire;
             write_grip_telemetry(&w.out, 1.0, &w.transient, tire, i, rec);
         }
+        rec[t::EXTRA_MASS] = self.extra_mass;
+        rec[t::SLIPSTREAM_DRAG] = self.slipstream[0];
+        rec[t::SLIPSTREAM_LIFT] = self.slipstream[1];
         rec[t::AERO_LIFT_F] = self.aero_lift[0];
         rec[t::AERO_LIFT_R] = self.aero_lift[1];
         // Outer-wheel gain through the links, as a positive number.

@@ -746,6 +746,20 @@
           "maximum": 5,
           "default": 0,
           "description": "m. Height of the drag's line of action above the centre of mass; drag up high lifts the nose and moves load rearward at speed (ADR-0015)"
+        },
+        "slipstreamDragLoss": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.31,
+          "description": "Most of its drag the car loses close behind another (ADR-0058); used only while the world's slipstream is on"
+        },
+        "slipstreamLiftLoss": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.54,
+          "description": "Most of its lift or downforce the car loses close behind another (ADR-0058); used only while the world's slipstream is on"
         }
       },
       "additionalProperties": false

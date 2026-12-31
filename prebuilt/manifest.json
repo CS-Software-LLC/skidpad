@@ -1,9 +1,9 @@
 {
-  "sourceHash": "53ad7354d7306a71107a6af18dc5097325ad182b9f7729383540b2df5bf21dd3",
-  "coreVersion": "0.17.0",
-  "bytes": 544689,
-  "gzipBytes": 200913,
-  "validationBytes": 655561,
-  "validationGzipBytes": 236967,
-  "builtAt": "2026-12-31T01:57:39.551Z"
+  "sourceHash": "49c49c530c007ea20d9a8d5f85ee026769de6909040985f36f212d28f837f2b3",
+  "coreVersion": "0.18.0",
+  "bytes": 552952,
+  "gzipBytes": 203522,
+  "validationBytes": 663835,
+  "validationGzipBytes": 239185,
+  "builtAt": "2026-12-31T03:59:06.790Z"
 }

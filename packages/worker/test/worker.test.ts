@@ -152,3 +152,30 @@ describe("level of detail through a worker", () => {
     expect(ww.lodTarget.lod(1)).toBe("full");
   });
 });
+
+describe("changing a car over the worker (ADR-0057, ADR-0058)", () => {
+  it("matches a main-thread world", async () => {
+    const ww = await channelWorld(2);
+    const local = sp.createWorld(2);
+    const def = { ...preset("sportsRwd"), tireWear: { enabled: true } };
+    for (const w of [ww, local]) {
+      await w.addVehicle(def);
+      await w.addVehicle(def);
+      await w.resetVehicle(0, 12, 0);
+      await w.setSlipstream(true);
+      await w.setExtraMass(1, 60);
+      await w.setTire(1, "RL", { worn: 0.5 });
+    }
+    for (let k = 0; k < 120; k++) {
+      for (const w of [ww, local]) {
+        w.setInput(0, { throttle: 1 });
+        w.setInput(1, { throttle: 1 });
+        await w.step(1 / 60);
+      }
+    }
+    expect(ww.read(1, "ExtraMass")).toBe(60);
+    expect(ww.read(1, "TireWear_RL")).toBeGreaterThanOrEqual(0.5);
+    expect(ww.read(1, "SlipstreamDrag")).toBeGreaterThan(0);
+    expect(Array.from(ww.telemetryView(1))).toEqual(Array.from(local.telemetryView(1)));
+  });
+});
