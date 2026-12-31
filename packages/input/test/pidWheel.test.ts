@@ -281,9 +281,9 @@ async function connected(o: WheelOptions = {}, options: WebHidSinkOptions = {}) 
   const wheel = simulatedWheel(o);
   const sink = new PidWebHidSink({ smoothing: 0, slewRate: Infinity, gain: 1, ...options });
   await settle(sink.attach(wheel.page));
-  const drive = async (torque: number, ms: number, damping = 0) => {
+  const drive = async (torque: number, ms: number, damping = 0, speed?: number) => {
     for (let t = 0; t < ms; t += 4) {
-      void sink.update({ torque, damping, friction: 0 }, 0.004);
+      void sink.update({ torque, damping, friction: 0, speed }, 0.004);
       await vi.advanceTimersByTimeAsync(4);
     }
   };
@@ -432,6 +432,28 @@ describe("force feedback by the USB standard", () => {
     expect(await settle(sink.checkDirection(() => 0))).toBe("none");
     expect(wheel.kind(TYPE.constant)!.playing).toBe(true);
     expect(wheel.motor()).toBe(0);
+  });
+
+  it("pushes a fifth as hard once the car has stopped, unless told not to", async () => {
+    for (const [standstillForce, left] of [
+      [undefined, 0.2],
+      [1, 1],
+    ] as const) {
+      const { sink, wheel, drive } = await connected(
+        {},
+        standstillForce ? { standstillForce } : {},
+      );
+      await settle(sink.checkDirection(wheel.read));
+      wheel.held = true;
+      const push = async (speed: number) => {
+        await drive(2, 700, 0, speed);
+        return wheel.motor();
+      };
+      const moving = await push(20);
+      expect(moving).toBeGreaterThan(1.5);
+      expect((await push(0)) / moving).toBeCloseTo(left, 2);
+      await settle(sink.disconnect());
+    }
   });
 
   it("asks again after a reconnect", async () => {

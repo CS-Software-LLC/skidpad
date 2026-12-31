@@ -14,7 +14,13 @@ import {
   type GuardProtocol,
   type GuardReport,
 } from "./forceGuard.js";
-import { FfbScaler, TorquePlayout, type FfbScalerOptions } from "./ffb.js";
+import {
+  FfbScaler,
+  STANDSTILL_FORCE,
+  TorquePlayout,
+  softenAtStandstill,
+  type FfbScalerOptions,
+} from "./ffb.js";
 
 /** The parts of WebHID this module uses; typed locally to avoid a lib dependency. */
 export interface HidDeviceLike {
@@ -394,6 +400,13 @@ export interface WebHidSinkOptions extends FfbScalerOptions {
    */
   columnScale?: number;
   /**
+   * Share of the motor's torque left when the car stands still, 0 … 1
+   * (default `STANDSTILL_FORCE`, 0.2; 1 turns the easing off). It is whole
+   * again from 5 m/s (ADR-0060). Needs `FfbFrame.speed`, which
+   * `ffbFrameFromTelemetry` fills in.
+   */
+  standstillForce?: number;
+  /**
    * Hand-wheel rate at which a damper coefficient of 1 gives the device's
    * full output, rad/s. The firmware's velocity unit is not documented; a
    * larger value gives less damping for the same definition. Defaults to
@@ -437,6 +450,8 @@ export abstract class WebHidSink implements FfbSink {
   private columnNoted = false;
   /** Multiplier on the definition's column friction and damping. */
   columnScale: number;
+  /** Share of the motor's torque left at a standstill; see the option. */
+  standstillForce: number;
   /** `damperRate` as set, overriding the model's measured value. */
   private damperRateOverride: number | undefined;
   /** Output report ids the attached interface declares, when known. */
@@ -488,6 +503,7 @@ export abstract class WebHidSink implements FfbSink {
     this.log = options.log ?? (() => {});
     this.makeGuard = options.guard;
     this.columnScale = options.columnScale ?? 1;
+    this.standstillForce = options.standstillForce ?? STANDSTILL_FORCE;
     this.damperRateOverride = options.damperRate;
   }
 
@@ -768,6 +784,7 @@ export abstract class WebHidSink implements FfbSink {
     // The damper measurement owns the force while it runs.
     if (!this.ready || this.measuring) return;
     if (this.awaitingDirection) frame = { torque: 0, damping: 0, friction: 0 };
+    frame = softenAtStandstill(frame, this.standstillForce);
     if (this.playoutRate > 0 && frame.samples && frame.samples.length > 0) {
       await this.updatePlayout(frame, dt);
       return;
