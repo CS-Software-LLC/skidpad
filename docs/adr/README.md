@@ -68,4 +68,6 @@ Rejected.
 | [0059](0059-kickdown.md)                                | A kickdown for the automatic                                            | Proposed                  |
 | [0060](0060-softer-force-at-a-standstill.md)            | Softer force at a standstill                                            | Proposed                  |
 | [0061](0061-downshifts-on-the-brakes.md)                | Downshifts on the brakes                                                | Proposed                  |
+| [0062](0062-road-checks-on-a-steep-face.md)             | Road checks on a steep face                                             | Proposed                  |
+| [0063](0063-chassis-shape-of-the-hosts.md)              | The hosts' chassis shape                                                | Proposed                  |
 | [0064](0064-race-launch.md)                             | A race launch                                                           | Proposed                  |

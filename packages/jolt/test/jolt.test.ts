@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeAll } from "vitest";
 import initJolt from "jolt-physics";
 import { init, type Skidpad } from "@skidpad/core";
-import { preset } from "@skidpad/presets";
+import { preset, presetIds } from "@skidpad/presets";
 import { createChassisBody, JoltVehicle, type JoltModule, type UpAxis } from "../src/index.js";
 
 let sp: Skidpad;
@@ -67,6 +67,59 @@ function position(body: ReturnType<typeof createChassisBody>, up: UpAxis) {
 }
 
 describe.each<UpAxis>(["y", "z"])("Jolt host with %s up", (up) => {
+  // ADR-0063. A car with the default chassis shape and one with next to none
+  // drive up the bank the same way, unless the shape touches it. The limit,
+  // 0.05 m/s between the two, was set before the shape was changed.
+  it("gets every preset up a 20 degree bank without the chassis touching it", () => {
+    const jolt = groundScene(up);
+    const a = (20 * Math.PI) / 180;
+    // A slab whose top starts at the ground, 6 m ahead.
+    const [x, z] = [6 + 20 * Math.cos(a) + Math.sin(a), 20 * Math.sin(a) - Math.cos(a)];
+    const slab = new Jolt.BodyCreationSettings(
+      new Jolt.BoxShape(up === "y" ? new Jolt.Vec3(20, 1, 20) : new Jolt.Vec3(20, 20, 1), 0.05),
+      up === "y" ? new Jolt.RVec3(x, z, 0) : new Jolt.RVec3(x, 0, z),
+      Jolt.Quat.prototype.sRotation(
+        up === "y" ? new Jolt.Vec3(0, 0, 1) : new Jolt.Vec3(0, -1, 0),
+        a,
+      ),
+      Jolt.EMotionType_Static,
+      STATIC,
+    );
+    const bodies = jolt.GetPhysicsSystem().GetBodyInterface();
+    bodies.CreateAndAddBody(slab, Jolt.EActivation_DontActivate);
+    const apart: Record<string, number> = {};
+    for (const id of presetIds) {
+      const def = preset(id);
+      const speeds = [undefined, [0.05, 0.05, 0.05] as [number, number, number]].map(
+        (halfExtents) => {
+          const world = sp.createWorld(1);
+          const car = world.addVehicle(def);
+          const body = createChassisBody(Jolt, jolt, def, { up, halfExtents, objectLayer: MOVING });
+          const host = new JoltVehicle(Jolt, jolt, world, car, body, { up });
+          bodies.SetLinearVelocity(body.GetID(), new Jolt.Vec3(6, 0, 0));
+          const out: number[][] = [];
+          for (let k = 0; k < 360; k++) {
+            host.step(1 / 240);
+            jolt.Step(1 / 240, 1);
+            const v = body.GetLinearVelocity();
+            out.push([v.GetX(), v.GetY(), v.GetZ()]);
+          }
+          expect(position(body, up).z).toBeGreaterThan(def.chassis.cgHeight + 0.3);
+          // The body's own position stays its centre of mass, whatever the shape.
+          const p = body.GetPosition();
+          expect(up === "y" ? p.GetY() : p.GetZ()).toBeCloseTo(position(body, up).z, 5);
+          bodies.RemoveBody(body.GetID());
+          return out;
+        },
+      );
+      apart[id] = Math.max(
+        ...speeds[0]!.map((v, k) => Math.hypot(...v.map((n, i) => n - speeds[1]![k]![i]!))),
+      );
+    }
+    expect(Object.entries(apart).filter(([, d]) => d >= 0.05)).toEqual([]);
+    Jolt.destroy(jolt);
+  });
+
   it("rests at ride height, drives straight and turns", () => {
     const jolt = groundScene(up);
     const world = sp.createWorld(1);

@@ -1012,6 +1012,7 @@ impl FourWheelVehicle {
                     base: origin + down * tt,
                     normal: c.normal,
                     incidence: -dn,
+                    up,
                     forward: env_forward,
                     left: env_left,
                     radius: g.radius,

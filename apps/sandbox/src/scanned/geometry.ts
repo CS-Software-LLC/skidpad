@@ -69,10 +69,19 @@ export const TRACK_NAME = "Dunning Hill Park";
 
 /** Road strips across the asphalt, unless the data says otherwise. */
 export const ROAD_STRIPS = 32;
-/** The strip's outer rim drops this far, hiding its join with the terrain, m. */
-const SKIRT = 1.0;
-/** The rim's foot stands this far outside the rim, so it faces up, m. */
-const SKIRT_LEAN = 0.3;
+/**
+ * From its outer rim the strip goes on to the land around it, at most this far, m. The land ducks
+ * under the strip, so for up to the diagonal of a 5 m cell outside the rim it is
+ * lower than the real ground: without this ramp the rim is a hidden step, up to
+ * 0.9 m high, that throws a car which comes back over it.
+ */
+const RAMP = 7;
+/** Narrowest it is, m, unless another part of the lap is closer. */
+const RAMP_LEAST = 2;
+/** Most its room beside another part of the lap changes from one row to the next, m. */
+const RAMP_TAPER = 2;
+/** It ends this far below what it leads to, which then covers its end, m. */
+const RAMP_SINK = 0.05;
 const GRASS_STRIPE = 8;
 const KERB_BLOCK = 2;
 const PAINT_HEIGHT = 0.01;
@@ -192,10 +201,10 @@ export class Section {
     return this.at(edge + sign * this.vergeOut(hand, column), this.roadHeight(edge) + rise);
   }
 
-  rimFoot(hand: 0 | 1): V3 {
-    const rim = this.verge(hand, this.d.vergeOut.length - 1);
-    const lean = hand === 0 ? SKIRT_LEAN : -SKIRT_LEAN;
-    return [rim[0] + this.leftX * lean, rim[1] + this.leftY * lean, rim[2] - SKIRT];
+  /** The strip's outer rim, how far left of the centreline, m. */
+  rim(hand: 0 | 1): number {
+    const reach = this.vergeOut(hand, this.d.vergeOut.length - 1);
+    return hand === 0 ? this.leftEdge + reach : -this.rightEdge - reach;
   }
 }
 
@@ -204,6 +213,98 @@ export function roadPoint(d: TrackData, along: number, side: number): V3 {
   const s = new Section(d, along);
   const on = Math.min(s.leftEdge, Math.max(-s.rightEdge, side));
   return s.at(on, s.roadHeight(on));
+}
+
+/** Height of the land's own mesh at a place, core frame. */
+function landHeight(d: TrackData, x: number, y: number): number {
+  const g = d.grid;
+  const u = Math.min(g.nx - 1, Math.max(0, (x - g.x) / g.spacing));
+  const v = Math.min(g.ny - 1, Math.max(0, (y - g.y) / g.spacing));
+  const i = Math.min(g.nx - 2, Math.floor(u));
+  const j = Math.min(g.ny - 2, Math.floor(v));
+  const node = (di: number, dj: number) => 0.01 * d.terrain[(j + dj) * g.nx + i + di]!;
+  const [fx, fy] = [u - i, v - j];
+  // The two triangles of a cell share the diagonal from this corner.
+  const corner = node(0, 0);
+  const far = node(1, 1);
+  if (fx >= fy) return corner + (node(1, 0) - corner) * fx + (far - node(1, 0)) * fy;
+  return corner + (far - node(0, 1)) * fx + (node(0, 1) - corner) * fy;
+}
+
+/** Rows of the strip round the lap, 1 m apart. */
+const stripRows = (d: TrackData): Section[] => {
+  const rows = Math.round(d.length);
+  return Array.from({ length: rows }, (_, r) => new Section(d, (r * d.length) / rows));
+};
+
+/** Where a ramp ends: how far left of the centreline, and its height, m. */
+export interface RampFoot {
+  side: number;
+  z: number;
+}
+
+/**
+ * A ramp leads to the land, where it rises most or falls least from the rim, so
+ * that no crest stands out of it. Where another part of the lap is closer, it
+ * leads to the rim of that.
+ */
+function feetOf(d: TrackData, sections: readonly Section[], hand: 0 | 1): RampFoot[] {
+  const EVERY = 2;
+  const SAME_PART = 12;
+  const STEP = 0.25;
+  const last = d.vergeOut.length - 1;
+  const others = sections
+    .map((s, i) => ({ s, i, right: s.rim(1), left: s.rim(0) }))
+    .filter(({ i }) => i % EVERY === 0);
+  const widest = Math.max(...others.map((o) => Math.max(-o.right, o.left))) + EVERY + RAMP;
+  const out = hand === 0 ? 1 : -1;
+  const n = sections.length;
+  /** How wide the ramp of each row can be. */
+  const room = new Array<number>(n).fill(RAMP);
+  const ramps = sections.map((s, i) => {
+    const rim = s.rim(hand);
+    const from = s.verge(hand, last);
+    // The rows before and after are not another part of the lap, even where their rims stand further out.
+    const near = others.filter(
+      ({ s: o, i: j }) =>
+        Math.min((j - i + n) % n, (i - j + n) % n) > SAME_PART &&
+        (from[0] - o.x) * (from[0] - o.x) + (from[1] - o.y) * (from[1] - o.y) < widest * widest,
+    );
+    let width = RAMP;
+    let slope = -Infinity;
+    for (let w = STEP; w <= RAMP; w += STEP) {
+      const [x, y] = s.at(rim + out * w, 0);
+      for (const { s: o, right, left } of near) {
+        const [dx, dy] = [x - o.x, y - o.y];
+        const side = dx * o.leftX + dy * o.leftY;
+        const ahead = dx * o.leftY - dy * o.leftX;
+        if (ahead < 0.75 * EVERY && ahead > -0.75 * EVERY && side > right && side < left) {
+          room[i] = w;
+          return {
+            width: w,
+            slope: (o.verge(2 * side > left + right ? 0 : 1, last)[2] - from[2]) / w,
+          };
+        }
+      }
+      if (w < RAMP_LEAST) continue;
+      const to = (landHeight(d, x, y) - from[2]) / w;
+      if (to > slope) [slope, width] = [to, w];
+    }
+    return { width, slope };
+  });
+  // Next to a row with little room the ramps are narrower too. Twice round each way, so that this goes over the start of the lap.
+  const taper = (i: number, from: number) =>
+    (room[i % n] = Math.min(room[i % n]!, room[from % n]! + RAMP_TAPER));
+  for (let i = 1; i < 2 * n; i++) taper(i, i - 1);
+  for (let i = 2 * n - 2; i >= 0; i--) taper(i, i + 1);
+  return ramps.map((r, i) => {
+    const s = sections[i]!;
+    const width = Math.min(r.width, room[i]!);
+    return {
+      side: s.rim(hand) + out * width,
+      z: s.verge(hand, last)[2] + r.slope * width - RAMP_SINK,
+    };
+  });
 }
 
 /** Core frame to three.js: (x, y, z) → (x, z, −y). */
@@ -276,26 +377,28 @@ export interface ScannedMeshes {
 /**
  * The strip (the road, its kerbs and 15 m of verge each side, at 1 m steps
  * and 32 across the road) and the land around it (a 5 m grid that ducks
- * under the strip), as Contact Patch builds them.
+ * under the strip), as Contact Patch builds them, joined by a ramp.
  */
 export function buildMeshes(d: TrackData): ScannedMeshes {
   const cols = d.vergeOut.length;
   const strips = d.roadStrips ?? ROAD_STRIPS;
   const sideNodes = cols + 1;
   const nodesPerRow = 2 * sideNodes + strips + 1;
-  const rows = Math.round(d.length);
+  const sections = stripRows(d);
+  const rows = sections.length;
+  const [left, right] = [feetOf(d, sections, 0), feetOf(d, sections, 1)];
   const nodes: V3[] = [];
   for (let r = 0; r < rows; r++) {
     // Across the track, right to left.
-    const s = new Section(d, (r * d.length) / rows);
-    nodes.push(s.rimFoot(1));
+    const s = sections[r]!;
+    nodes.push(s.at(right[r]!.side, right[r]!.z));
     for (let k = cols - 1; k >= 0; k--) nodes.push(s.verge(1, k));
     for (let k = 0; k <= strips; k++) {
       const side = -s.rightEdge + ((s.leftEdge + s.rightEdge) * k) / strips;
       nodes.push(s.at(side, s.roadHeight(side)));
     }
     for (let k = 0; k < cols; k++) nodes.push(s.verge(0, k));
-    nodes.push(s.rimFoot(0));
+    nodes.push(s.at(left[r]!.side, left[r]!.z));
   }
   const asphalt = new Picker(nodes);
   const kerb = new Picker(nodes);

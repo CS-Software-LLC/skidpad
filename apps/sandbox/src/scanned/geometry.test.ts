@@ -144,6 +144,33 @@ beforeAll(() => {
 });
 
 describe("the scanned track", () => {
+  // The land ducks under the strip, and the strip's rim used to end in a
+  // face up to 0.9 m high there: a car that came back on over it was thrown
+  // up. The limits, 12 cm in 25 cm more than the ground around has, at 1 % of
+  // places, are those of Skidpad Sim's test of the same, set before the fix.
+  it("has no step outside its verges", () => {
+    const steps: string[] = [];
+    let rims = 0;
+    for (let at = 0.5; at < D.length; at += 2.97) {
+      const s = new Section(D, at);
+      for (const hand of [0, 1] as const) {
+        const out = hand === 0 ? 1 : -1;
+        const h = Array.from({ length: 32 }, (_, i) => {
+          const p = beside(at, s.rim(hand) + out * (0.25 * i - 0.5));
+          return everything.down(...p).point[1];
+        });
+        // A hillside is too steep to say.
+        if (Math.abs(h[31]! - h[2]!) > 1.8) continue;
+        const slope = Math.max(...[0, 1, 29, 30].map((i) => Math.abs(h[i + 1]! - h[i]!)));
+        const rise = Math.max(...h.slice(1).map((v, i) => Math.abs(v - h[i]!)));
+        rims++;
+        if (rise > slope + 0.12) steps.push(`${at.toFixed(0)} ${"LR"[hand]}`);
+      }
+    }
+    expect(rims).toBeGreaterThan(1000);
+    expect(steps.length, steps.join(", ")).toBeLessThanOrEqual(0.01 * rims);
+  });
+
   it("starts on the road, facing along it", () => {
     const h = everything.down(0, 0);
     expect(h.any && h.kind).toBe("asphalt");
