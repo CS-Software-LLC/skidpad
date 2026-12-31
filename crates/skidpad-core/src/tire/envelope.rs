@@ -58,6 +58,10 @@ const STRIP_SHARE: [f64; 3] = [0.25, 0.5, 0.25];
 /// 1.5 radii of ground at one sixteenth of a radius is 24.
 const MEMORY: usize = 32;
 const NOTHING: f64 = -1e9;
+/// Cosine of a slope of 50 %, the steepest that [`TIRE_POINT_EXTRA_REACH`]
+/// is made for. On steeper ground a point lifts the tire no higher than it
+/// stands itself (ADR-0062).
+const STEEP: f64 = 0.894_427_190_999_915_9;
 
 /// One ray's hit in one host step.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -89,6 +93,8 @@ pub struct TireEnvelopeInput {
     pub normal: Vec3,
     /// Cosine between the strut line and the normal, > 0.
     pub incidence: f64,
+    /// Unit, along the strut to the body.
+    pub up: Vec3,
     /// Unit, the wheel's heading in the plane.
     pub forward: Vec3,
     /// Unit, in the plane.
@@ -222,6 +228,20 @@ impl TireEnvelope {
         let r2 = i.radius * i.radius;
         let reach = MAX_REACH * i.radius;
         let half_width = 0.5 * i.width;
+        // Heights are over the reference plane, carried on under the whole
+        // tire. On the face of a step the level ground behind stands far
+        // over that plane, though it is under the hub's own hit and cannot
+        // lift the tire (ADR-0062).
+        let steep = i.incidence < STEEP;
+        let over = |p: Vec3| {
+            let d = p - i.base;
+            let height = d.dot(i.normal) / i.incidence;
+            if steep {
+                m::min(height, m::max(d.dot(i.up), 0.0))
+            } else {
+                height
+            }
+        };
         // The hub's own ray is the ground under it. Without one, only what
         // the other rays found counts.
         let centre = self.live[0].hit;
@@ -229,7 +249,7 @@ impl TireEnvelope {
         let mut best_slope = 0.0;
         let mut consider = |p: Vec3| {
             let d = p - i.base;
-            let height = d.dot(i.normal) / i.incidence;
+            let height = over(p);
             if centre && !(height > m::max(best, FLAT)) {
                 return;
             }
@@ -262,7 +282,7 @@ impl TireEnvelope {
             let side = self.live[3 + s];
             let mut e = NOTHING;
             if side.hit {
-                e = (side.point - i.base).dot(i.normal) / i.incidence;
+                e = over(side.point);
                 if m::abs(e) < FLAT {
                     e = 0.0;
                 }

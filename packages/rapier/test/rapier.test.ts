@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeAll } from "vitest";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { init, type Skidpad } from "@skidpad/core";
-import { preset } from "@skidpad/presets";
+import { preset, presetIds } from "@skidpad/presets";
 import { createChassisBody, RapierVehicle, surfaceIdsByHandle, type UpAxis } from "../src/index.js";
 
 let sp: Skidpad;
@@ -31,6 +31,49 @@ function heightOf(body: RAPIER.RigidBody, up: UpAxis): number {
 }
 
 describe.each<UpAxis>(["y", "z"])("Rapier host with %s up", (up) => {
+  // ADR-0063. A car with the default chassis shape and one with next to none
+  // drive up the bank the same way, unless the shape touches it. The limit,
+  // 0.05 m/s between the two, was set before the shape was changed.
+  it.each(presetIds)("%s gets up a 20 degree bank without the chassis touching it", (id) => {
+    const a = (20 * Math.PI) / 180;
+    // A slab whose top starts at the ground, 6 m ahead.
+    const [x, z] = [6 + 20 * Math.cos(a) + Math.sin(a), 20 * Math.sin(a) - Math.cos(a)];
+    const [s, c] = [Math.sin(a / 2), Math.cos(a / 2)];
+    const def = preset(id);
+    const speeds = [undefined, [0.05, 0.05, 0.05] as [number, number, number]].map((size) => {
+      const scene = groundScene(up);
+      scene.createCollider(
+        up === "y"
+          ? RAPIER.ColliderDesc.cuboid(20, 1, 20)
+              .setTranslation(x, z, 0)
+              .setRotation({ x: 0, y: 0, z: s, w: c })
+          : RAPIER.ColliderDesc.cuboid(20, 20, 1)
+              .setTranslation(x, 0, z)
+              .setRotation({ x: 0, y: -s, z: 0, w: c }),
+      );
+      scene.timestep = 1 / 240;
+      scene.step();
+      const world = sp.createWorld(1);
+      const car = world.addVehicle(def);
+      const body = createChassisBody(RAPIER, scene, def, { up, colliderHalfExtents: size });
+      const host = new RapierVehicle(RAPIER, world, car, body, scene, { up });
+      body.setLinvel({ x: 6, y: 0, z: 0 }, true);
+      const out: RAPIER.Vector[] = [];
+      for (let k = 0; k < 360; k++) {
+        host.step(1 / 240);
+        scene.step();
+        out.push(body.linvel());
+      }
+      expect(heightOf(body, up)).toBeGreaterThan(def.chassis.cgHeight + 0.3);
+      return out;
+    });
+    const apart = speeds[0]!.map((v, k) => {
+      const w = speeds[1]![k]!;
+      return Math.hypot(v.x - w.x, v.y - w.y, v.z - w.z);
+    });
+    expect(Math.max(...apart)).toBeLessThan(0.05);
+  });
+
   it("rests at ride height and drives straight", () => {
     const scene = groundScene(up);
     const world = sp.createWorld(1);
