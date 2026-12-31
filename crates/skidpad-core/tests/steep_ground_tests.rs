@@ -15,6 +15,7 @@ use skidpad_core::tire::envelope::{
 use skidpad_core::vehicle::four_wheel::{WheelContact, WHEEL_COUNT};
 use skidpad_core::vehicle::FourWheelVehicle;
 use skidpad_core::{VehicleDefinition, VehicleInput};
+use skidpad_math as m;
 
 const PRESETS: [(&str, &str); 6] = [
     (
@@ -98,7 +99,7 @@ fn worst(json: &str, five: bool, degrees: f64, speed: f64, run: f64) -> (f64, f6
         let mut car = FourWheelVehicle::new(def);
         car.reset(0.0, 0.0, 0.0);
         car.set_speed(speed);
-        let (uy, ux) = (degrees.to_radians().cos(), degrees.to_radians().sin());
+        let (uy, ux) = (m::cos(degrees.to_radians()), m::sin(degrees.to_radians()));
         let step = Step {
             ux,
             uy,
