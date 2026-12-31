@@ -33,6 +33,11 @@ export interface FfbFrame {
    * (ADR-0032), for a sink that plays it out faster than the host rate.
    */
   samples?: readonly number[] | undefined;
+  /**
+   * The car's speed, m/s, for a sink that eases the torque off as the car
+   * stops (`softenAtStandstill`). Absent, the torque is never eased off.
+   */
+  speed?: number | undefined;
 }
 
 /** A device that reproduces the frame. */
@@ -67,6 +72,7 @@ export function ffbFrameFromTelemetry(
   // Absent on a core without the parking twist: read as zero.
   const orZero = (x: number): number => (Number.isFinite(x) ? x : 0);
   const twist = orZero(read("SteerTwist"));
+  const speed = read("Speed");
   return {
     torque: read("SteeringTorqueMean") - twist,
     damping: Number.isFinite(damping) ? damping : steering.columnDamping,
@@ -74,7 +80,31 @@ export function ffbFrameFromTelemetry(
     twistFriction: orZero(read("SteerTwistFriction")),
     wheelAngle: wheelAngleDeg === undefined ? undefined : (wheelAngleDeg * Math.PI) / 180,
     samples: TORQUE_SLICES.map((c) => read(c) - twist),
+    speed: Number.isFinite(speed) ? Math.abs(speed) : undefined,
   };
+}
+
+/** Share of the motor's torque left when the car stands still (ADR-0060). */
+export const STANDSTILL_FORCE = 0.2;
+/** Speed from which the torque is whole again, m/s (18 km/h). */
+export const STANDSTILL_FADE_END = 5;
+
+/**
+ * The frame with its motor torque eased down to `share` of itself at a
+ * standstill, back to all of it at `STANDSTILL_FADE_END` with no corner at
+ * either end (ADR-0060). A stopped car's tires hold whatever force they
+ * stopped with, and a strong wheel turns that into a push with nothing in
+ * the picture to explain it. Friction and damping stay as they are: they
+ * only resist the hand. The same frame comes back when there is nothing to
+ * ease: a `share` of 1, no speed, or a car past the fade.
+ */
+export function softenAtStandstill(frame: FfbFrame, share = STANDSTILL_FORCE): FfbFrame {
+  const { speed } = frame;
+  if (speed === undefined || !(share < 1) || !(speed < STANDSTILL_FADE_END)) return frame;
+  const u = Math.max(0, speed) / STANDSTILL_FADE_END;
+  const low = Math.max(0, share);
+  const k = low + (1 - low) * u * u * (3 - 2 * u);
+  return { ...frame, torque: k * frame.torque, samples: frame.samples?.map((t) => k * t) };
 }
 
 /** The core's `SteeringTorqueSlice*` channels, oldest first. */

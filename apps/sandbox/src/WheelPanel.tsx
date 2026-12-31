@@ -13,6 +13,7 @@ import {
   MIN_STRENGTH,
   PidWebHidSink,
   STANDARD_STRENGTH,
+  STANDSTILL_FORCE,
   webHid,
   wheelForce,
   type AxisBinding,
@@ -108,6 +109,8 @@ export function WheelPanel({
   // firmware applies; they resist motion, so raising it is safe. 2× is
   // what felt right on a G PRO (2026-10-25).
   const [columnScale, setColumnScale] = useState(2);
+  // Ease the force off as the car stops (ADR-0060), as the sinks do by default.
+  const [softStop, setSoftStop] = useState(true);
   // Road detail (ADR-0036): gain on the torque above 10 Hz, the road
   // texture and kerbs, on top of the gain. 1× is the model as it is.
   const [detail, setDetail] = useState(1);
@@ -293,6 +296,7 @@ export function WheelPanel({
         invert,
         maxOutput,
         columnScale,
+        standstillForce: softStop ? STANDSTILL_FORCE : 1,
         detail,
         slewRate,
         smoothing: smoothingMs / 1000,
@@ -326,6 +330,7 @@ export function WheelPanel({
       sink.current.scaler.invert = invert;
       sink.current.maxOutput = maxOutput;
       sink.current.columnScale = columnScale;
+      sink.current.standstillForce = softStop ? STANDSTILL_FORCE : 1;
       sink.current.scaler.detail = detail;
       sink.current.scaler.slewRate = slewRate;
       sink.current.scaler.smoothing = smoothingMs / 1000;
@@ -339,6 +344,7 @@ export function WheelPanel({
     invert,
     maxOutput,
     columnScale,
+    softStop,
     detail,
     slewRate,
     smoothingMs,
@@ -757,6 +763,14 @@ export function WheelPanel({
                 onChange={(e) => setDetail(Number(e.target.value))}
               />
               {detail.toFixed(2)}×
+            </label>
+            <label title="Ease the force down to a fifth as the car stops, and back as it pulls away, all of it from 18 km/h. Stopped tires hold whatever force they stopped with, which a strong wheel turns into a push out of nowhere">
+              <input
+                type="checkbox"
+                checked={softStop}
+                onChange={(e) => setSoftStop(e.target.checked)}
+              />
+              Softer when stopped
             </label>
             <label>
               <input

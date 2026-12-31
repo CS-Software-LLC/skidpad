@@ -9,7 +9,13 @@ import { beforeAll, describe, expect, it } from "vitest";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { init, type Skidpad, type VehicleDefinition, type World } from "@skidpad/core";
 import { createChassisBody, RapierVehicle } from "@skidpad/rapier";
-import { DIRECT_DRIVE_SCALER, logitechWheel, pidWheel, wheelForce } from "@skidpad/input";
+import {
+  DIRECT_DRIVE_SCALER,
+  STANDSTILL_FORCE,
+  logitechWheel,
+  pidWheel,
+  wheelForce,
+} from "@skidpad/input";
 import { classFigureLimits, classFigures, fromFigures, preset, presetIds } from "@skidpad/presets";
 import {
   FAST_WHEEL_LOOP,
@@ -103,6 +109,23 @@ describe("hands-off force feedback", () => {
       expect(releaseVerdict(tr), id).toBe("settled");
       // Never further out than where it was let go.
       expect(Math.max(...halfCyclePeaks(tr.angle)), id).toBeLessThanOrEqual(deg(90.5));
+    }
+  });
+
+  it("settles with the force eased off at a standstill, parked and at a crawl", () => {
+    for (const id of presetIds) {
+      for (const speed of [0, 1, 3]) {
+        const tr = releaseWheel(sp, preset(id), {
+          ...G_PRO_LOOP,
+          ...FAST_WHEEL_LOOP,
+          columnScale: 2,
+          speed,
+          standstillForce: STANDSTILL_FORCE,
+          scaler: DIRECT_DRIVE_SCALER,
+        });
+        expect(releaseVerdict(tr), `${id} at ${speed} m/s`).not.toBe("growing");
+        expect(Math.max(...halfCyclePeaks(tr.angle)), id).toBeLessThanOrEqual(deg(90.5));
+      }
     }
   });
 

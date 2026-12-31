@@ -338,6 +338,13 @@ direct-drive G PRO is taken as 11 N·m peak, belt wheels as 2 to 3, and
 positive constant force turns the wheel left, so the sink flips it; on a
 G923 or G920 check it with the test pulse.
 
+A stopped car's tires hold whatever force they stopped with, which a strong
+wheel turns into a push nothing on the screen explains. So the sink eases the
+motor's torque off as the car stops, down to `standstillForce` of it at rest
+(default 0.2; 1 turns this off) and all of it from 18 km/h (ADR-0060). It
+reads `FfbFrame.speed`, which `ffbFrameFromTelemetry` fills in; a frame
+without a speed is sent whole.
+
 Column friction and damping are definition values (`steering.columnFriction`,
 N·m, and `steering.columnDamping`, N·m per rad/s, at the hand wheel). The
 HID++ sink sends them to the wheel's own friction and damper effects, where
@@ -463,7 +470,7 @@ the model, or forced, or the USB standard; update mode), **Test pulse**, **Measu
 **Measure loop**, **Stop on stall**, **Fast wheel loop** with the live count of
 loop passes per second, the live count of reports sent per second,
 **Gain**, **Max output**, **Column feel** (`columnScale`, 0 to 4×),
-**Road detail** (`detail`, 0 to 4×), **invert**, a live graph of the torque requested and sent, **Sub-frame
+**Road detail** (`detail`, 0 to 4×), **Softer when stopped** (`standstillForce`, on), **invert**, a live graph of the torque requested and sent, **Sub-frame
 playout** at 250, 360 or 500 Hz, **Slew** and **Smoothing** with
 **Direct drive** and **Gear / belt** presets, **Match rotation to car**,
 **Re-enable** after the runaway guard trips, the diagnostics log, and the

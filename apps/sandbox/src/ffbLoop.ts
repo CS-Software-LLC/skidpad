@@ -17,6 +17,7 @@ import {
   TorquePlayout,
   applyDeadzone,
   ffbFrameFromTelemetry,
+  softenAtStandstill,
   type FfbScalerOptions,
 } from "@skidpad/input";
 
@@ -69,6 +70,11 @@ export interface ReleaseOptions {
    * (ADR-0032), instead of holding one value per step.
    */
   playout?: boolean;
+  /**
+   * Share of the motor's torque left at a standstill (ADR-0060). Default 1,
+   * the car's own torque; the sinks ship `STANDSTILL_FORCE`.
+   */
+  standstillForce?: number;
   /** Scaler options over the defaults (gain, smoothing, slew). */
   scaler?: FfbScalerOptions;
   /**
@@ -217,7 +223,10 @@ export function releaseWheel(
       throttle: holdThrottle(),
     });
     step();
-    const frame = ffbFrameFromTelemetry(read, def.steering, (seen * 180) / Math.PI);
+    const frame = softenAtStandstill(
+      ffbFrameFromTelemetry(read, def.steering, (seen * 180) / Math.PI),
+      o.standstillForce ?? 1,
+    );
     // The firmware damper follows the car's (speed-sensitive) column damping.
     damping = scaler.gain * col * frame.damping;
     // The parking twist as wheel friction (ADR-0039), a physical torque.

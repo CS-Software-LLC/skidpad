@@ -591,6 +591,47 @@ describe("force feedback", () => {
     expect(h.twistFriction).toBe(4.5);
   });
 
+  it("eases the torque off as the car stops, and leaves the rest alone", async () => {
+    const { STANDSTILL_FADE_END, ffbFrameFromTelemetry, softenAtStandstill } =
+      await import("../src/index.js");
+    const at = (speed: number) => ({
+      torque: 5,
+      damping: 0.3,
+      friction: 0.2,
+      twistFriction: 4,
+      samples: [5, -10],
+      speed,
+    });
+    const still = softenAtStandstill(at(0));
+    expect(still.torque).toBeCloseTo(1);
+    expect(still.samples![1]).toBeCloseTo(-2);
+    // Friction and damping only resist the hand, so they stay.
+    expect(still).toMatchObject({ damping: 0.3, friction: 0.2, twistFriction: 4 });
+    // Grows steadily with speed, with no step at either end.
+    let last = still.torque;
+    for (let v = 0; v <= STANDSTILL_FADE_END + 0.5; v += 0.05) {
+      const t = softenAtStandstill(at(v)).torque;
+      expect(t).toBeGreaterThanOrEqual(last - 1e-9);
+      expect(t - last).toBeLessThan(0.1);
+      last = t;
+    }
+    // Untouched at speed, when turned off, and when nobody says how fast the car is.
+    const fast = at(STANDSTILL_FADE_END);
+    expect(softenAtStandstill(fast)).toBe(fast);
+    const off = at(0);
+    expect(softenAtStandstill(off, 1)).toBe(off);
+    const unknown = { torque: 5, damping: 0, friction: 0 };
+    expect(softenAtStandstill(unknown)).toBe(unknown);
+    // The speed comes from the car's telemetry, and only when it is there.
+    const read = (speed: number) =>
+      ffbFrameFromTelemetry((c) => (c === "Speed" ? speed : 1), {
+        columnFriction: 0,
+        columnDamping: 0,
+      });
+    expect(read(3).speed).toBe(3);
+    expect(read(NaN).speed).toBeUndefined();
+  });
+
   it("plays a step's slices out one step behind, continuously", async () => {
     const { TorquePlayout } = await import("../src/index.js");
     const p = new TorquePlayout();
