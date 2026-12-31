@@ -1,5 +1,13 @@
 # @skidpad/replay
 
+## 0.22.0
+
+### Patch Changes
+
+- Updated dependencies [5e2cb86]
+- Updated dependencies [b8704c2]
+  - @skidpad/core@0.22.0
+
 ## 0.21.0
 
 ### Patch Changes
