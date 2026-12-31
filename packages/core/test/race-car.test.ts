@@ -138,3 +138,28 @@ describe("downshifts on the brakes (ADR-0061)", () => {
     expect(errors(-0.1)).toContain("brakeDownAt");
   });
 });
+
+describe("race launch (ADR-0064)", () => {
+  it("is off by default and must lie between idle and redline", () => {
+    const d = sp.defaultDefinition();
+    expect(d.drivetrain.transmission.launchRpm).toBe(0);
+    const errors = (launchRpm: number) =>
+      validateDefinition({
+        ...d,
+        drivetrain: {
+          ...d.drivetrain,
+          powerUnit: {
+            kind: "combustion",
+            torqueCurve: [[1000, 200]],
+            idleRpm: 900,
+            redlineRpm: 7000,
+          },
+          transmission: { ...d.drivetrain.transmission, launchRpm },
+        },
+      }).errors.join();
+    expect(errors(4500)).not.toContain("launchRpm");
+    expect(errors(900)).toContain("launchRpm");
+    expect(errors(7000)).toContain("launchRpm");
+    expect(errors(-1)).toContain("launchRpm");
+  });
+});

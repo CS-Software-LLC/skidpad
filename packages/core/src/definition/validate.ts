@@ -513,6 +513,17 @@ function validateDrivetrain(
     if (isNum(t.brakeDownAt) && t.brakeDownAt > 0 && t.brakeDownAt >= (t.shiftUpAt ?? 0.9)) {
       errors.push("drivetrain.transmission.brakeDownAt must be 0 (off) or below shiftUpAt");
     }
+    nonNegative(errors, "drivetrain.transmission.launchRpm", t.launchRpm);
+    if (isNum(t.launchRpm) && t.launchRpm > 0 && pu?.kind === "combustion") {
+      if (
+        (isNum(pu.idleRpm) && t.launchRpm <= pu.idleRpm) ||
+        (isNum(pu.redlineRpm) && t.launchRpm >= pu.redlineRpm)
+      ) {
+        errors.push(
+          "drivetrain.transmission.launchRpm must be 0 (off) or between idleRpm and redlineRpm",
+        );
+      }
+    }
     if (isNum(t.shiftTime) && t.shiftTime > 2) {
       warnings.push(
         `drivetrain.transmission.shiftTime of ${t.shiftTime} s is long; 0.1 to 0.5 s is typical`,
