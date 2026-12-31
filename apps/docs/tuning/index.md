@@ -274,6 +274,23 @@ helps. Parameters are per tire unless noted.
   A solid axle tilts both wheels together over a one-wheel bump, which is
   the trade.
 
+## Car rolls over on a kerb instead of sliding
+
+- A kerb can lift the inside wheels, and a car on two wheels then stands on
+  leaning tires. The feel tire keeps its whole grip at any lean unless
+  `camberGripLoss` is set, so a car with slicks can trip over its own tires.
+- `camberGripLoss` is the peak cornering friction lost per radian squared of
+  lean away from the corner (0 to 20, default 0, off). 6.3 is measured on a
+  small race slick; the sandbox's cup roadster uses it.
+- `camberGripLossFromDeg` is the lean the loss starts from (0 to 45 degrees,
+  default 0). Set it just above the most a loaded tire leans in flat
+  cornering, about 5.7 for a race car, and the car handles as before until a
+  wheel lifts.
+- `camberGripLossMax` caps the loss (0 to 0.95, default 0.4). A cap too low
+  leaves a very grippy car able to tip over.
+- The presets leave it off: their grip is too low to tip them, and it changed
+  nothing in their tests (ADR-0056). `TireFmax_*` shows the grip left.
+
 ## Turn-in is too sharp, or the car is nervous on the straight
 
 - Add a little toe-in, `staticToeDeg` of 0.1 to 0.3 degrees per wheel. The

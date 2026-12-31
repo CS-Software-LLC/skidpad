@@ -1130,6 +1130,27 @@
           "default": 0.8,
           "description": "1/rad"
         },
+        "camberGripLoss": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20,
+          "default": 0,
+          "description": "1/rad², peak lateral friction lost per camber squared when leaning away from the corner (Magic Formula PDY3)"
+        },
+        "camberGripLossFromDeg": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 45,
+          "default": 0,
+          "description": "deg, lean at which the loss starts"
+        },
+        "camberGripLossMax": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.95,
+          "default": 0.4,
+          "description": "Most of the peak lateral friction a lean can take"
+        },
         "pneumaticTrail": {
           "type": "number",
           "minimum": 0,

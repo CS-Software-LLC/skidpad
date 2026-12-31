@@ -47,6 +47,14 @@ pub const ROLLING_REFERENCE_SPEED: f64 = 16.7;
 pub const LONGITUDINAL_FRICTION_RATIO_MIN: f64 = 0.5;
 pub const LONGITUDINAL_FRICTION_RATIO_MAX: f64 = 2.0;
 
+/// Largest `camberGripLoss`, 1/rad². Fitted `PDY3` values of car tires and
+/// slicks are up to about 10; the limit only rejects typos. ADR-0056.
+pub const CAMBER_GRIP_LOSS_MAX: f64 = 20.0;
+
+/// Largest `camberGripLossMax`: a leaning tire keeps at least a twentieth of
+/// its grip, the floor the load sensitivity has too. ADR-0056.
+pub const CAMBER_GRIP_LOSS_CAP_MAX: f64 = 0.95;
+
 /// Range of `trailReversal` the trail curve accepts. Zero would make the
 /// shape factor infinite (the curve would collapse to zero for any slip), so
 /// the depth is floored at a tenth of a percent, which is indistinguishable
@@ -102,6 +110,15 @@ pub struct FeelTireParams {
     pub falloff_lat: f64,
     /// Lateral force per radian of camber, normalised by load, 1/rad.
     pub camber_stiffness: f64,
+    /// Peak lateral friction lost per radian squared of camber when the tire
+    /// leans away from the corner, 1/rad²: the Magic Formula's `PDY3`. Zero
+    /// (the default) keeps the whole grip at any lean. ADR-0056.
+    pub camber_grip_loss: f64,
+    /// Lean that `peakFriction` already allows for, degrees: the loss starts
+    /// there, from nothing. Zero (the default) is the Magic Formula's form.
+    pub camber_grip_loss_from_deg: f64,
+    /// Most of the peak lateral friction that a lean can take, 0 to 0.95.
+    pub camber_grip_loss_max: f64,
     /// Pneumatic trail at zero slip, m.
     pub pneumatic_trail: f64,
     /// Equivalent slip angle at which the trail crosses zero, as a multiple
@@ -183,6 +200,9 @@ impl Default for FeelTireParams {
             falloff_long: 0.85,
             falloff_lat: 0.85,
             camber_stiffness: 0.8,
+            camber_grip_loss: 0.0,
+            camber_grip_loss_from_deg: 0.0,
+            camber_grip_loss_max: 0.4,
             pneumatic_trail: 0.03,
             trail_zero_crossing: 1.0,
             trail_reversal: 0.1,
@@ -226,6 +246,21 @@ impl FeelTireParams {
             self.peak_friction * (1.0 - self.load_sensitivity * dfz),
             0.05 * self.peak_friction,
         )
+    }
+
+    /// Share of the peak lateral friction left on a tire that leans `lean`
+    /// rad (0 or more) away from the corner: `1 − K·(γ² − γ0²)` past `γ0`,
+    /// the camber term of the Magic Formula's `μy` (Pacejka, *Tire and
+    /// Vehicle Dynamics*, 3rd ed., eq. 4.E23 [VERIFY]) with a start `γ0` and
+    /// a floor added [DERIVED]. ADR-0056.
+    #[inline]
+    pub fn grip_left_at_lean(&self, lean: f64) -> f64 {
+        let from = m::deg_to_rad(self.camber_grip_loss_from_deg);
+        if !(self.camber_grip_loss > 0.0 && lean > from) {
+            return 1.0;
+        }
+        let lost = self.camber_grip_loss * (lean * lean - from * from);
+        1.0 - m::min(lost, self.camber_grip_loss_max)
     }
 
     /// The load-independent constants of [`Self::eval`] and the stiffness
@@ -364,12 +399,23 @@ impl FeelTireParams {
         };
 
         let cx = MagicCurve::from_feel_shape(peak_x, kx, kappa_peak, shape.long);
-        let cy = MagicCurve::from_feel_shape(peak, ky, alpha_peak, shape.lat);
-
         // Camber thrust enters as an equivalent slip-angle shift so that it is
         // subject to the same saturation as the slip-angle force.
         let camber_force = self.camber_stiffness * fz * i.camber;
         let alpha_eff = i.slip_angle - camber_force / m::max(ky, 1e-9);
+
+        // A tire that leans away from the corner, as the outer tires of a
+        // tipping car do, loses peak lateral grip (ADR-0056). It pushes to
+        // the side opposite `alpha_eff`, so it leans away when the two have
+        // the same sign. The peak steps where the force changes side, but
+        // the force is zero there and its stiffness does not depend on the
+        // peak, so neither has a jump.
+        let peak = if self.camber_grip_loss > 0.0 && i.camber * alpha_eff > 0.0 {
+            peak * self.grip_left_at_lean(m::abs(i.camber))
+        } else {
+            peak
+        };
+        let cy = MagicCurve::from_feel_shape(peak, ky, alpha_peak, shape.lat);
 
         // Theoretical slips of the brush model (Pacejka ch. 3):
         //   σx = κ / (1 + s·κ),   σy = tan α / (1 + s·κ),
@@ -531,6 +577,27 @@ impl FeelTireParams {
                 "{prefix}.longitudinalFrictionRatio must be in [{LONGITUDINAL_FRICTION_RATIO_MIN}, {LONGITUDINAL_FRICTION_RATIO_MAX}] (got {})",
                 self.longitudinal_friction_ratio
             ));
+        }
+        for (name, v, max) in [
+            (
+                "camberGripLoss",
+                self.camber_grip_loss,
+                CAMBER_GRIP_LOSS_MAX,
+            ),
+            (
+                "camberGripLossFromDeg",
+                self.camber_grip_loss_from_deg,
+                45.0,
+            ),
+            (
+                "camberGripLossMax",
+                self.camber_grip_loss_max,
+                CAMBER_GRIP_LOSS_CAP_MAX,
+            ),
+        ] {
+            if !(v >= 0.0 && v <= max) {
+                errors.push(format!("{prefix}.{name} must be in [0, {max}] (got {v})"));
+            }
         }
         if !(0.0..1.0).contains(&self.load_sensitivity) {
             errors.push(format!(

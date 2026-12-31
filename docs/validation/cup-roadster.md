@@ -71,6 +71,7 @@ trustworthy part of the car.
 | Rear anti-roll bar                       | 2 N/mm at the wheel                   | estimate; the road car's bar [T]                                        |
 | Dampers, travels, roll centres           | see `cup-roadster.json`               | estimates                                                               |
 | Camber                                   | -2.8 and -3.0 deg                     | builder's starting set-up [G]                                           |
+| Grip loss with lean                      | 6.3 per rad², from 5.73 deg, 40 % cap | estimate, from a small race slick (ADR-0056)                            |
 | Toe per wheel                            | 1.5 mm out, 1 mm in                   | builder's starting set-up [G]                                           |
 | Tire size, vertical stiffness            | 610 mm, 31.6 kgf/mm                   | [B]                                                                     |
 | Tire pressure, best temperature          | 26 psi cold, 170 to 210 °F            | [B]                                                                     |
