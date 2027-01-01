@@ -163,3 +163,41 @@ describe("race launch (ADR-0064)", () => {
     expect(errors(-1)).toContain("launchRpm");
   });
 });
+
+describe("blip and over-rev protection in manual (ADR-0065)", () => {
+  it("is off by default, and the limit must be near redline", () => {
+    const d = sp.defaultDefinition();
+    expect(d.drivetrain.transmission.autoBlip).toBe(false);
+    expect(d.drivetrain.transmission.overRevAt).toBe(0);
+    const errors = (overRevAt: number) =>
+      validateDefinition({
+        ...d,
+        drivetrain: {
+          ...d.drivetrain,
+          transmission: { ...d.drivetrain.transmission, overRevAt },
+        },
+      }).errors.join();
+    expect(errors(1)).not.toContain("overRevAt");
+    expect(errors(0.3)).toContain("overRevAt");
+    expect(errors(2)).toContain("overRevAt");
+    expect(errors(-1)).toContain("overRevAt");
+  });
+});
+
+describe("climbing revs in a start (ADR-0066)", () => {
+  it("is off by default and at most 0.5", () => {
+    const d = sp.defaultDefinition();
+    expect(d.drivetrain.transmission.launchClimb).toBe(0);
+    const errors = (launchClimb: number) =>
+      validateDefinition({
+        ...d,
+        drivetrain: {
+          ...d.drivetrain,
+          transmission: { ...d.drivetrain.transmission, launchClimb },
+        },
+      }).errors.join();
+    expect(errors(0.3)).not.toContain("launchClimb");
+    expect(errors(0.6)).toContain("launchClimb");
+    expect(errors(-0.1)).toContain("launchClimb");
+  });
+});

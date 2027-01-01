@@ -601,6 +601,27 @@ export interface TransmissionDefinition {
    * otherwise between idle and redline. Needs `clutchBiteRpm`.
    */
   launchRpm: number;
+  /**
+   * Climbing revs in a start (ADR-0066): how much of the gearbox input speed
+   * the automatic clutch lets the engine climb by in first, until it locks.
+   * Without it the revs stand still until the car has caught up. Works in
+   * manual and automatic. 0 (default) is off, 0.3 is a good start, 0.5 is the
+   * most. Needs `clutchBiteRpm`.
+   */
+  launchClimb: number;
+  /**
+   * Blip (ADR-0065): while a manual changes gear, the engine is brought up to
+   * the new gear's speed if it is below it, so a downshift does not drag the
+   * driven wheels. The clutch stays open for it, at most 0.25 s. Default false.
+   */
+  autoBlip: boolean;
+  /**
+   * Over-rev protection (ADR-0065): a manual refuses a forward gear in which
+   * the engine would turn faster than this fraction of redline, and stays in
+   * the gear it has; the gear goes in once the car is slow enough, if it is
+   * still asked for. 0 (default) is off; otherwise 0.5 to 1.5.
+   */
+  overRevAt: number;
   /** Largest torque the clutch transmits when fully engaged, N·m. */
   clutchMaxTorque: number;
   /** Clutch re-engagement time after a shift, s. */

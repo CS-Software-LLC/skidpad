@@ -857,6 +857,18 @@ export class Sim {
     this.timedY = this.currPose.y;
   }
 
+  /**
+   * A manual that refuses a gear (ADR-0065) stays in the one it has. Forget the
+   * request then, so the next press counts from the gear the car is in. An
+   * H-shifter's lever asks again by itself for as long as it sits in the slot.
+   */
+  private followGear(asked: number): void {
+    if (this.definition.drivetrain.transmission.mode !== "manual") return;
+    const gear = this.read("Gear");
+    if (gear === asked) return;
+    for (const device of [this.keyboard, this.gamepad.gears, this.wheel]) device.gear = gear;
+  }
+
   /** Take the host steps due at `nowMs`, and send the wheel its torque. */
   private advance(nowMs: number): void {
     if (this.last === 0) this.last = nowMs;
@@ -884,6 +896,7 @@ export class Sim {
         this.world.step(hostDt);
       }
       const cost = performance.now() - t0;
+      this.followGear(frame.gear);
       if (this.read("Diverged") > this.divergedSeen) this.onDiverged();
       this.readPose(this.currPose);
       this.stepCostMs = this.stepCostMs === 0 ? cost : this.stepCostMs * 0.98 + cost * 0.02;
