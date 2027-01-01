@@ -524,6 +524,10 @@ function validateDrivetrain(
         );
       }
     }
+    nonNegative(errors, "drivetrain.transmission.launchClimb", t.launchClimb);
+    if (isNum(t.launchClimb) && t.launchClimb > 0.5) {
+      errors.push("drivetrain.transmission.launchClimb must be between 0 (off) and 0.5");
+    }
     nonNegative(errors, "drivetrain.transmission.overRevAt", t.overRevAt);
     if (isNum(t.overRevAt) && t.overRevAt > 0 && (t.overRevAt < 0.5 || t.overRevAt > 1.5)) {
       errors.push("drivetrain.transmission.overRevAt must be 0 (off) or between 0.5 and 1.5");

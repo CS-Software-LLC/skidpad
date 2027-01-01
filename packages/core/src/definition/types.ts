@@ -602,6 +602,14 @@ export interface TransmissionDefinition {
    */
   launchRpm: number;
   /**
+   * Climbing revs in a start (ADR-0066): how much of the gearbox input speed
+   * the automatic clutch lets the engine climb by in first, until it locks.
+   * Without it the revs stand still until the car has caught up. Works in
+   * manual and automatic. 0 (default) is off, 0.3 is a good start, 0.5 is the
+   * most. Needs `clutchBiteRpm`.
+   */
+  launchClimb: number;
+  /**
    * Blip (ADR-0065): while a manual changes gear, the engine is brought up to
    * the new gear's speed if it is below it, so a downshift does not drag the
    * driven wheels. The clutch stays open for it, at most 0.25 s. Default false.

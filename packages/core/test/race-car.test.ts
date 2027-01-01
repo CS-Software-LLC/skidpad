@@ -183,3 +183,21 @@ describe("blip and over-rev protection in manual (ADR-0065)", () => {
     expect(errors(-1)).toContain("overRevAt");
   });
 });
+
+describe("climbing revs in a start (ADR-0066)", () => {
+  it("is off by default and at most 0.5", () => {
+    const d = sp.defaultDefinition();
+    expect(d.drivetrain.transmission.launchClimb).toBe(0);
+    const errors = (launchClimb: number) =>
+      validateDefinition({
+        ...d,
+        drivetrain: {
+          ...d.drivetrain,
+          transmission: { ...d.drivetrain.transmission, launchClimb },
+        },
+      }).errors.join();
+    expect(errors(0.3)).not.toContain("launchClimb");
+    expect(errors(0.6)).toContain("launchClimb");
+    expect(errors(-0.1)).toContain("launchClimb");
+  });
+});

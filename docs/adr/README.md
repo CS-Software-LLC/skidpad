@@ -72,3 +72,4 @@ Rejected.
 | [0063](0063-chassis-shape-of-the-hosts.md)              | The hosts' chassis shape                                                | Proposed                  |
 | [0064](0064-race-launch.md)                             | A race launch                                                           | Proposed                  |
 | [0065](0065-manual-blip-and-over-rev.md)                | Blip and over-rev protection in manual                                  | Proposed                  |
+| [0066](0066-climbing-revs-in-a-start.md)                | Climbing revs in a start                                                | Proposed                  |

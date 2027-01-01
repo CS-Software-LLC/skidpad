@@ -595,6 +595,31 @@ impl Drivetrain {
         m::max(engine_torque - to_engine, 0.0)
     }
 
+    /// Ceiling on the clutch in a start with climbing revs (ADR-0066), N·m;
+    /// infinite outside one. The bite law, with the speed at which it starts to
+    /// bite moved up by `launch_climb` times the gearbox input's: the engine
+    /// then settles that much higher as the car gathers speed, and meets the
+    /// input on the way up. On as a race launch is, without memory: in first,
+    /// from an input below idle for as long as the engine turns faster.
+    fn climb_capacity(&self, input: &VehicleInput, gearbox_input_omega: f64) -> f64 {
+        let t = &self.def.transmission;
+        let PowerUnitDef::Combustion(c) = &self.def.power_unit else {
+            return f64::INFINITY;
+        };
+        let idle = c.idle_rpm * RPM_TO_RAD;
+        let slipping = self.engine_omega - gearbox_input_omega > LAUNCH_SLIP * idle;
+        if t.launch_climb <= 0.0
+            || t.clutch_bite_rpm <= 0.0
+            || self.gear != 1
+            || !(gearbox_input_omega < idle || slipping)
+        {
+            return f64::INFINITY;
+        }
+        let from = idle + t.launch_climb * m::max(gearbox_input_omega, 0.0);
+        let bite = (self.engine_omega - from) / (t.clutch_bite_rpm * RPM_TO_RAD);
+        t.clutch_max_torque * m::clamp(bite, 0.0, 1.0) * (1.0 - input.clutch)
+    }
+
     /// Throttle ceiling an automatic applies while its clutch re-engages
     /// after a shift and the engine is still above the gearbox input speed:
     /// enough for the engine to make a fraction of what the clutch can
@@ -805,6 +830,7 @@ impl Drivetrain {
             if launching {
                 cap = m::min(cap, self.launch_capacity(pedal, engine_torque));
             }
+            cap = m::min(cap, self.climb_capacity(input, r * carrier_omega));
             let cap = cap * dt;
             cs[count] = Constraint::new(j, -cap, cap);
             clutch_idx = Some(count);

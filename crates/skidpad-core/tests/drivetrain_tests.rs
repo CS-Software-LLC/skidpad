@@ -1667,3 +1667,84 @@ fn over_rev_protection_is_validated() {
         assert_eq!(d.validate().is_ok(), ok, "{at}");
     }
 }
+
+/// Flat out from rest with the brake let go after `held` seconds: the longest
+/// time the revs stay within 3 % from a quarter second on until the clutch
+/// has locked, s; the highest revs before the start; and the speed after 3 s.
+fn climb_start(climb: f64, pedal: f64, held: f64) -> (f64, f64, f64) {
+    let mut d = combustion_def();
+    d.drivetrain.transmission.launch_climb = climb;
+    let mut w = World::new(1);
+    w.add_vehicle(d).unwrap();
+    let mut input = throttle(pedal);
+    input.brake = 1.0;
+    w.set_input(0, input).unwrap();
+    let mut before: f64 = 0.0;
+    for _ in 0..(held / 0.005) as usize {
+        w.step(0.005);
+        before = m::max(before, w.telemetry_of(0)[t::ENGINE_RPM]);
+    }
+    input.brake = 0.0;
+    w.set_input(0, input).unwrap();
+    let (mut still, mut run, mut from, mut locked) = (0.0, 0.0, 0.0, false);
+    for k in 0..600 {
+        w.step(0.005);
+        let v = w.telemetry_of(0);
+        let rpm = v[t::ENGINE_RPM];
+        locked |= k > 20 && v[t::CLUTCH_SLIP].abs() < 1.0;
+        if k < 50 || locked {
+            continue;
+        }
+        if (rpm - from).abs() > 0.03 * from {
+            (from, run) = (rpm, 0.0);
+        } else {
+            run += 0.005;
+            still = m::max(still, run);
+        }
+    }
+    assert!(
+        locked,
+        "climb {climb}, pedal {pedal}: still slipping after 3 s"
+    );
+    (still, before, w.telemetry_of(0)[t::SPEED])
+}
+
+#[test]
+fn the_revs_climb_with_the_car_in_a_start_instead_of_standing_still() {
+    // ADR-0066.
+    // At half pedal the limit was 0.2 s, too, and the first run gave 0.200.
+    for (pedal, limit) in [(1.0, 0.2), (0.5, 0.25)] {
+        let (off, _, slow) = climb_start(0.0, pedal, 0.0);
+        let (on, _, quick) = climb_start(0.3, pedal, 0.0);
+        assert!(
+            on < limit && on < 0.5 * off,
+            "pedal {pedal}: still for {on} s, {off} s without"
+        );
+        assert!(
+            quick > 0.98 * slow,
+            "pedal {pedal}: {quick} m/s after 3 s, {slow} without"
+        );
+    }
+}
+
+#[test]
+fn climbing_revs_leave_the_engine_free_with_the_brakes_held() {
+    let redline = CombustionEngineDef::default().redline_rpm;
+    let (_, rpm, _) = climb_start(0.3, 1.0, 1.0);
+    assert!(rpm > redline, "{rpm}");
+}
+
+#[test]
+fn launch_climb_is_validated() {
+    for (climb, ok) in [
+        (0.0, true),
+        (0.5, true),
+        (0.6, false),
+        (-0.1, false),
+        (f64::NAN, false),
+    ] {
+        let mut d = combustion_def();
+        d.drivetrain.transmission.launch_climb = climb;
+        assert_eq!(d.validate().is_ok(), ok, "{climb}");
+    }
+}

@@ -98,7 +98,9 @@ helps. Parameters are per tire unless noted.
   smaller value engages sooner and stalls less speed off the engine, a
   larger one lets the engine rev first (a kart's centrifugal clutch). Raise
   `clutchMaxTorque` if the clutch slips at full throttle in first.
-- For a racing car, set `launchRpm`, off by default. Flooring it from a stop in
+- If the revs stand still while the car pulls away, set `launchClimb` to 0.3.
+  They then rise with the car's speed until the clutch locks.
+- For a start at set revs, set `launchRpm`, off by default. Flooring it from a stop in
   first then holds the engine at this speed until the car has caught up, in
   manual too. Start near the speed of most torque. Go lower if the driven
   wheels spin, and higher if the car starts lazily.

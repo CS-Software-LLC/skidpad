@@ -202,6 +202,10 @@ pub struct TransmissionDef {
     /// slipping, with the pedal on the floor in first, until the
     /// car has caught up, rpm. Zero is off.
     pub launch_rpm: f64,
+    /// How much of the gearbox input speed the automatic clutch lets the
+    /// engine climb by in a start in first (ADR-0066), 0 … 0.5. At zero the
+    /// revs stand still until the car has caught up.
+    pub launch_climb: f64,
     /// Revs matched for the driver (ADR-0065): while a manual changes gear
     /// the engine is brought up to the new gear's speed if it is below it.
     pub auto_blip: bool,
@@ -238,6 +242,7 @@ impl Default for TransmissionDef {
             kickdown_at: 0.0,
             brake_down_at: 0.0,
             launch_rpm: 0.0,
+            launch_climb: 0.0,
             auto_blip: false,
             over_rev_at: 0.0,
             clutch_max_torque: 400.0,
@@ -521,6 +526,12 @@ impl DrivetrainDef {
             e.push(format!(
                 "{prefix}.transmission.launchRpm must be 0 (off) or between idle and redline (got {})",
                 t.launch_rpm
+            ));
+        }
+        if !(0.0..=0.5).contains(&t.launch_climb) {
+            e.push(format!(
+                "{prefix}.transmission.launchClimb must be between 0 (off) and 0.5 (got {})",
+                t.launch_climb
             ));
         }
         if !(t.over_rev_at == 0.0 || (0.5..=1.5).contains(&t.over_rev_at)) {

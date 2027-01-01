@@ -49,6 +49,7 @@ const LABELS: Record<string, string> = {
   redlineRpm: "Redline rpm",
   clutchBiteRpm: "Clutch bite rpm",
   launchRpm: "Race launch rpm",
+  launchClimb: "Revs climb in a start",
   autoBlip: "Blip on downshifts (manual)",
   overRevAt: "Refuse gears above × redline",
   shiftLightFactor: "Light-throttle shift factor",

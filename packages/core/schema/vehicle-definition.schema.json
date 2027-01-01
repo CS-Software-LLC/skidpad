@@ -466,6 +466,13 @@
               "default": 0,
               "description": "Race launch: engine speed the automatic clutch holds by slipping, with the pedal on the floor in first, until the car has caught up, rpm (ADR-0064); between idle and redline, 0 is off"
             },
+            "launchClimb": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.5,
+              "default": 0,
+              "description": "How much of the gearbox input speed the automatic clutch lets the engine climb by in a start in first, until it locks (ADR-0066); 0 is off"
+            },
             "autoBlip": {
               "type": "boolean",
               "default": false,

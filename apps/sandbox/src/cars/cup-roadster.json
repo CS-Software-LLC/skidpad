@@ -245,6 +245,7 @@
       "clutchEngageTime": 0.05,
       "clutchMaxTorque": 450,
       "clutchBiteRpm": 2500,
+      "launchClimb": 0.3,
       "autoBlip": true,
       "overRevAt": 1,
       "shiftHold": 0.3,
