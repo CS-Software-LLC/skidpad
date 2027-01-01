@@ -77,7 +77,14 @@ the engine falls toward the new gear's speed. For a downshift it keeps the
 driver's throttle until the engine has flared up to the lower gear's speed,
 so the clutch re-engages near sync instead of dragging the engine up with
 the wheels. A **manual** follows the `gear` input
-exactly: negative is reverse, zero neutral, positive a gear number.
+exactly: negative is reverse, zero neutral, positive a gear number. Two options
+give it what a racing car's paddles do, both off by default
+([ADR-0065](https://github.com/CS-Software-LLC/skidpad/blob/main/docs/adr/0065-manual-blip-and-over-rev.md)).
+`autoBlip` brings the engine up to the lower gear's speed on a downshift, so it
+does not drag the driven wheels. `overRevAt` refuses a gear in which the engine
+would turn faster than that fraction of redline. The `Gear` channel then
+differs from the gear asked for. Write it back to the device's gear after each
+step, so that the next press of a paddle counts from the gear the car is in.
 
 The clutch capacity is the pedal's remainder times an automatic law: the
 clutch bites between idle and a set speed above idle, so a car launches

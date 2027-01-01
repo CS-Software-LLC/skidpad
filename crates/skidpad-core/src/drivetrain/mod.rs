@@ -48,6 +48,12 @@ pub const LAUNCH_SLIP: f64 = 0.01;
 /// Time constant with which a race launch brings the engine to the speed it
 /// holds, s.
 pub const LAUNCH_SETTLE: f64 = 0.15;
+/// Longest a blip (ADR-0065) keeps the clutch open for the engine to come up
+/// to the new gear's speed, s.
+pub const BLIP_MAX: f64 = 0.25;
+/// Fraction of redline below the new gear's speed over which a blip's
+/// throttle fades from full.
+pub const BLIP_BAND: f64 = 0.03;
 /// Number of `f64` values of drivetrain state in a snapshot.
 pub const STATE_LEN: usize = 4;
 
@@ -255,6 +261,47 @@ impl Drivetrain {
         }
     }
 
+    /// Whether a manual refuses this gear at this carrier speed (ADR-0065).
+    fn over_revs(&self, target: i32, carrier_omega: f64) -> bool {
+        let limit = self.def.transmission.over_rev_at * self.def.redline();
+        limit > 0.0 && target > 0 && self.ratio(target) * carrier_omega > limit
+    }
+
+    /// How much longer than `shift_time` the clutch stays open after a
+    /// manual shift, for the blip (ADR-0065) to bring the engine up to the
+    /// speed of the gear that is now in, s.
+    fn blip_wait(&self, carrier_omega: f64) -> f64 {
+        let t = &self.def.transmission;
+        let PowerUnitDef::Combustion(c) = &self.def.power_unit else {
+            return 0.0;
+        };
+        let target = m::min(self.ratio(self.gear) * carrier_omega, self.def.redline());
+        let rise = target - self.engine_omega;
+        if !t.auto_blip || self.gear <= 0 || rise <= 0.0 {
+            return 0.0;
+        }
+        let middle = (self.engine_omega + 0.5 * rise) * RAD_TO_RPM;
+        let torque = m::max(Self::curve_torque(&c.torque_curve, middle), 1.0);
+        // The throttle fades over the last of the rise, which takes as much
+        // time again as that part at full throttle.
+        let rise = rise + BLIP_BAND * self.def.redline();
+        let needed = rise * (self.def.engine_inertia() + t.input_inertia) / torque;
+        m::max(m::min(needed, BLIP_MAX) - t.shift_time, 0.0)
+    }
+
+    /// Throttle of a blip: full below the new gear's speed, fading over the
+    /// last `BLIP_BAND` to what holds the engine there, and closed above it.
+    fn blip_throttle(&self, target_omega: f64) -> f64 {
+        let below = target_omega - self.engine_omega;
+        if below <= 0.0 || !self.def.has_engine() {
+            return 0.0;
+        }
+        let pull = self.power_unit_torque(target_omega, 1.0).0;
+        let drag = -self.power_unit_torque(target_omega, 0.0).0;
+        let hold = m::max(drag, 0.0) / m::max(pull + drag, 1.0);
+        m::clamp(hold + below / (BLIP_BAND * self.def.redline()), 0.0, 1.0)
+    }
+
     // The part-throttle schedule follows the shift maps of production
     // automatics: upshift and downshift lines over pedal position, kept
     // apart by a hysteresis, with the downshift line rising toward full
@@ -322,8 +369,9 @@ impl Drivetrain {
         match t.mode {
             TransmissionMode::Manual => {
                 let target = request.clamp(lowest, n_gears);
-                if target != self.gear {
+                if target != self.gear && !self.over_revs(target, carrier_omega) {
                     self.begin_shift(target);
+                    self.shift_timer += self.blip_wait(carrier_omega);
                 }
             }
             TransmissionMode::Automatic => {
@@ -679,7 +727,14 @@ impl Drivetrain {
         // barely-bitten clutch would flare the engine back up toward the
         // limiter before the clutch drags it down again.
         let engine_throttle = if t.mode != TransmissionMode::Automatic {
-            input.throttle
+            // A blip (ADR-0065): up to the new gear's speed and no further,
+            // until the clutch has closed.
+            if t.auto_blip && self.gear > 0 && self.clutch_engagement < 1.0 {
+                let target = self.ratio(self.gear) * carrier_omega;
+                m::max(input.throttle, self.blip_throttle(target))
+            } else {
+                input.throttle
+            }
         } else if interrupted {
             m::min(
                 input.throttle,

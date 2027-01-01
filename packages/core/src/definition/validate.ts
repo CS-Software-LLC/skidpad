@@ -524,6 +524,10 @@ function validateDrivetrain(
         );
       }
     }
+    nonNegative(errors, "drivetrain.transmission.overRevAt", t.overRevAt);
+    if (isNum(t.overRevAt) && t.overRevAt > 0 && (t.overRevAt < 0.5 || t.overRevAt > 1.5)) {
+      errors.push("drivetrain.transmission.overRevAt must be 0 (off) or between 0.5 and 1.5");
+    }
     if (isNum(t.shiftTime) && t.shiftTime > 2) {
       warnings.push(
         `drivetrain.transmission.shiftTime of ${t.shiftTime} s is long; 0.1 to 0.5 s is typical`,

@@ -105,6 +105,13 @@ helps. Parameters are per tire unless noted.
 - `shiftUpAt` and `shiftDownAt` are fractions of redline on the gearbox
   input speed at full throttle; a long `shiftTime` is a visible torque hole.
 
+## Rear steps out on a downshift in manual
+
+- Set `autoBlip`. Without it the driven wheels drag the engine up to the lower
+  gear's speed, which locks them for a moment under braking.
+- Set `overRevAt` to 1 to refuse a downshift that would take the engine past
+  its redline.
+
 ## Automatic holds a low gear at part throttle, or short-shifts too early
 
 - `shiftLightFactor` scales both shift points on a closed throttle, and they

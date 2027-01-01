@@ -202,6 +202,12 @@ pub struct TransmissionDef {
     /// slipping, with the pedal on the floor in first, until the
     /// car has caught up, rpm. Zero is off.
     pub launch_rpm: f64,
+    /// Revs matched for the driver (ADR-0065): while a manual changes gear
+    /// the engine is brought up to the new gear's speed if it is below it.
+    pub auto_blip: bool,
+    /// Over-rev protection (ADR-0065): a manual refuses a forward gear whose
+    /// speed would be above this fraction of redline. Zero is off.
+    pub over_rev_at: f64,
     /// Largest torque the clutch transmits when fully engaged, N·m.
     pub clutch_max_torque: f64,
     /// Time the clutch takes to re-engage after a shift, s.
@@ -232,6 +238,8 @@ impl Default for TransmissionDef {
             kickdown_at: 0.0,
             brake_down_at: 0.0,
             launch_rpm: 0.0,
+            auto_blip: false,
+            over_rev_at: 0.0,
             clutch_max_torque: 400.0,
             clutch_engage_time: 0.3,
             clutch_bite_rpm: 1200.0,
@@ -513,6 +521,12 @@ impl DrivetrainDef {
             e.push(format!(
                 "{prefix}.transmission.launchRpm must be 0 (off) or between idle and redline (got {})",
                 t.launch_rpm
+            ));
+        }
+        if !(t.over_rev_at == 0.0 || (0.5..=1.5).contains(&t.over_rev_at)) {
+            e.push(format!(
+                "{prefix}.transmission.overRevAt must be 0 (off) or between 0.5 and 1.5 (got {})",
+                t.over_rev_at
             ));
         }
         if !(t.shift_down_at >= 0.0 && t.shift_down_at < t.shift_up_at) {

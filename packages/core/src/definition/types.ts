@@ -601,6 +601,19 @@ export interface TransmissionDefinition {
    * otherwise between idle and redline. Needs `clutchBiteRpm`.
    */
   launchRpm: number;
+  /**
+   * Blip (ADR-0065): while a manual changes gear, the engine is brought up to
+   * the new gear's speed if it is below it, so a downshift does not drag the
+   * driven wheels. The clutch stays open for it, at most 0.25 s. Default false.
+   */
+  autoBlip: boolean;
+  /**
+   * Over-rev protection (ADR-0065): a manual refuses a forward gear in which
+   * the engine would turn faster than this fraction of redline, and stays in
+   * the gear it has; the gear goes in once the car is slow enough, if it is
+   * still asked for. 0 (default) is off; otherwise 0.5 to 1.5.
+   */
+  overRevAt: number;
   /** Largest torque the clutch transmits when fully engaged, N·m. */
   clutchMaxTorque: number;
   /** Clutch re-engagement time after a shift, s. */

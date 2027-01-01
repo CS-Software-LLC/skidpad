@@ -1543,3 +1543,127 @@ fn a_race_launch_must_lie_between_idle_and_redline() {
         assert!(errors(bad).contains("launchRpm"), "{bad}");
     }
 }
+
+/// A manual car rolling in `gear` at `rpm` of its gearbox input.
+fn manual_at(rpm: f64, gear: i32, set: impl Fn(&mut TransmissionDef)) -> (World, VehicleInput) {
+    let mut d = combustion_def();
+    d.drivetrain.transmission.mode = TransmissionMode::Manual;
+    d.drivetrain.transmission.shift_time = 0.05;
+    d.drivetrain.transmission.clutch_engage_time = 0.05;
+    set(&mut d.drivetrain.transmission);
+    let mut w = World::new(1);
+    w.add_vehicle(d).unwrap();
+    let mut input = VehicleInput {
+        throttle: 1.0,
+        gear: 1.0,
+        ..VehicleInput::default()
+    };
+    // Up through the gears, then coast down to the revs asked for.
+    for g in 1..=gear {
+        input.gear = g as f64;
+        for k in 0..6000 {
+            w.set_input(0, input).unwrap();
+            w.step(0.005);
+            if k > 60 && w.telemetry_of(0)[t::ENGINE_RPM] > 5800.0 {
+                break;
+            }
+        }
+    }
+    input.throttle = 0.0;
+    w.set_input(0, input).unwrap();
+    while w.telemetry_of(0)[t::ENGINE_RPM] > rpm {
+        w.step(0.005);
+    }
+    assert_eq!(w.telemetry_of(0)[t::GEAR], gear as f64);
+    (w, input)
+}
+
+/// Largest pull of the clutch on the wheels in the half second after a
+/// downshift from third to second with a closed throttle, N·m.
+fn downshift_drag(blip: bool, brake: f64) -> f64 {
+    let (mut w, mut input) = manual_at(3600.0, 3, |t| t.auto_blip = blip);
+    input.gear = 2.0;
+    input.brake = brake;
+    w.set_input(0, input).unwrap();
+    let mut drag: f64 = 0.0;
+    let mut speed = w.telemetry_of(0)[t::SPEED];
+    for _ in 0..100 {
+        w.step(0.005);
+        let v = w.telemetry_of(0);
+        drag = m::max(drag, -v[t::CLUTCH_TORQUE]);
+        assert!(v[t::SPEED] < speed, "the blip drives the car");
+        speed = v[t::SPEED];
+    }
+    assert_eq!(w.telemetry_of(0)[t::GEAR], 2.0);
+    drag
+}
+
+#[test]
+fn a_blip_brings_the_engine_up_for_a_manual_downshift() {
+    // ADR-0065. Without it the wheels drag the engine up through the clutch.
+    for brake in [0.0, 0.3] {
+        let (without, with) = (downshift_drag(false, brake), downshift_drag(true, brake));
+        assert!(
+            with < 0.5 * without,
+            "brake {brake}: {with} N·m with a blip, {without} without"
+        );
+    }
+}
+
+#[test]
+fn a_manual_refuses_a_gear_that_would_over_rev_the_engine() {
+    // ADR-0065. Third to first near the limiter.
+    let redline = CombustionEngineDef::default().redline_rpm;
+    let highest = |over_rev_at: f64| {
+        let (mut w, mut input) = manual_at(5500.0, 3, |t| t.over_rev_at = over_rev_at);
+        input.gear = 1.0;
+        input.brake = 0.3;
+        w.set_input(0, input).unwrap();
+        w.step(0.005);
+        let at_once = w.telemetry_of(0)[t::GEAR];
+        let mut rpm: f64 = 0.0;
+        for _ in 0..2000 {
+            w.step(0.005);
+            rpm = m::max(rpm, w.telemetry_of(0)[t::ENGINE_RPM]);
+        }
+        // Once the car is slow enough the gear that is still asked for goes in.
+        assert_eq!(w.telemetry_of(0)[t::GEAR], 1.0);
+        (at_once, rpm)
+    };
+    let (gear, rpm) = highest(0.0);
+    assert!(
+        gear == 1.0 && rpm > 1.2 * redline,
+        "off: gear {gear}, {rpm}"
+    );
+    let (gear, rpm) = highest(1.0);
+    assert!(
+        gear == 3.0 && rpm < 1.02 * redline,
+        "on: gear {gear}, {rpm}"
+    );
+}
+
+#[test]
+fn over_rev_protection_leaves_upshifts_and_neutral_alone() {
+    let (mut w, mut input) = manual_at(5500.0, 3, |t| t.over_rev_at = 1.0);
+    for (ask, gets) in [(4.0, 4.0), (0.0, 0.0), (1.0, 0.0), (3.0, 3.0)] {
+        input.gear = ask;
+        w.set_input(0, input).unwrap();
+        w.step(0.005);
+        assert_eq!(w.telemetry_of(0)[t::GEAR], gets, "asked for {ask}");
+    }
+}
+
+#[test]
+fn over_rev_protection_is_validated() {
+    for (at, ok) in [
+        (0.0, true),
+        (1.0, true),
+        (0.3, false),
+        (2.0, false),
+        (f64::NAN, false),
+    ] {
+        let mut d = combustion_def();
+        d.drivetrain.transmission.over_rev_at = at;
+        assert_eq!(d.validate().is_ok(), ok, "{at}");
+    }
+}
