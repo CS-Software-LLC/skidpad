@@ -1,5 +1,13 @@
 # @skidpad/nhtsa-compare
 
+## 0.23.0
+
+### Patch Changes
+
+- Updated dependencies [3c53d43]
+- Updated dependencies [1bed3c2]
+  - @skidpad/core@0.23.0
+
 ## 0.22.0
 
 ### Patch Changes

@@ -1,5 +1,17 @@
 # @skidpad/core
 
+## 0.23.0
+
+### Minor Changes
+
+- 3c53d43: Climbing revs in a start (ADR-0066), off by default. The automatic clutch holds the engine at one speed until the car has caught up, which feels like lag. With `transmission.launchClimb` set, 0.3 for example, the revs rise with the car's speed instead until the clutch locks. Revving freely with the brakes held still works.
+
+  physics: none unless `launchClimb` is set; every preset and validation figure is unchanged.
+
+- 1bed3c2: Two options for manual gearboxes that work like a racing car's paddles (ADR-0065), both off by default. `transmission.autoBlip` brings the engine up to the lower gear's speed on a downshift, so it no longer drags the driven wheels. `transmission.overRevAt` refuses a gear in which the engine would turn faster than that fraction of redline.
+
+  physics: none unless one of them is set; every preset and validation figure is unchanged.
+
 ## 0.22.0
 
 ### Minor Changes
